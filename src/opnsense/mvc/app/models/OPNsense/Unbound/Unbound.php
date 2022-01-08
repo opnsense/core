@@ -32,6 +32,7 @@ namespace OPNsense\Unbound;
 use OPNsense\Base\BaseModel;
 use OPNsense\Base\Messages\Message;
 use OPNsense\Core\Backend;
+use OPNsense\Core\Config;
 
 class Unbound extends BaseModel
 {
@@ -40,6 +41,37 @@ class Unbound extends BaseModel
     public function performValidation($validateFullModel = false)
     {
         $messages = parent::performValidation($validateFullModel);
+
+        if (
+            $validateFullModel ||
+            $this->general->enable_doh->isFieldChanged() ||
+            $this->general->enable_dot->isFieldChanged() ||
+            $this->general->port_doh->isFieldChanged() ||
+            $this->general->dohdot_cert->isFieldChanged()
+        ) {
+            if (
+                (!empty((string)$this->general->enable_doh) || !empty((string)$this->general->enable_dot)) &&
+                $this->general->dohdot_cert->isEmpty()
+            ) {
+                $messages->appendMessage(new Message(
+                    gettext('A certificate is required when DoH or DoT is enabled.'),
+                    'general.dohdot_cert'
+                ));
+            }
+
+            if (!empty((string)$this->general->enable_doh)) {
+                $webguiPort = (string)(Config::getInstance()->object()->system->webgui->port ?? '');
+                if ($webguiPort === '') {
+                    $webguiPort = '443';
+                }
+                if ((string)$this->general->port_doh === $webguiPort) {
+                    $messages->appendMessage(new Message(
+                        gettext('The web GUI is currently using this port.'),
+                        'general.port_doh'
+                    ));
+                }
+            }
+        }
 
         if (
             ($validateFullModel || $this->general->enabled->isFieldChanged() || $this->general->port->isFieldChanged()) &&
