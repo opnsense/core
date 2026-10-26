@@ -31,7 +31,6 @@
 
 require_once('script/load_phalcon.php');
 
-use OPNsense\Core\Config;
 use OPNsense\Core\Shell;
 
 $ntpq_servers = [];
@@ -95,11 +94,17 @@ function nmeaGeoParts(?string $val, ?string $dir): ?array
     return ['dec' => $dec, 'deg' => $deg, 'min' => $min, 'dir' => $dir];
 }
 
-foreach (Shell::shell_safe('/usr/local/sbin/ntpq -c clockvar 2> /dev/null', [], true) as $line) {
+/* without an index ntpq answers for the system peer, which may be the PPS clock */
+$gps_row = array_search('127.127.20.0', array_column($ntpq_servers, 'server'));
+$clockvar = $gps_row !== false ?
+    Shell::shell_safe('/usr/local/sbin/ntpq -c %s 2> /dev/null', ['clockvar &' . ($gps_row + 1)], true) : [];
+
+foreach ($clockvar as $line) {
     if (strncmp($line, "timecode=", 9) !== 0) {
         continue;
     }
-    if (!preg_match('/"([^"]+)"/', $line, $m)) {
+    /* leave out the checksum */
+    if (!preg_match('/"([^"*]+)/', $line, $m)) {
         continue;
     }
 
@@ -107,16 +112,17 @@ foreach (Shell::shell_safe('/usr/local/sbin/ntpq -c clockvar 2> /dev/null', [], 
     $type = $vars[0] ?? '';
     $gps  = ['sentence' => $type];
 
-    switch ($type) {
-        case '$GPRMC': {
+    /* skip the talker ID as ntpd does, receivers for more than one satellite system use $GN */
+    switch (substr($type, 3)) {
+        case 'RMC': {
             $gps['ok'] = (($vars[2] ?? '') === 'A');
 
             $lat = nmeaGeoParts($vars[3] ?? null, $vars[4] ?? null);
             $lon = nmeaGeoParts($vars[5] ?? null, $vars[6] ?? null);
             break;
         }
-        case '$GPGGA': {
-            $gps['ok']       = $vars[6]  ?? null;
+        case 'GGA': {
+            $gps['ok']       = !empty($vars[6]);
             $gps['alt']      = $vars[9]  ?? null;
             $gps['alt_unit'] = $vars[10] ?? null;
             $gps['sat']      = $vars[7]  ?? null;
@@ -125,7 +131,7 @@ foreach (Shell::shell_safe('/usr/local/sbin/ntpq -c clockvar 2> /dev/null', [], 
             $lon = nmeaGeoParts($vars[4] ?? null, $vars[5] ?? null);
             break;
         }
-        case '$GPGLL': {
+        case 'GLL': {
             $gps['ok'] = (($vars[6] ?? '') === 'A');
 
             $lat = nmeaGeoParts($vars[1] ?? null, $vars[2] ?? null);
@@ -158,18 +164,17 @@ foreach (Shell::shell_safe('/usr/local/sbin/ntpq -c clockvar 2> /dev/null', [], 
     $result['gps'] = array_replace($result['gps'], $gps);
 }
 
-$cfg = Config::getInstance()->object();
-
-if (!empty($cfg->ntpd->gps->type) && (string)$cfg->ntpd->gps->type == 'SureGPS' && isset($result['gps']['ok'])) {
-    // GSV message is only enabled by init commands in services_ntpd_gps.php for SureGPS board
-    $gpsport = fopen("/dev/gps0", "r+");
-    while ($gpsport) {
-        $buffer = fgets($gpsport);
-        if (substr($buffer, 0, 6) == '$GPGSV') {
-            $gpgsv = explode(',', $buffer);
-            $result['gps']['gps_satview'] = $gpgsv[3];
-            break;
-        }
+if (
+    ($argv[1] ?? '') == 'gps' && !empty($result['gps']['ok']) &&
+    (new \OPNsense\Ntpd\Ntpd(true))->gps->type->isEqual('suregps')
+) {
+    /*
+     * GSV message is only enabled by the GPS init commands for SureGPS board, once every 5 seconds.
+     * ntpd reads the same port and takes some of them, so wait for more than one.
+     */
+    $gpgsv = explode(',', Shell::shell_safe('/usr/bin/timeout 15 /usr/bin/grep -m 1 %s /dev/gps0', ['^[$]GPGSV']));
+    if (isset($gpgsv[3])) {
+        $result['gps']['gps_satview'] = $gpgsv[3];
     }
 }
 
