@@ -2,7 +2,7 @@
 <?php
 
 /*
- * Copyright (c) 2017 Franco Fichtner <franco@opnsense.org>
+ * Copyright (c) 2017-2026 Franco Fichtner <franco@opnsense.org>
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -37,7 +37,8 @@ exit_on_bootup();
 
 /* when called with an argument we are in gateway switch mode */
 $monitor_hook = !empty($argv[1]);
-$monitor_gws = $argv[2] ?? '';
+$monitor_gws = !empty($argv[2]) ? explode(',', $argv[2]) : [];
+$monitor_file = false;
 
 /* drop deleted routes */
 foreach (glob("/tmp/delete_route_*.todo") as $filename) {
@@ -51,7 +52,23 @@ foreach (glob("/tmp/delete_route_*.todo") as $filename) {
 system_routing_configure(true, null, !$monitor_hook);
 
 if ($monitor_hook) {
-    pass_safe('/usr/local/etc/rc.syshook monitor %s', $monitor_gws);
+    /* make a persistent copy of the current content before modifying dpinger in the hook */
+    $monitor_file = tempnam('/tmp', 'monitor_status.');
+    if ($monitor_file !== false) {
+        file_put_contents($monitor_file, json_encode(
+            return_gateways_status(),
+            JSON_PRETTY_PRINT,
+            JSON_UNESCAPED_UNICODE
+        ));
+        putenv("OPNSENSE_MONITOR_FILE={$monitor_file}");
+    }
+
+    /* pass down gateways in a shell compatible way as a single argument */
+    pass_safe('/usr/local/etc/rc.syshook monitor %s', implode(',', $monitor_gws));
 }
 
-filter_configure_sync(true, false);
+filter_configure_sync(true, false, $monitor_gws);
+
+if ($monitor_file) {
+    @unlink($monitor_file);
+}
