@@ -1,0 +1,267 @@
+<form>
+    <field>
+        <id>alias.enabled</id>
+        <label>Enabled</label>
+        <type>checkbox</type>
+        <help>Enable this alias</help>
+        <grid_view>
+            <width>50</width>
+            <formatter>rowtoggle</formatter>
+            <sequence>20</sequence>
+        </grid_view>
+    </field>
+    <field>
+        <id>alias.name</id>
+        <label>Name</label>
+        <type>text</type>
+        <help>The name must start with a letter or single underscore, be less than 32 characters and only consist of alphanumeric characters or underscores. Aliases can be nested using this name.</help>
+        <grid_view>
+            <width>20em</width>
+            <sequence>30</sequence>
+        </grid_view>
+    </field>
+    <field>
+        <id>alias.type</id>
+        <label>Type</label>
+        <type>dropdown</type>
+        <style>selectpicker</style>
+        <grid_view>
+            <width>12em</width>
+            <sequence>40</sequence>
+        </grid_view>
+    </field>
+    <field>
+        <id>alias.proto</id>
+        <label>Protocol</label>
+        <type>select_multiple</type>
+        <style>selectpicker</style>
+        <hint>IPv4, IPv6</hint>
+        <grid_view>
+            <ignore>true</ignore>
+        </grid_view>
+    </field>
+    <field>
+        <id>alias.categories</id>
+        <label>Categories</label>
+        <type>select_multiple</type>
+        <style>selectpicker</style>
+        <help>For grouping purposes you may select multiple groups here to organize items.</help>
+        <grid_view>
+            <width>65</width>
+            <min-width>65</min-width>
+            <formatter>category</formatter>
+            <selectable>false</selectable>
+            <sequence>10</sequence>
+        </grid_view>
+    </field>
+    <field>
+        <id>alias.updatefreq</id>
+        <label>Refresh Frequency</label>
+        <type>hidden</type>
+        <help>The frequency that the list will be refreshed, in days + hours, so 1 day and 8 hours means the alias will be refreshed after 32 hours. When empty the types defaults will be used, which could also be single shot.</help>
+        <grid_view>
+            <ignore>true</ignore>
+        </grid_view>
+    </field>
+    <field>
+        <id>alias.content</id>
+        <label>Content</label>
+        <type>select_multiple</type>
+        <style>tokenize</style>
+        <allownew>true</allownew>
+        <separator>#10</separator>
+        <width>348px</width>
+        <grid_view>
+            <formatter>alias_content</formatter>
+            <sequence>60</sequence>
+        </grid_view>
+    </field>
+    <field>
+        <id>alias.path_expression</id>
+        <label>Path expression</label>
+        <type>text</type>
+        <help>Simplified expression to select a field inside a container, a dot [.] is used as field separator (e.g. container.fieldname). Expressions using the jq language are also supported.</help>
+        <grid_view>
+            <ignore>true</ignore>
+        </grid_view>
+    </field>
+    <field>
+        <id>alias.authtype</id>
+        <label>Authorization</label>
+        <type>dropdown</type>
+        <style>selectpicker</style>
+        <help>If the remote server enforces authorization, you can specify the authorization type here.</help>
+        <grid_view>
+            <ignore>true</ignore>
+        </grid_view>
+    </field>
+    <field>
+        <id>alias.username</id>
+        <label>Username</label>
+        <type>text</type>
+        <grid_view>
+            <ignore>true</ignore>
+        </grid_view>
+    </field>
+    <field>
+        <id>alias.password</id>
+        <label>Password</label>
+        <type>password</type>
+        <grid_view>
+            <ignore>true</ignore>
+        </grid_view>
+    </field>
+    <field>
+        <id>alias.interface</id>
+        <label>Interface</label>
+        <type>dropdown</type>
+        <style>selectpicker</style>
+        <help>Select the interface for the V6 dynamic IP</help>
+        <grid_view>
+            <ignore>true</ignore>
+        </grid_view>
+    </field>
+    <field>
+        <id>alias.counters</id>
+        <label>Statistics</label>
+        <type>checkbox</type>
+        <help>Maintain a set of counters for each table entry</help>
+        <grid_view>
+            <ignore>true</ignore>
+        </grid_view>
+    </field>
+    <field>
+        <id>alias.expire</id>
+        <label>Expire</label>
+        <type>text</type>
+        <help>Time in seconds after which addresses are purged from the alias when not being used.</help>
+        <grid_view>
+            <sequence>70</sequence>
+        </grid_view>
+    </field>
+    <field>
+        <id>alias.description</id>
+        <label>Description</label>
+        <type>text</type>
+        <help>You may enter a description here for your reference (not parsed).</help>
+        <grid_view>
+            <sequence>50</sequence>
+        </grid_view>
+    </field>
+    <!-- Runtime statistics are only exposed in the grid. -->
+    <field>
+        <id>alias.current_items</id>
+        <label>Loaded#</label>
+        <type>ignore</type>
+        <grid_view>
+            <sequence>80</sequence>
+        </grid_view>
+    </field>
+    <field>
+        <id>alias.last_updated</id>
+        <label>Last updated</label>
+        <type>ignore</type>
+        <grid_view>
+            <width>150</width>
+            <formatter>timestamp</formatter>
+            <sequence>90</sequence>
+        </grid_view>
+    </field>
+    <field>
+        <id>alias.eval_nomatch</id>
+        <label>Unmatched</label>
+        <type>ignore</type>
+        <grid_view>
+            <visible>false</visible>
+            <type>numeric</type>
+            <sequence>100</sequence>
+        </grid_view>
+    </field>
+    <field>
+        <id>alias.eval_match</id>
+        <label>Matched</label>
+        <type>ignore</type>
+        <grid_view>
+            <type>numeric</type>
+            <sequence>110</sequence>
+        </grid_view>
+    </field>
+    <field>
+        <id>alias.in_block_p</id>
+        <label>In block pkt</label>
+        <type>ignore</type>
+        <grid_view>
+            <type>numeric</type>
+            <sequence>120</sequence>
+        </grid_view>
+    </field>
+    <field>
+        <id>alias.in_block_b</id>
+        <label>In block bytes</label>
+        <type>ignore</type>
+        <grid_view>
+            <visible>false</visible>
+            <type>numeric</type>
+            <sequence>130</sequence>
+        </grid_view>
+    </field>
+    <field>
+        <id>alias.in_pass_p</id>
+        <label>In pass pkt</label>
+        <type>ignore</type>
+        <grid_view>
+            <type>numeric</type>
+            <sequence>140</sequence>
+        </grid_view>
+    </field>
+    <field>
+        <id>alias.in_pass_b</id>
+        <label>In pass bytes</label>
+        <type>ignore</type>
+        <grid_view>
+            <visible>false</visible>
+            <type>numeric</type>
+            <sequence>150</sequence>
+        </grid_view>
+    </field>
+    <field>
+        <id>alias.out_block_p</id>
+        <label>Out block pkt</label>
+        <type>ignore</type>
+        <grid_view>
+            <visible>false</visible>
+            <type>numeric</type>
+            <sequence>160</sequence>
+        </grid_view>
+    </field>
+    <field>
+        <id>alias.out_block_b</id>
+        <label>Out block bytes</label>
+        <type>ignore</type>
+        <grid_view>
+            <visible>false</visible>
+            <type>numeric</type>
+            <sequence>170</sequence>
+        </grid_view>
+    </field>
+    <field>
+        <id>alias.out_pass_p</id>
+        <label>Out pass pkt</label>
+        <type>ignore</type>
+        <grid_view>
+            <visible>false</visible>
+            <type>numeric</type>
+            <sequence>180</sequence>
+        </grid_view>
+    </field>
+    <field>
+        <id>alias.out_pass_b</id>
+        <label>Out pass bytes</label>
+        <type>ignore</type>
+        <grid_view>
+            <visible>false</visible>
+            <type>numeric</type>
+            <sequence>190</sequence>
+        </grid_view>
+    </field>
+</form>

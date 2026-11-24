@@ -38,6 +38,8 @@ class AliasController extends IndexController
     public function indexAction()
     {
         // include dialog form definitions
+        $this->view->formDialogAlias = $this->getForm("dialogAlias");
+        $this->view->formGridAlias = $this->getFormGrid("dialogAlias");
         $this->view->formGeoIPSettings = $this->getForm("geoIPSettings");
         $this->view->pick('OPNsense/Firewall/alias');
     }

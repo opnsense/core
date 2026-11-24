@@ -27,7 +27,7 @@
 <link href="{{ cache_safe('/ui/css/flags/flag-icon.css') }}" rel="stylesheet">
 <style>
     @media (min-width: 768px) {
-        #DialogAlias > .modal-dialog {
+        #{{ formGridAlias['edit_dialog_id'] }} > .modal-dialog {
             width: 90%;
             max-width:1200px;
         }
@@ -93,7 +93,12 @@
 </style>
 <script>
     $( document ).ready(function() {
-        $("#grid-aliases").UIBootgrid({
+        // Keep the auxiliary inputs inside the form so content mapping and saving remain unchanged.
+        $("#alias_updatefreq_controls").children().insertAfter('#alias\\.updatefreq');
+        $("#alias_content_controls").children().appendTo('#row_alias\\.content > td:nth-child(2)');
+        $("#select_alias\\.content").addClass('alias_type');
+
+        $("#{{ formGridAlias['table_id'] }}").UIBootgrid({
             search:'/api/firewall/alias/search_item',
             get:'/api/firewall/alias/get_item/',
             set:'/api/firewall/alias/set_item/',
@@ -171,10 +176,10 @@
         let filtersInitialized = false;
         $("#type_filter, #category_filter").on('changed.bs.select', function(){
             if (!filtersInitialized) return;
-            $('#grid-aliases').bootgrid('reload');
+            $('#{{ formGridAlias["table_id"] }}').bootgrid('reload');
         });
 
-        $("#grid-aliases").bootgrid().on("loaded.rs.jquery.bootgrid", function (e){
+        $("#{{ formGridAlias['table_id'] }}").bootgrid().on("loaded.rs.jquery.bootgrid", function (e){
             // network content field should only contain valid aliases, we need to fetch them separately
             // since the form field misses context
             ajaxGet("/api/firewall/alias/list_network_aliases", {}, function(data){
@@ -191,7 +196,7 @@
              * export all configured aliases to json
              */
              $("#exportbtn").unbind('click').click(function(){
-                let selected_rows = $("#grid-aliases").bootgrid("getSelectedRows");
+                let selected_rows = $("#{{ formGridAlias['table_id'] }}").bootgrid("getSelectedRows");
                 let params = {};
                 if (selected_rows.length > 0) {
                     params['ids'] = selected_rows;
@@ -467,6 +472,32 @@
             });
         });
 
+        $("#alias\\.authtype").change(function() {
+            $("#row_alias\\.username").hide();
+            $("#row_alias\\.password").hide();
+            if (!['urljson', 'urltable', 'host', 'url'].includes($("#alias\\.type").val())) {
+                return;
+            }
+            switch ($(this).val()) {
+                case 'Basic':
+                    $("#row_alias\\.username").show();
+                    $("#alias\\.username").attr('placeholder', '{{lang._('Username')}}');
+                    $("#row_alias\\.password").show();
+                    $("#alias\\.password").attr('placeholder', '{{lang._('Password')}}');
+                    break;
+                case 'Bearer':
+                    $("#row_alias\\.password").show();
+                    $("#alias\\.password").attr('placeholder', '{{lang._('API token')}}');
+                    break;
+                case 'Header':
+                    $("#row_alias\\.username").show();
+                    $("#alias\\.username").attr('placeholder', '{{lang._('HTTP Header')}}');
+                    $("#row_alias\\.password").show();
+                    $("#alias\\.password").attr('placeholder', '{{lang._('API token')}}');
+                    break;
+            }
+        });
+
         /**
          * Type selector, show correct type input.
          */
@@ -476,9 +507,9 @@
                 $("#to-select_alias\\.content").click();
             }
             $(".alias_type").hide();
-            $("#alias\\.proto").selectpicker('hide');
+            $("#row_alias\\.proto").hide();
             $("#row_alias\\.updatefreq").hide();
-            $("#row_alias\\.authtype").hide();
+            $("#row_alias\\.authtype, #row_alias\\.username, #row_alias\\.password").hide();
             $("#row_alias\\.interface").hide();
             $("#row_alias\\.path_expression").hide();
             $("#row_alias\\.expire").hide();
@@ -488,13 +519,13 @@
                     break;
                 case 'geoip':
                     $("#alias_type_geoip").show();
-                    $("#alias\\.proto").selectpicker('show');
+                    $("#row_alias\\.proto").show();
                     /* work around JS injection of nasty overflow scroll bar being injected */
-                    $("#row_alias\\.type > td > .dropdown:last > .dropdown-menu > .inner").addClass('dropdown-fixup');
+                    $("#select_alias\\.type > .dropdown > .dropdown-menu > .inner").addClass('dropdown-fixup');
                     break;
                 case 'asn':
                     $("#select_alias\\.content").show();
-                    $("#alias\\.proto").selectpicker('show');
+                    $("#row_alias\\.proto").show();
                     break;
                 case 'external':
                     $("#row_alias\\.expire").show();
@@ -516,23 +547,6 @@
                 case 'url':
                     $("#row_alias\\.authtype").show();
 
-                    $("#alias\\.authtype").change(function() {
-                        $("#alias\\.username").hide();
-                        $("#alias\\.password").hide();
-                        switch ($(this).val()) {
-                            case 'Basic':
-                                $("#alias\\.username").show().attr('placeholder', '{{lang._('Username')}}');
-                                $("#alias\\.password").show().attr('placeholder', '{{lang._('Password')}}');
-                                break;
-                            case 'Bearer':
-                                $("#alias\\.password").show().attr('placeholder', '{{lang._('API token')}}');
-                                break;
-                            case 'Header':
-                                $("#alias\\.username").show().attr('placeholder', '{{lang._('HTTP Header')}}');
-                                $("#alias\\.password").show().attr('placeholder', '{{lang._('API token')}}');
-                                break;
-                        }
-                    });
                     $("#alias\\.authtype").change();
                     /* FALLTHROUGH */
                 default:
@@ -652,8 +666,8 @@
         });
 
         // move filter into action header
-        $("#category_filter_container").detach().insertBefore('#grid-aliases-header .search');
-        $("#type_filter_container").detach().insertAfter('#grid-aliases-header .search');
+        $("#category_filter_container").detach().insertBefore('#{{ formGridAlias["table_id"] }}-header .search');
+        $("#type_filter_container").detach().insertAfter('#{{ formGridAlias["table_id"] }}-header .search');
         // alias size in service container
         $("#aliases_stat").detach().prependTo('#service_status_container');
         $("#service_status_container").css('width', '250px');
@@ -706,51 +720,23 @@
                             </select>
                         </div>
                     </div>
-                    <table id="grid-aliases" class="table table-condensed table-hover table-striped table-responsive" data-editDialog="DialogAlias">
-                        <thead>
-                        <tr>
-                            <th data-column-id="uuid" data-type="string" data-identifier="true" data-visible="false">{{ lang._('ID') }}</th>
-                            <th data-column-id="categories" data-width="65" data-min-width="65" data-type="string" data-formatter="category" data-selectable="false">{{ lang._('Categories') }}</th>
-                            <th data-column-id="enabled" data-width="50" data-type="string" data-formatter="rowtoggle">{{ lang._('Enabled') }}</th>
-                            <th data-column-id="name" data-width="20em" data-type="string">{{ lang._('Name') }}</th>
-                            <th data-column-id="type" data-width="12em" data-type="string">{{ lang._('Type') }}</th>
-                            <th data-column-id="description" data-type="string">{{ lang._('Description') }}</th>
-                            <th data-column-id="content" data-type="string" data-formatter="alias_content">{{ lang._('Content') }}</th>
-                            <th data-column-id="expire" data-type="string">{{ lang._('Expire') }}</th>
-                            <th data-column-id="current_items" data-type="string">{{ lang._('Loaded#') }}</th>
-                            <th data-column-id="last_updated" data-width="150" data-formatter="timestamp" data-type="string">{{ lang._('Last updated') }}</th>
-                            <th data-column-id="eval_nomatch" data-visible="false" data-type="numeric">{{ lang._('Unmatched') }}</th>
-                            <th data-column-id="eval_match" data-type="numeric">{{ lang._('Matched') }}</th>
-                            <th data-column-id="in_block_p" data-type="numeric">{{ lang._('In block pkt') }}</th>
-                            <th data-column-id="in_block_b" data-visible="false" data-type="numeric">{{ lang._('In block bytes') }}</th>
-                            <th data-column-id="in_pass_p" data-type="numeric">{{ lang._('In pass pkt') }}</th>
-                            <th data-column-id="in_pass_b" data-visible="false" data-type="numeric">{{ lang._('In pass bytes') }}</th>
-                            <th data-column-id="out_block_p" data-visible="false" data-type="numeric">{{ lang._('Out block pkt') }}</th>
-                            <th data-column-id="out_block_b" data-visible="false" data-type="numeric">{{ lang._('Out block bytes') }}</th>
-                            <th data-column-id="out_pass_p" data-visible="false" data-type="numeric">{{ lang._('Out pass pkt') }}</th>
-                            <th data-column-id="out_pass_b" data-visible="false" data-type="numeric">{{ lang._('Out pass bytes') }}</th>
-                            <th data-column-id="commands" data-width="7em" data-formatter="commands" data-sortable="false">{{ lang._('Commands') }}</th>
-                        </tr>
-                        </thead>
-                        <tbody>
-                        </tbody>
-                        <tfoot>
-                        <tr>
-                            <td></td>
-                            <td>
-                                <button data-action="add" type="button" class="btn btn-xs btn-primary"><span class="fa fa-fw fa-plus"></span></button>
-                                <button data-action="deleteSelected" type="button" class="btn btn-xs btn-default"><span class="fa fa-fw fa-trash-o"></span></button>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td></td>
-                            <td>
-                                <button id="exportbtn" data-toggle="tooltip" title="{{ lang._('download')}}" type="button" class="btn btn-xs btn-default"> <span class="fa fa-fw fa-cloud-download"></span></button>
-                                <button id="importbtn" data-toggle="tooltip" title="{{ lang._('upload')}}" type="button" class="btn btn-xs btn-default"> <span class="fa fa-fw fa-cloud-upload"></span></button>
-                            </td>
-                        </tr>
-                        </tfoot>
-                    </table>
+                    {{ partial('layout_partials/base_bootgrid_table', formGridAlias + {
+                        'command_width': '7em',
+                        'grid_commands': {
+                            'exportbtn': {
+                                'class': 'btn btn-xs btn-default',
+                                'title': lang._('download'),
+                                'icon_class': 'fa fa-fw fa-cloud-download',
+                                'data': {'toggle': 'tooltip'}
+                            },
+                            'importbtn': {
+                                'class': 'btn btn-xs btn-default',
+                                'title': lang._('upload'),
+                                'icon_class': 'fa fa-fw fa-cloud-upload',
+                                'data': {'toggle': 'tooltip'}
+                            }
+                        }
+                    }) }}
                 </div>
             </section>
         </div>
@@ -771,326 +757,58 @@
     </div>
 </div>
 {{ partial('layout_partials/base_apply_button', {'data_endpoint': '/api/firewall/alias/reconfigure', 'data_exclude_scope': 'actions_tab'}) }}
+{{ partial('layout_partials/base_dialog', {'fields': formDialogAlias, 'id': formGridAlias['edit_dialog_id'], 'label': lang._('Edit Alias')}) }}
 
-{# Edit dialog #}
-<div class="modal fade" id="DialogAlias" tabindex="-1" role="dialog" aria-labelledby="DialogAliasLabel">
-    <div class="modal-backdrop fade in"></div>
-    <div class="modal-dialog modal-lg">
-        <div class="modal-content">
-            <div class="modal-header">
-                <button type="button" class="close" data-dismiss="modal" aria-label="{{ lang._('Close') }}"><span aria-hidden="true">&times;</span></button>
-                <h4 class="modal-title" id="formDialogAliasLabel">{{lang._('Edit Alias')}}</h4>
-            </div>
-            <div class="modal-body">
-                <form id="frm_DialogAlias">
-                    <div class="table-responsive">
-                        <table class="table table-striped table-condensed">
-                            <colgroup>
-                                <col class="col-md-3"/>
-                                <col class="col-md-5"/>
-                                <col class="col-md-4"/>
-                            </colgroup>
-                            <tbody>
-                                <tr>
-                                    <td></td>
-                                    <td colspan="2" style="text-align:right;">
-                                        <small>{{ lang._('full help') }} </small>
-                                        <a href="#">
-                                            <i class="fa fa-toggle-off text-danger" id="show_all_help_frm_DialogAlias">
-                                            </i>
-                                        </a>
-                                    </td>
-                                </tr>
-                                <tr id="row_alias.enabled">
-                                    <td>
-                                        <div class="control-label" id="control_label_alias.enabled">
-                                            <a id="help_for_alias.enabled" href="#" class="showhelp"><i class="fa fa-info-circle"></i></a>
-                                            <b>{{lang._('Enabled')}}</b>
-                                        </div>
-                                    </td>
-                                    <td>
-                                        <input type="checkbox" id="alias.enabled">
-                                        <div class="hidden" data-for="help_for_alias.enabled">
-                                            <small>{{lang._('Enable this alias')}}</small>
-                                        </div>
-                                    </td>
-                                    <td>
-                                        <span class="help-block" id="help_block_alias.enabled"></span>
-                                    </td>
-                                </tr>
-                                <tr id="row_alias.name">
-                                    <td>
-                                        <div class="control-label" id="control_label_alias.name">
-                                            <a id="help_for_alias.name" href="#" class="showhelp"><i class="fa fa-info-circle"></i></a>
-                                            <b>{{lang._('Name')}}</b>
-                                        </div>
-                                    </td>
-                                    <td>
-                                        <input type="text" class="form-control" size="50" id="alias.name">
-                                        <div class="hidden" data-for="help_for_alias.name">
-                                            <small>
-                                                {{lang._('The name must start with a letter or single underscore, be less than 32 characters and only consist of alphanumeric characters or underscores. Aliases can be nested using this name.')}}
-                                            </small>
-                                        </div>
-                                    </td>
-                                    <td>
-                                        <span class="help-block" id="help_block_alias.name"></span>
-                                    </td>
-                                </tr>
-                                <tr id="row_alias.type">
-                                    <td>
-                                        <div class="control-label" id="control_label_alias.type">
-                                            <i class="fa fa-info-circle text-muted"></i>
-                                            <b>{{lang._('Type')}}</b>
-                                        </div>
-                                    </td>
-                                    <td>
-                                        <select id="alias.type" class="selectpicker" data-container="body" data-width="245px"></select>
-                                        <select id="alias.proto" multiple="multiple" title="IPv4, IPv6" class="selectpicker" data-container="body" data-width="100px"></select>
-                                    </td>
-                                    <td>
-                                        <span class="help-block" id="help_block_alias.type"></span>
-                                    </td>
-                                </tr>
-                                <tr id="row_alias.categories">
-                                    <td>
-                                        <div class="control-label" id="control_label_alias.type">
-                                            <a id="help_for_alias.categories" href="#" class="showhelp"><i class="fa fa-info-circle"></i></a>
-                                            <b>{{lang._('Categories')}}</b>
-                                        </div>
-                                    </td>
-                                    <td>
-                                        <select id="alias.categories" multiple="multiple" class="selectpicker" data-container="body" data-width="348px" data-size="10" data-live-search="true"></select>
-                                        <span class="hidden" data-for="help_for_alias.categories">
-                                            {{lang._('For grouping purposes you may select multiple groups here to organize items.')}}
-                                        </span>
-                                    </td>
-                                    <td>
-                                        <span class="help-block" id="help_block_alias.categories"></span>
-                                    </td>
-                                </tr>
-                                <tr id="row_alias.updatefreq">
-                                    <td>
-                                        <div class="control-label" id="control_label_alias.updatefreq">
-                                            <a id="help_for_alias.frequency" href="#" class="showhelp"><i class="fa fa-info-circle"></i></a>
-                                            <b>{{lang._('Refresh Frequency')}}</b>
-                                        </div>
-                                    </td>
-                                    <td>
-                                        <input type="text" class="form-control" id="alias.updatefreq" style="display: none">
-                                        <table class="table table-condensed update_table">
-                                            <thead>
-                                                <tr>
-                                                    <th>{{lang._('Days')}}</th>
-                                                    <th>{{lang._('Hours')}}</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                <tr>
-                                                    <td><input data-id="alias.updatefreq_days" type="text" class="updatefreq form-control"></td>
-                                                    <td><input data-id="alias.updatefreq_hours" type="text" class="updatefreq form-control"></td>
-                                                </tr>
-                                            </tbody>
-                                        </table>
-                                        <div class="hidden" data-for="help_for_alias.frequency">
-                                            <small>
-                                                {{lang._('The frequency that the list will be refreshed, in days + hours, so 1 day and 8 hours means the alias will be refreshed after 32 hours. When empty the types defaults will be used, which could also be single shot.')}}
-                                            </small>
-                                        </div>
-                                    </td>
-                                    <td>
-                                        <span class="help-block" id="help_block_alias.updatefreq"></span>
-                                    </td>
-                                </tr>
-                                <tr id="row_alias.content">
-                                    <td>
-                                        <div class="control-label" id="control_label_alias.content">
-                                            <i class="fa fa-info-circle text-muted"></i>
-                                            <b>{{lang._('Content')}}</b>
-                                        </div>
-                                    </td>
-                                    <td>
-                                        <div class="alias_type" id="select_alias.content">
-                                            <select multiple="multiple"
-                                                    id="alias.content"
-                                                    class="tokenize"
-                                                    data-width="348px"
-                                                    data-allownew="true"
-                                                    data-nbdropdownelements="10"
-                                                    data-live-search="true"
-                                                    data-container="body"
-                                                    data-separator="#10">
-                                            </select>
-                                            <a href="#" class="text-danger" id="clear-options_alias.content"><i class="fa fa-times-circle"></i>
-                                            <small>{{lang._('Clear All')}}</small></a>
-                                            &nbsp;&nbsp;<a href="#" class="text-danger" id="copy-options_alias.content"><i class="fa fa-copy"></i>
-                                            <small>{{ lang._('Copy') }}</small></a>
-                                            &nbsp;&nbsp;<a href="#" class="text-danger" id="paste-options_alias.content" style="display:none"><i class="fa fa-paste"></i>
-                                            <small>{{ lang._('Paste') }}</small></a>
-                                            &nbsp;&nbsp;<a href="#" class="text-danger" id="to-text_alias.content" ><i class="fa fa-file-text-o"></i> <small>{{ lang._('Text') }}</small> </a>
-
-                                        </div>
-                                        <div id="textarea_alias.content" style="display: none;">
-                                            <textarea>
-
-                                            </textarea>
-                                            <a href="#" class="text-danger" id="to-select_alias.content" ><i class="fa fa-th-list"></i> <small>{{ lang._('Back') }}</small> </a>
-                                        </div>
-                                        <div class="alias_type" id="alias_type_networkgroup">
-                                            <select multiple="multiple" class="selectpicker" id="network_content" data-container="body" data-size="10" data-live-search="true">
-                                            </select>
-                                            <br/>
-                                            <a href="#" class="text-danger" id="clear-options_alias.content"><i class="fa fa-times-circle"></i>
-                                            <small>{{lang._('Clear All')}}</small></a>
-                                        </div>
-                                        <table class="table table-condensed alias_table alias_type" id="alias_type_geoip" style="display: none;">
-                                            <thead>
-                                            <tr>
-                                                <th>{{lang._('Region')}}</th>
-                                                <th>{{lang._('Countries')}}</th>
-                                            </tr>
-                                            </thead>
-                                            <tbody>
-                                            </tbody>
-                                            <tfoot>
-                                                <tr>
-                                                    <td colspan="2">
-                                                        <a href="#" class="text-danger" id="clear-options_alias.content"><i class="fa fa-times-circle"></i>
-                                                        <small>{{lang._('Clear All')}}</small></a>
-                                                    </td>
-                                                </tr>
-                                            </tfoot>
-                                        </table>
-                                        <div class="alias_type" id="alias_type_authgroup" style="display: none;">
-                                            <select multiple="multiple" class="selectpicker" id="authgroup_content" data-container="body" data-size="10" data-live-search="true">
-                                            </select>
-                                            <br/>
-                                            <a href="#" class="text-danger" id="clear-options_alias.content"><i class="fa fa-times-circle"></i>
-                                            <small>{{lang._('Clear All')}}</small></a>
-                                        </div>
-                                    </td>
-                                    <td>
-                                        <span class="help-block" id="help_block_alias.content"></span>
-                                    </td>
-                                </tr>
-                                <tr id="row_alias.path_expression">
-                                    <td>
-                                        <div class="control-label" id="control_label_alias.path_expression">
-                                            <a id="help_for_alias.path_expression" href="#" class="showhelp"><i class="fa fa-info-circle"></i></a>
-                                            <b>{{lang._('Path expression')}}</b>
-                                        </div>
-                                    </td>
-                                    <td>
-                                        <input type="text" class="form-control" size="50" id="alias.path_expression"/>
-                                        <div class="hidden" data-for="help_for_alias.path_expression">
-                                            <small>
-                                                {{lang._('Simplified expression to select a field inside a container, a dot [.] is used as field separator (e.g. container.fieldname). Expressions using the jq language are also supported.')}}
-                                            </small>
-                                        </div>
-                                    </td>
-                                    <td>
-                                        <span class="help-block" id="help_block_alias.authtype"></span>
-                                    </td>
-                                </tr>
-                                <tr id="row_alias.authtype">
-                                    <td>
-                                        <div class="control-label" id="control_label_alias.authtype">
-                                            <a id="help_for_alias.authtype" href="#" class="showhelp"><i class="fa fa-info-circle"></i></a>
-                                            <b>{{lang._('Authorization')}}</b>
-                                        </div>
-                                    </td>
-                                    <td>
-                                        <select id="alias.authtype" data-container="body" class="selectpicker" style="margin-bottom: 3px;"></select>
-                                        <input type="text" placeholder="{{lang._('Username')}}" class="form-control" size="50" id="alias.username"/>
-                                        <input type="password" class="form-control" autocomplete="new-password" size="50" id="alias.password"/>
-                                        <div class="hidden" data-for="help_for_alias.authtype">
-                                            <small>
-                                                {{lang._('If the remote server enforces authorization, you can specify the authorization type here.')}}
-                                            </small>
-                                        </div>
-                                    </td>
-                                    <td>
-                                        <span class="help-block" id="help_block_alias.authtype"></span>
-                                    </td>
-                                </tr>
-                                <tr id="row_alias.interface">
-                                    <td>
-                                        <div class="alias interface" id="alias_interface">
-                                            <a id="help_for_alias.interface" href="#" class="showhelp"><i class="fa fa-info-circle"></i></a>
-                                            <b>{{lang._('Interface')}}</b>
-                                        </div>
-                                    </td>
-                                    <td>
-                                        <select class="selectpicker" id="alias.interface" data-container="body" data-width="200px"></select>
-                                        <div class="hidden" data-for="help_for_alias.interface">
-                                            <small>{{lang._('Select the interface for the V6 dynamic IP')}}</small>
-                                        </div>
-                                    </td>
-                                    <td>
-                                        <span class="help-block" id="help_block_alias.interface"></span>
-                                    </td>
-                                </tr>
-                                <tr id="row_alias.counters">
-                                    <td>
-                                        <div class="control-label" id="control_label_alias.counters">
-                                            <a id="help_for_alias.counters" href="#" class="showhelp"><i class="fa fa-info-circle"></i></a>
-                                            <b>{{lang._('Statistics')}}</b>
-                                        </div>
-                                    </td>
-                                    <td>
-                                        <input type="checkbox" id="alias.counters">
-                                        <div class="hidden" data-for="help_for_alias.counters">
-                                            <small>{{lang._('Maintain a set of counters for each table entry')}}</small>
-                                        </div>
-                                    </td>
-                                    <td>
-                                        <span class="help-block" id="help_block_alias.enabled"></span>
-                                    </td>
-                                </tr>
-                                <tr id="row_alias.expire">
-                                    <td>
-                                        <div class="control-label" id="control_label_alias.expire">
-                                            <a id="help_for_alias.expire" href="#" class="showhelp"><i class="fa fa-info-circle"></i></a>
-                                            <b>{{lang._('Expire')}}</b>
-                                        </div>
-                                    </td>
-                                    <td>
-                                        <input type="text" class="form-control" size="50" id="alias.expire">
-                                        <div class="hidden" data-for="help_for_alias.expire">
-                                            <small>{{lang._('Time in seconds after which addresses are purged from the alias when not being used.')}}</small>
-                                        </div>
-                                    </td>
-                                    <td>
-                                        <span class="help-block" id="help_block_alias.expire"></span>
-                                    </td>
-                                </tr>
-                                <tr id="row_alias.description">
-                                    <td>
-                                        <div class="control-label" id="control_label_alias.description">
-                                            <a id="help_for_alias.description" href="#" class="showhelp"><i class="fa fa-info-circle"></i></a>
-                                            <b>{{lang._('Description')}}</b>
-                                        </div>
-                                    </td>
-                                    <td>
-                                        <input type="text" class="form-control" size="50" id="alias.description">
-                                        <div class="hidden" data-for="help_for_alias.description">
-                                            <small>{{lang._('You may enter a description here for your reference (not parsed).')}}</small>
-                                        </div>
-                                    </td>
-                                    <td>
-                                        <span class="help-block" id="help_block_alias.description"></span>
-                                    </td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </form>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-default" data-dismiss="modal">{{ lang._('Cancel') }}</button>
-                <button type="button" class="btn btn-primary" id="btn_DialogAlias_save">{{ lang._('Save') }}
-                    <i id="btn_DialogAlias_save_progress" class=""></i></button>
-            </div>
+{# Auxiliary controls are moved into the generated dialog before mapping alias data. #}
+<div class="hidden">
+    <div id="alias_updatefreq_controls">
+        <table class="table table-condensed update_table">
+            <thead>
+                <tr>
+                    <th>{{lang._('Days')}}</th>
+                    <th>{{lang._('Hours')}}</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><input data-id="alias.updatefreq_days" type="text" class="updatefreq form-control"></td>
+                    <td><input data-id="alias.updatefreq_hours" type="text" class="updatefreq form-control"></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <div id="alias_content_controls">
+        <div class="alias_type" id="alias_type_networkgroup">
+            <select multiple="multiple" class="selectpicker" id="network_content" data-container="body" data-size="10" data-live-search="true">
+            </select>
+            <br/>
+            <a href="#" class="text-danger" id="clear-options_alias.content"><i class="fa fa-times-circle"></i>
+            <small>{{lang._('Clear All')}}</small></a>
+        </div>
+        <table class="table table-condensed alias_table alias_type" id="alias_type_geoip" style="display: none;">
+            <thead>
+            <tr>
+                <th>{{lang._('Region')}}</th>
+                <th>{{lang._('Countries')}}</th>
+            </tr>
+            </thead>
+            <tbody>
+            </tbody>
+            <tfoot>
+                <tr>
+                    <td colspan="2">
+                        <a href="#" class="text-danger" id="clear-options_alias.content"><i class="fa fa-times-circle"></i>
+                        <small>{{lang._('Clear All')}}</small></a>
+                    </td>
+                </tr>
+            </tfoot>
+        </table>
+        <div class="alias_type" id="alias_type_authgroup" style="display: none;">
+            <select multiple="multiple" class="selectpicker" id="authgroup_content" data-container="body" data-size="10" data-live-search="true">
+            </select>
+            <br/>
+            <a href="#" class="text-danger" id="clear-options_alias.content"><i class="fa fa-times-circle"></i>
+            <small>{{lang._('Clear All')}}</small></a>
         </div>
     </div>
 </div>
