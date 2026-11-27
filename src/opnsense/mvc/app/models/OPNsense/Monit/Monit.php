@@ -336,6 +336,23 @@ class Monit extends BaseModel
                 }
             }
         }
+
+        foreach ($this->service->iterateItems() as $service) {
+            if (
+                ($validateFullModel || $service->polltime->isFieldChanged() ||
+                    $service->invertpolltime->isFieldChanged()) &&
+                    !$service->invertpolltime->isEmpty() && (
+                    $service->polltime->isEmpty() ||
+                    stripos((string)$service->polltime, 'cycles') !== false
+                )
+            ) {
+                $messages->appendMessage(new Message(
+                    gettext('Invert Poll Time requires a cron-style Poll Time.'),
+                    "service.{$service->getAttribute('uuid')}.polltime"
+                ));
+            }
+        }
+
         return $messages;
     }
 
