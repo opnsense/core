@@ -66,8 +66,8 @@ function setup_interface($instance)
 
 function ovpn_start($instance, $fhandle)
 {
-    setup_interface($instance);
     if (!isvalidpid($instance->pidFilename)) {
+        setup_interface($instance);
         if ($instance->role == 'server') {
             if (is_file($instance->csoDirectory)) {
                 unlink($instance->csoDirectory);
