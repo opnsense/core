@@ -209,9 +209,20 @@ function get_alias_description($name)
     return OPNsense\Firewall\Util::aliasSummary($name);
 }
 
-/* XXX deprecated */
 function return_gateways_status()
 {
+    $temp = getenv('OPNSENSE_MONITOR_FILE');
+
+    /* use the sticky values from the temporary file if we can decode it */
+    if (!empty($temp) && file_exists($temp)) {
+        $ret = json_decode(file_get_contents($temp), true);
+        if (is_array($ret)) {
+            return $ret;
+        } else {
+            log_msg("return_gateways_status: could not decode OPNSENSE_MONITOR_FILE={$temp}", LOG_WARNING);
+        }
+    }
+
     /* get the process state of all monitor instances */
     $result = plugins_run('return_gateways_status');
     if (empty($result['dpinger'])) {
