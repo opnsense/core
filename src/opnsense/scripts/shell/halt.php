@@ -34,7 +34,7 @@ $fp = fopen('php://stdin', 'r');
 
 echo 'The system will halt and power off. Do you want to proceed? [y/N]: ';
 
-if (strcasecmp(chop(fgets($fp)), 'y') == 0) {
+if (read_fp($fp, false) == 'y') {
     echo PHP_EOL;
     pass_safe('/usr/local/etc/rc.halt');
 }

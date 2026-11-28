@@ -34,7 +34,7 @@ $fp = fopen('php://stdin', 'r');
 
 echo "\nEnter a host name or IP address: ";
 
-$pinghost = chop(fgets($fp));
+$pinghost = read_fp($fp);
 echo "\n";
 pass_safe('/sbin/ping -c 3 -n %s', $pinghost);
 echo "\nPress ENTER to continue.\n";
