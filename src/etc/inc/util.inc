@@ -985,6 +985,13 @@ function mwexecfb($format, $args = [], $opts = [])
     return OPNsense\Core\Shell::run_safe($format, $args);
 }
 
+/* read a line from open file stream */
+function read_fp($fp, $case = true)
+{
+    $line = rtrim((string)fgets($fp), "\n");
+    return $case ? $line : strtolower($line);
+}
+
 /* check if an alias exists */
 function is_alias($name)
 {
