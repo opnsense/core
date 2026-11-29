@@ -44,20 +44,11 @@ elif opnsense-update -bk -c; then
 	WANT_REBOOT=0
 fi
 
-COREPKG=$(opnsense-version -n)
-
-LQUERY=$(${PKG} query %v ${COREPKG} 2> /dev/null)
-RQUERY=$(${PKG} rquery %v ${COREPKG} 2> /dev/null)
-
 # Additionally return the next version number if an update to the
 # core package is available.  We want to use it to display additional
 # information in the shell menu including the matching changelog.
 
-if [ -n "${LQUERY}" -a -n "${RQUERY}" ]; then
-	if [ "$(${PKG} version -t ${LQUERY} ${RQUERY})" = "<" ]; then
-		echo ${RQUERY%%_*}
-	fi
-fi
+update_candidate -p "$(opnsense-version -n)"
 
 ALWAYS_REBOOT=$(/usr/local/sbin/pluginctl -g system.firmware.reboot)
 if [ "${ALWAYS_REBOOT}" = "1" ]; then
