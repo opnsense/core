@@ -306,15 +306,9 @@ else
         # if we run twice give values as CSV for later processing
         download_size=$(grep 'to be downloaded' ${OUTFILE} | awk -F '[ ]' '{print $1$2}' | tr '\n' ',' | sed 's/,$//')
 
-        # see if packages indicate a new version (not revision) of base / kernel
-        LQUERY=$(${PKG} query %v opnsense-update)
-        LQUERY=${LQUERY%%_*}
-        RQUERY=$(${PKG} rquery %v opnsense-update)
-        RQUERY=${RQUERY%%_*}
-
-        if [ -n "${force_all}" -o "$(${PKG} version -t ${LQUERY} ${RQUERY})" = "<" ]; then
-            kernel_to_reboot="${RQUERY}"
-            base_to_reboot="${RQUERY}"
+        if [ -n "${force_all}" ] || update_candidate opnsense-update; then
+            kernel_to_reboot=$(update_remote kernel)
+            base_to_reboot=$(update_remote base)
         fi
 
         if [ -z "${base_to_reboot}" ]; then
