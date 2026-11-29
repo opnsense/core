@@ -328,7 +328,7 @@ else
         # if we run twice give values as CSV for later processing
         download_size=$(grep 'to be downloaded' ${OUTFILE} | awk -F '[ ]' '{print $1$2}' | tr '\n' ',' | sed 's/,$//')
 
-        if [ -n "${force_all}" ] || update_candidate opnsense-update; then
+        if update_candidate ${force_all} opnsense-update; then
             kernel_to_reboot=$(update_remote kernel)
             base_to_reboot=$(update_remote base)
         fi
