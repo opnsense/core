@@ -212,14 +212,6 @@
             <pattern>api/firewall/category/search_item*</pattern>
         </patterns>
     </page-firewall-nat-portforward-edit>
-    <page-firewall-rules>
-        <name>Firewall: Rules</name>
-        <patterns>
-            <pattern>firewall_rules.php*</pattern>
-            <pattern>api/firewall/category/search_item*</pattern>
-            <pattern>api/firewall/filter_util/rule_stats*</pattern>
-        </patterns>
-    </page-firewall-rules>
     <page-firewall-schedules>
         <name>Firewall: Schedules</name>
         <patterns>

@@ -1,6 +1,6 @@
 <acl>
     <page-filter-api>
-        <name>Firewall: Rules [new]</name>
+        <name>Firewall: Rules</name>
         <patterns>
             <pattern>ui/firewall/filter/*</pattern>
             <pattern>api/firewall/filter/*</pattern>
