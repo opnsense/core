@@ -58,6 +58,7 @@ Use extra scrutiny for changes touching firewall rules, NAT, routing, VPNs, auth
 firmware, packages, shell execution, file writes as root, import/export, backup/restore, and migrations.
 
 Before reporting suspected XSS in MVC controller output, first trace the response through [`Response::send()`](src/opnsense/mvc/app/library/OPNsense/Mvc/Response.php), which applies `htmlspecialchars(..., ENT_NOQUOTES)` to JSON-encoded arrays and stream output by default unless the caller marks the content safe.
+Because ENT_NOQUOTES leaves single and double quotes unchanged, check that user-supplied values are escaped for the HTML attribute context. When JavaScript inserts already HTML-escaped strings into quoted attributes, use the globally available htmlSafe() helper to escape the remaining quotes.
 
 Reference: [Security](https://docs.opnsense.org/security.html)
 
