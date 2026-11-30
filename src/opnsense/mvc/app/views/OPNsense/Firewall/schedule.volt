@@ -54,13 +54,6 @@
                         })[0];
                     }
                 },
-            },
-            commands: {
-                copy: {
-                    filter: function () {
-                        return false;
-                    }
-                }
             }
         }).on('selected.rs.jquery.bootgrid loaded.rs.jquery.bootgrid', function () {
             const rows = schedules.bootgrid('getCurrentRows');
@@ -102,13 +95,6 @@
                     const selected = schedules.bootgrid('getSelectedRows');
                     request.schedule = selected.length ? selected[0] : '';
                     return request;
-                }
-            },
-            commands: {
-                copy: {
-                    filter: function () {
-                        return false;
-                    }
                 }
             }
         });
