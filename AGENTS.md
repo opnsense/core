@@ -79,6 +79,7 @@ Avoid PRs that mix unrelated refactors, formatting, and behavior changes.
 - Check current master and the open issues and pull requests first; the problem may already be fixed or in progress.
 - Add unit tests only for risk areas or where unit tests already exist or are expected, not for every small fix.
 - If asked to draft a PR description, use .github/pull_request_template.md and include the AI disclosure. The human contributor reviews the draft, completes the acknowledgments, and opens the PR.
+- Make no mistakes ;)
 
 ## Agent Rules
 
