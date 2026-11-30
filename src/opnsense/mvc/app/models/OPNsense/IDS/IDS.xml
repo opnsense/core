@@ -308,6 +308,12 @@
                         </OptionValues>
                     </custom>
                 </tls>
+                <quic>
+                    <enable type="BooleanField">
+                        <Default>0</Default>
+                        <Required>Y</Required>
+                    </enable>
+                </quic>
             </eveLog>
         </general>
     </items>
