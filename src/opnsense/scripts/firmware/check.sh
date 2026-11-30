@@ -67,6 +67,28 @@ repository="error"
 sets_upgraded=
 upgrade_needs_reboot="0"
 
+append_update()
+{
+    local NAME=${1} OLD=${2} NEW=${3} SIZE=${4} REPO=${5} REASON=${6}
+
+    local entry="{\"name\":\"${NAME}\",\"size\":\"${SIZE}\",\"repository\":\"${REPO}\""
+    local versions=",\"current_version\":\"${OLD}\",\"new_version\":\"${NEW}\"}"
+
+    REASON=${REASON:-$(${PKG} version -t "${OLD}" "${NEW}")}
+
+    case "${REASON}" in
+        '<')
+            packages_upgraded="${packages_upgraded:+${packages_upgraded},}${entry}${versions}"
+            ;;
+        '>')
+            packages_downgraded="${packages_downgraded:+${packages_downgraded},}${entry}${versions}"
+            ;;
+        *)
+            packages_reinstall="${packages_reinstall:+${packages_reinstall},}${entry},\"version\":\"${NEW}\"}"
+            ;;
+    esac
+}
+
 product_reboot=$(/usr/local/sbin/pluginctl -g system.firmware.reboot)
 if [ "${product_reboot}" = "1" ]; then
 	needs_reboot="1"
@@ -315,14 +337,7 @@ else
         base_to_delete="$(opnsense-update -vb)"
         base_is_size="$(opnsense-update -bfSr "${base_to_reboot}")"
         if [ "${base_to_reboot}${force_all}" != "${base_to_delete}" -a -n "${base_is_size}" ]; then
-            # XXX this could be a downgrade or reinstall
-            if [ -n "${packages_upgraded}" ]; then
-                packages_upgraded=${packages_upgraded}","
-            fi
-            packages_upgraded=${packages_upgraded}"{\"name\":\"base\",\"size\":\"${base_is_size}\","
-            packages_upgraded=${packages_upgraded}"\"repository\":\"${product_repo}\","
-            packages_upgraded=${packages_upgraded}"\"current_version\":\"${base_to_delete}\","
-            packages_upgraded=${packages_upgraded}"\"new_version\":\"${base_to_reboot}\"}"
+            append_update base "${base_to_delete}" "${base_to_reboot}" "${base_is_size}" "${product_repo}"
             needs_reboot="1"
         fi
 
@@ -330,14 +345,7 @@ else
         kernel_to_delete="$(opnsense-update -vk)"
         kernel_is_size="$(opnsense-update -fkSr "${kernel_to_reboot}")"
         if [ "${kernel_to_reboot}${force_all}" != "${kernel_to_delete}" -a -n "${kernel_is_size}" ]; then
-            # XXX this could be a downgrade or reinstall
-            if [ -n "${packages_upgraded}" ]; then
-                packages_upgraded=${packages_upgraded}","
-            fi
-            packages_upgraded=${packages_upgraded}"{\"name\":\"kernel\",\"size\":\"${kernel_is_size}\","
-            packages_upgraded=${packages_upgraded}"\"repository\":\"${product_repo}\","
-            packages_upgraded=${packages_upgraded}"\"current_version\":\"${kernel_to_delete}\","
-            packages_upgraded=${packages_upgraded}"\"new_version\":\"${kernel_to_reboot}\"}"
+            append_update kernel "${kernel_to_delete}" "${kernel_to_reboot}" "${kernel_is_size}" "${product_repo}"
             needs_reboot="1"
         fi
     fi
