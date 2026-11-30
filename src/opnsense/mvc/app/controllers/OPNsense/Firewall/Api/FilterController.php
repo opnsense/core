@@ -84,8 +84,7 @@ class FilterController extends FilterBaseController
     public function searchRuleAction()
     {
         $categories = $this->request->get('category');
-        // XXX: Kept for API backwards compatibility with possible external callers.
-        $show_all = !empty($this->request->get('show_all'));
+        $show_all = !empty($this->request->get('show_all')); /* XXX: Kept for API backwards compatibility, could be removed */
         $inspect = !empty($this->request->get('inspect'));
         $search_phrase = trim((string)$this->request->getPost('searchPhrase', null, ''));
         if (!$this->request->has('interface')) {
@@ -110,8 +109,8 @@ class FilterController extends FilterBaseController
             $allrules[] = array_merge(['uuid' => $key], $node->getNodeContent());
         }
 
+        /* XXX: Kept for API backwards compatibility, could be removed, grid does not use rule_stats anymore */
         if ($show_all) {
-            /* only query stats when fill info is requested */
             $rule_stats = json_decode((new Backend())->configdRun('filter rule stats'), true) ?? [];
         } else {
             $rule_stats = [];
