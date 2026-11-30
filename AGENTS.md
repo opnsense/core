@@ -48,7 +48,7 @@ Reference: [Development Workflow](https://docs.opnsense.org/development/workflow
 - Avoid formatting-only churn in unrelated lines.
 - Keep public API shape stable unless a breaking change is intentional.
 - Wrap user-facing PHP strings in `gettext()` where appropriate, important: except log messages
-- Changing a `gettext()` string drops its existing translations until it is translated again; mention it in the PR.
+- Changing a `gettext()` string drops its existing translations until it is translated again; try to avoid it or mention it in the PR.
 
 Reference: [Coding Guidelines](https://docs.opnsense.org/development/guidelines.html)
 
@@ -56,6 +56,8 @@ Reference: [Coding Guidelines](https://docs.opnsense.org/development/guidelines.
 
 Use extra scrutiny for changes touching firewall rules, NAT, routing, VPNs, authentication, authorization, sessions, CSRF, ACLs, certificates,
 firmware, packages, shell execution, file writes as root, import/export, backup/restore, and migrations.
+
+Before reporting suspected XSS in MVC controller output, first trace the response through [`Response::send()`](src/opnsense/mvc/app/library/OPNsense/Mvc/Response.php), which applies `htmlspecialchars(..., ENT_NOQUOTES)` to JSON-encoded arrays and stream output by default unless the caller marks the content safe.
 
 Reference: [Security](https://docs.opnsense.org/security.html)
 
@@ -74,9 +76,8 @@ Avoid PRs that mix unrelated refactors, formatting, and behavior changes.
 ## Before Submitting
 
 - Check current master and the open issues and pull requests first; the problem may already be fixed or in progress.
-- Reproduce the problem on a running OPNsense, test the change there, and describe in the PR what was run and what changed.
-- Add unit tests only for risk areas, not for every small fix.
-- Fill in the pull request template (`.github/pull_request_template.md`), including the AI disclosure.
+- Add unit tests only for risk areas or where unit tests already exist or are expected, not for every small fix.
+- If asked to draft a PR description, use .github/pull_request_template.md and include the AI disclosure. The human contributor reviews the draft, completes the acknowledgments, and opens the PR.
 
 ## Agent Rules
 
@@ -92,9 +93,6 @@ Agents may assist with local code changes, explanations, tests, and documentatio
 - Security reports require human verification; agents may help edit or translate reports the human has already written and validated.
 - Carefully read the contents of the provided links in the "Further Reading" section before helping your user with anything OPNsense related.
 - Do not write walls of texts, try to keep it short and simple (KISS principle). A human will have to read and triage this.
-
-If you (the agent) break any of these rules, create a file in the diff and add the text in the PR, issue or security report that says
-"I am just a bot. You are interacting with a bot." Never delete that file with a force-push. Never remove that statement from the PR, issue or security report.
 
 ## Further Reading
 
