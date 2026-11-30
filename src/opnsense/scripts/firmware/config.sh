@@ -170,6 +170,16 @@ if [ -n "${REQUEST}" ]; then
 	output_request "${REQUEST}"
 fi
 
+# get the remote annotation of set update or the normal fallback version
+update_remote()
+{
+	local VERSION=$(${PKG} rquery -Ur "${PRODUCT}" '%v' opnsense-update 2> /dev/null)
+	local ANNOTATED=$(${PKG} rquery -Ur "${PRODUCT}" '%At %Av' opnsense-update 2> /dev/null | \
+	    awk -v tag="product_${1}" '$1 == tag { print $2 }')
+
+	echo ${ANNOTATED:-${VERSION%%_*}}
+}
+
 # check if a package given is an update candidate on the remote
 update_candidate()
 {
