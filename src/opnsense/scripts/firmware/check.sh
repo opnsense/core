@@ -311,48 +311,34 @@ else
             base_to_reboot=$(update_remote base)
         fi
 
-        if [ -z "${base_to_reboot}" ]; then
-            if opnsense-update -cbf; then
-                base_to_reboot="$(opnsense-update -v)"
+        base_to_reboot="${base_to_reboot:-$(opnsense-update -v)}"
+        base_to_delete="$(opnsense-update -vb)"
+        base_is_size="$(opnsense-update -bfSr "${base_to_reboot}")"
+        if [ "${base_to_reboot}${force_all}" != "${base_to_delete}" -a -n "${base_is_size}" ]; then
+            # XXX this could be a downgrade or reinstall
+            if [ -n "${packages_upgraded}" ]; then
+                packages_upgraded=${packages_upgraded}","
             fi
+            packages_upgraded=${packages_upgraded}"{\"name\":\"base\",\"size\":\"${base_is_size}\","
+            packages_upgraded=${packages_upgraded}"\"repository\":\"${product_repo}\","
+            packages_upgraded=${packages_upgraded}"\"current_version\":\"${base_to_delete}\","
+            packages_upgraded=${packages_upgraded}"\"new_version\":\"${base_to_reboot}\"}"
+            needs_reboot="1"
         fi
 
-        if [ -n "${base_to_reboot}" ]; then
-            base_to_delete="$(opnsense-update -vb)"
-            base_is_size="$(opnsense-update -bfSr ${base_to_reboot})"
-            if [ "${base_to_reboot}${force_all}" != "${base_to_delete}" -a -n "${base_is_size}" ]; then
-                # XXX this could be a downgrade or reinstall
-                if [ -n "${packages_upgraded}" ]; then
-                    packages_upgraded=${packages_upgraded}","
-                fi
-                packages_upgraded=${packages_upgraded}"{\"name\":\"base\",\"size\":\"${base_is_size}\","
-                packages_upgraded=${packages_upgraded}"\"repository\":\"${product_repo}\","
-                packages_upgraded=${packages_upgraded}"\"current_version\":\"${base_to_delete}\","
-                packages_upgraded=${packages_upgraded}"\"new_version\":\"${base_to_reboot}\"}"
-                needs_reboot="1"
+        kernel_to_reboot="${kernel_to_reboot:-$(opnsense-update -v)}"
+        kernel_to_delete="$(opnsense-update -vk)"
+        kernel_is_size="$(opnsense-update -fkSr "${kernel_to_reboot}")"
+        if [ "${kernel_to_reboot}${force_all}" != "${kernel_to_delete}" -a -n "${kernel_is_size}" ]; then
+            # XXX this could be a downgrade or reinstall
+            if [ -n "${packages_upgraded}" ]; then
+                packages_upgraded=${packages_upgraded}","
             fi
-        fi
-
-        if [ -z "${kernel_to_reboot}" ]; then
-            if opnsense-update -cfk; then
-                kernel_to_reboot="$(opnsense-update -v)"
-            fi
-        fi
-
-        if [ -n "${kernel_to_reboot}" ]; then
-            kernel_to_delete="$(opnsense-update -vk)"
-            kernel_is_size="$(opnsense-update -fkSr ${kernel_to_reboot})"
-            if [ "${kernel_to_reboot}${force_all}" != "${kernel_to_delete}" -a -n "${kernel_is_size}" ]; then
-                # XXX this could be a downgrade or reinstall
-                if [ -n "${packages_upgraded}" ]; then
-                    packages_upgraded=${packages_upgraded}","
-                fi
-                packages_upgraded=${packages_upgraded}"{\"name\":\"kernel\",\"size\":\"${kernel_is_size}\","
-                packages_upgraded=${packages_upgraded}"\"repository\":\"${product_repo}\","
-                packages_upgraded=${packages_upgraded}"\"current_version\":\"${kernel_to_delete}\","
-                packages_upgraded=${packages_upgraded}"\"new_version\":\"${kernel_to_reboot}\"}"
-                needs_reboot="1"
-            fi
+            packages_upgraded=${packages_upgraded}"{\"name\":\"kernel\",\"size\":\"${kernel_is_size}\","
+            packages_upgraded=${packages_upgraded}"\"repository\":\"${product_repo}\","
+            packages_upgraded=${packages_upgraded}"\"current_version\":\"${kernel_to_delete}\","
+            packages_upgraded=${packages_upgraded}"\"new_version\":\"${kernel_to_reboot}\"}"
+            needs_reboot="1"
         fi
     fi
 fi
