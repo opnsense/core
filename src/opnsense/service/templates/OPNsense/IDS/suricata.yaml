@@ -75,6 +75,9 @@ outputs:
             custom: [{{ tls_custom }}]
 {%          endif %}
 {%      endif %}
+{%      if not helpers.empty('OPNsense.IDS.general.eveLog.quic.enable') %}
+        - quic
+{%      endif %}
 
         - drop:
             alerts: yes

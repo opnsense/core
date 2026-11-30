@@ -62,7 +62,7 @@ needs_reboot="0"
 packages_downgraded=
 packages_new=
 packages_upgraded=
-product_repo="OPNsense"
+product_repo=${PRODUCT}
 repository="error"
 sets_upgraded=
 upgrade_needs_reboot="0"
@@ -109,7 +109,7 @@ fi
 output_cmd -o ${OUTFILE} ${PKG} update -f
 
 PKG_LOCAL=$(${PKG} query %v pkg)
-PKG_REMOTE=$(${PKG} rquery -r "${product_repo}" %v pkg)
+PKG_REMOTE=$(${PKG} rquery -Ur "${product_repo}" %v pkg)
 
 # always update when the remote package manager
 # version mismatches or seems unfetchable
@@ -161,7 +161,7 @@ else
         output_cmd -o ${OUTFILE} ${PKG} install -fUn "${CUSTOMPKG}"
     elif [ "${product_id}" != "${product_target}" ]; then
         output_cmd -o ${OUTFILE} ${PKG} install -r "${product_repo}" -fUn "${product_target}"
-    elif [ -z "$(${PKG} rquery %n ${product_id})" ]; then
+    elif [ -z "$(${PKG} rquery -Ur "${product_repo}" %n ${product_id})" ]; then
         # although this should say "to update matching" we emulate for
         # check below as the package manager does not catch this
         output_txt -o ${OUTFILE} "self: No packages available to install matching '${product_id}'"
@@ -306,15 +306,9 @@ else
         # if we run twice give values as CSV for later processing
         download_size=$(grep 'to be downloaded' ${OUTFILE} | awk -F '[ ]' '{print $1$2}' | tr '\n' ',' | sed 's/,$//')
 
-        # see if packages indicate a new version (not revision) of base / kernel
-        LQUERY=$(${PKG} query %v opnsense-update)
-        LQUERY=${LQUERY%%_*}
-        RQUERY=$(${PKG} rquery %v opnsense-update)
-        RQUERY=${RQUERY%%_*}
-
-        if [ -n "${force_all}" -o "$(${PKG} version -t ${LQUERY} ${RQUERY})" = "<" ]; then
-            kernel_to_reboot="${RQUERY}"
-            base_to_reboot="${RQUERY}"
+        if [ -n "${force_all}" ] || update_candidate opnsense-update; then
+            kernel_to_reboot=$(update_remote kernel)
+            base_to_reboot=$(update_remote base)
         fi
 
         if [ -z "${base_to_reboot}" ]; then
