@@ -1848,6 +1848,7 @@ class UIBootgrid {
                 config,
                 columns: columns,
                 active: config.active ?? true,
+                refresh: config.refresh ?? true,
                 resolved: false,
                 loading: false,
                 generation: 0,
@@ -1891,8 +1892,7 @@ class UIBootgrid {
     }
 
     /**
-     * If a column is used for async auxiliary data, this formatter is applied
-     * by default, providing a refresh button
+     * Format the header of an async data column and add a refresh button when enabled.
      */
     _asyncHeaderFormatter(source, formatter, label) {
         return (cell, formatterParams, onRendered) => {
@@ -1900,6 +1900,10 @@ class UIBootgrid {
                 formatter(cell, formatterParams, onRendered) :
                 document.createTextNode(label);
             const element = $('<span>').append(content);
+            if (!source.refresh) {
+                return element[0];
+            }
+
             const refresh = $('<span>', {
                 class: 'async-data-refresh',
                 'data-toggle': 'tooltip',
@@ -1913,7 +1917,6 @@ class UIBootgrid {
                     }
                 });
 
-            onRendered(() => refresh.tooltip({container: 'body'}));
             return element.append(refresh)[0];
         };
     }

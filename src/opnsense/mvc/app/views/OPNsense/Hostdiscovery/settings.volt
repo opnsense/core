@@ -69,6 +69,7 @@
                             asyncDataSources: {
                                 hostname: {
                                     active: accessibleColumns.has('hostname'),
+                                    refresh: false,
                                     loadMissing: true,
                                     pending: null,
                                     missing: '',
