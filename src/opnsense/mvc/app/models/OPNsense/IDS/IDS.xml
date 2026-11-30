@@ -1,6 +1,6 @@
 <model>
     <mount>//OPNsense/IDS</mount>
-    <version>1.1.2</version>
+    <version>1.1.3</version>
     <description>Intrusion detection</description>
     <items>
         <rules>
@@ -308,6 +308,12 @@
                         </OptionValues>
                     </custom>
                 </tls>
+                <quic>
+                    <enable type="BooleanField">
+                        <Default>0</Default>
+                        <Required>Y</Required>
+                    </enable>
+                </quic>
             </eveLog>
         </general>
     </items>

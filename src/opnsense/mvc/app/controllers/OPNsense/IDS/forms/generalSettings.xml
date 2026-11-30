@@ -180,4 +180,11 @@
         <help>Custom TLS fields to include in eve-log for TLS. (Overrides extended if non-empty).</help>
         <advanced>true</advanced>
     </field>
+    <field>
+        <id>ids.general.eveLog.quic.enable</id>
+        <label>Enable eve QUIC logging</label>
+        <type>checkbox</type>
+        <help>Send QUIC metadata (version, SNI, user agent and JA4 fingerprint) to eve-log for further analyses.</help>
+        <advanced>true</advanced>
+    </field>
 </form>
