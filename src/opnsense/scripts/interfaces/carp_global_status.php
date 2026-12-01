@@ -46,7 +46,7 @@ $response = [
     'status_msg' => '',
 ];
 
-if (empty($response['maintenancemode']) && !empty($response['demotion'])) {
+if (empty($response['maintenancemode']) && $response['demotion'] > 0) {
     $response['status_msg'] = gettext("CARP has detected a problem and this unit has been demoted to BACKUP status.");
     $response['status_msg'] .= "<br />" . gettext("Check link status on all interfaces with configured CARP VIPs.");
 } elseif ($carpcount == 0) {

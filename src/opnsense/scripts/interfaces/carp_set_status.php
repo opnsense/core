@@ -44,7 +44,8 @@ if ($action == 'maintenance') {
                 $carp_demotion_default = $value;
             }
         }
-        $carp_diff = $carp_demotion_default - get_single_sysctl('net.inet.carp.demotion');
+        /* only remove what entering maintenance added, other sources release their own */
+        $carp_diff = max($carp_demotion_default - get_single_sysctl('net.inet.carp.demotion'), -240);
         set_single_sysctl('net.inet.carp.demotion', $carp_diff);
         write_config("Leave CARP maintenance mode");
         echo json_encode(['status' => 'ok', 'action' => 'leave_maintenance']);
