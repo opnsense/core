@@ -45,10 +45,14 @@ class PolicyContentField extends BaseListField
     private static $internalStaticOptionList = null;
 
     /**
-     * Load metadata only when a caller needs policy options.
+     * Load policy options for display and validation.
      */
-    private function loadOptions()
+    protected function actionPostLoadingEvent()
     {
+        if ($this->getParentModel()->isLazyLoaded()) {
+            return;
+        }
+
         if (self::$internalStaticOptionList === null) {
             $response = (new Backend())->configdRun('ids list rulemetadata');
             $data = json_decode($response, true);
@@ -63,19 +67,5 @@ class PolicyContentField extends BaseListField
             }
         }
         $this->internalOptionList = self::$internalStaticOptionList;
-    }
-
-    protected function getNodeOptions()
-    {
-        $this->loadOptions();
-        return parent::getNodeOptions();
-    }
-
-    public function getValidators()
-    {
-        if ($this->isSet()) {
-            $this->loadOptions();
-        }
-        return parent::getValidators();
     }
 }
