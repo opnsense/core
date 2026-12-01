@@ -27,7 +27,7 @@
        <type>text</type>
        <help>Specify the number of data bytes to be sent. Keep in mind this is the payload size, an IP and ICMP header are added.</help>
     </field>
-   <field>
+    <field>
       <id>ping.settings.disable_frag</id>
       <label>Do not fragment</label>
       <type>checkbox</type>
