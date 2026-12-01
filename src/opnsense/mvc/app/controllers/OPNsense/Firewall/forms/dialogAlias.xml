@@ -64,6 +64,26 @@
         </grid_view>
     </field>
     <field>
+        <id>updatefreq_days</id>
+        <label>Refresh Frequency (Days)</label>
+        <type>text</type>
+        <style>updatefreq</style>
+        <help>The number of whole days between refreshes. Leave Days and Hours empty to use the alias type default.</help>
+        <grid_view>
+            <ignore>true</ignore>
+        </grid_view>
+    </field>
+    <field>
+        <id>updatefreq_hours</id>
+        <label>Refresh Frequency (Hours)</label>
+        <type>text</type>
+        <style>updatefreq</style>
+        <help>Additional hours between refreshes, added to the number of days.</help>
+        <grid_view>
+            <ignore>true</ignore>
+        </grid_view>
+    </field>
+    <field>
         <id>alias.content</id>
         <label>Content</label>
         <type>select_multiple</type>
@@ -74,6 +94,43 @@
         <grid_view>
             <formatter>alias_content</formatter>
             <sequence>60</sequence>
+        </grid_view>
+    </field>
+    <field>
+        <id>network_content</id>
+        <label>Networks</label>
+        <type>select_multiple</type>
+        <style>selectpicker</style>
+        <grid_view>
+            <ignore>true</ignore>
+        </grid_view>
+    </field>
+    <field>
+        <id>authgroup_content</id>
+        <label>User groups</label>
+        <type>select_multiple</type>
+        <style>selectpicker</style>
+        <grid_view>
+            <ignore>true</ignore>
+        </grid_view>
+    </field>
+    <field>
+        <id>geoip_regions</id>
+        <label>Regions</label>
+        <type>select_multiple</type>
+        <style>selectpicker</style>
+        <help>Select a region to select all its countries. Deselect it to clear those countries. Partially selected regions show their country counts.</help>
+        <grid_view>
+            <ignore>true</ignore>
+        </grid_view>
+    </field>
+    <field>
+        <id>geoip_content</id>
+        <label>Countries</label>
+        <type>select_multiple</type>
+        <style>selectpicker</style>
+        <grid_view>
+            <ignore>true</ignore>
         </grid_view>
     </field>
     <field>

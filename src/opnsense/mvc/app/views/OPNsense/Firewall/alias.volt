@@ -37,27 +37,6 @@
         overflow-x: hidden !important;
     }
 
-    .alias_table {
-        background-color: transparent !important;
-    }
-
-    .update_table {
-        background-color: transparent !important;
-    }
-
-    .geo_area_check {
-        cursor: pointer;
-    }
-
-    .geo_area_uncheck {
-        cursor: pointer;
-    }
-
-    .geo_label {
-        margin-bottom: 0px;
-        font-style: italic;
-    }
-
     ul.dropdown-menu.inner > li > a > span.text {
         width: 100% !important;
     }
@@ -93,10 +72,7 @@
 </style>
 <script>
     $( document ).ready(function() {
-        // Keep the auxiliary inputs inside the form so content mapping and saving remain unchanged.
-        $("#alias_updatefreq_controls").children().insertAfter('#alias\\.updatefreq');
-        $("#alias_content_controls").children().appendTo('#row_alias\\.content > td:nth-child(2)');
-        $("#select_alias\\.content").addClass('alias_type');
+        $("#row_alias\\.updatefreq").hide();
 
         $("#{{ formGridAlias['table_id'] }}").UIBootgrid({
             search:'/api/firewall/alias/search_item',
@@ -189,7 +165,7 @@
                     $opt.data('subtext', value.description);
                     $("#network_content").append($opt);
                 });
-                $("#network_content").selectpicker('refresh');
+                $("#network_content").val($("#alias\\.content").val()).selectpicker('refresh');
             });
 
             /**
@@ -338,21 +314,20 @@
         );
         $('#category_filter').parent().find('.dropdown-toggle').prepend('<i class="fa fa-tag" style="margin-right: 6px;"></i>');
 
-        /**
-         * update geoip labels
-         **/
-        function geoip_update_labels() {
-            $("select.geoip_select").each(function(){
-                var option_count = $(this).find('option').length;
-                var selected_count = $(this).find('option:selected').length;
-                if (selected_count > 0) {
-                    var label = "{{ lang._('%s out of %s selected')}}";
-                    label = label.replace('%s', selected_count).replace('%s', option_count);
-                    $("label[data-id='"+$(this).data('id')+"_label']").text(label);
-                } else {
-                    $("label[data-id='"+$(this).data('id')+"_label']").text("");
+        function syncGeoRegions() {
+            const selectedRegions = [];
+            $("#geoip_content optgroup").each(function() {
+                const countries = $(this).children('option');
+                const selectedCount = countries.filter(':selected').length;
+                const region = $(this).attr('label');
+                $("#geoip_regions option").filter(function() {
+                    return this.value === region;
+                }).attr('data-subtext', `${selectedCount} / ${countries.length}`);
+                if (countries.length > 0 && selectedCount === countries.length) {
+                    selectedRegions.push(region);
                 }
             });
+            $("#geoip_regions").val(selectedRegions).data('selected-regions', selectedRegions).selectpicker('refresh');
         }
 
         /**
@@ -369,72 +344,36 @@
         }
 
         /**
-         * fetch regions and countries for geoip selection
+         * Populate the generated GeoIP fields, grouping countries by region.
          */
         ajaxGet("/api/firewall/alias/list_countries", {}, function(data){
-            var regions = [];
-            $.each(data, function(country, item) {
-                if (!regions.includes(item.region) && item.region != null) {
-                    regions.push(item.region);
+            const regions = [...new Set(Object.values(data).map(item => item.region).filter(region => region != null))].sort();
+            $("#geoip_regions, #geoip_content").empty();
+            regions.forEach(function(region) {
+                $("#geoip_regions").append($("<option/>").val(region).text(region));
+                const group = $("<optgroup/>").attr('label', region);
+                Object.entries(data).forEach(function([country, item]) {
+                    if (item.region === region) {
+                        group.append($("<option/>").val(country).text(item.name)
+                            .attr('data-icon', 'flag-icon flag-icon-' + country.toLowerCase() + ' flag-icon-squared'));
+                    }
+                });
+                $("#geoip_content").append(group);
+            });
+            $("#geoip_content").val($("#alias\\.content").val()).selectpicker('refresh');
+            syncGeoRegions();
+        });
+
+        $("#geoip_regions").change(function() {
+            const selectedRegions = $(this).val() || [];
+            const previousRegions = $(this).data('selected-regions') || [];
+            $("#geoip_content optgroup").each(function() {
+                const region = $(this).attr('label');
+                if (selectedRegions.includes(region) !== previousRegions.includes(region)) {
+                    $(this).children('option').prop('selected', selectedRegions.includes(region));
                 }
             });
-            regions.sort();
-            regions.map(function(item){
-                var $tr = $("<tr/>");
-                $tr.append($("<td/>").text(item));
-                var geo_select = $("<td/>");
-                geo_select.append($("<select class='selectpicker geoip_select' multiple='multiple' data-size='10' data-live-search='true' data-container='body' data-id='"+'geoip_region_'+item+"'/>"));
-                geo_select.append($("<i class=\"fa fa-fw geo_area_check fa-check-square-o\" aria-hidden=\"true\" data-id='"+'geoip_region_'+item+"'></i>"));
-                geo_select.append($("<i class=\"fa fa-fw geo_area_uncheck fa-square-o\" aria-hidden=\"true\" data-id='"+'geoip_region_'+item+"'></i>"));
-                geo_select.append($("<label class='geo_label' data-id='geoip_region_"+item+"_label'/>"));
-                $tr.append(geo_select);
-                $("#alias_type_geoip > tbody").append($tr);
-            });
-
-            $.each(data, function(country, item) {
-                if (item.region != null) {
-                    $('.geoip_select[data-id="geoip_region_'+item.region+'"]').append(
-                        $("<option/>")
-                            .val(country)
-                            .attr('data-icon', 'flag-icon flag-icon-' + country.toLowerCase() + ' flag-icon-squared')
-                            .html(item.name)
-                    );
-                }
-            });
-
-            $(".geoip_select").selectpicker();
-            $("select.geoip_select").change(function(){
-                // unlink on change event
-                $("#alias\\.content").unbind('tokenize:tokens:change');
-                // copy items from geoip fields to content field
-                $("#alias\\.content").tokenize2().trigger('tokenize:clear');
-                $("select.geoip_select").each(function () {
-                    $.each($(this).val(), function(key, item){
-                        $("#alias\\.content").tokenize2().trigger('tokenize:tokens:add', item);
-                    });
-                });
-                $("#alias\\.content").tokenize2().trigger('tokenize:select');
-                $("#alias\\.content").tokenize2().trigger('tokenize:dropdown:hide');
-                // link on change event back
-                $("#alias\\.content").on('tokenize:tokens:change', function(e, value){
-                    $("#alias\\.content").change();
-                });
-                geoip_update_labels();
-            });
-            $(".geo_area_check").click(function(){
-                var area_id = $(this).data('id');
-                var area_select = $(".geoip_select[data-id='"+area_id+"']");
-                area_select.find('option').prop("selected", true);
-                area_select.selectpicker('refresh');
-                area_select.change();
-            });
-            $(".geo_area_uncheck").click(function(){
-                var area_id = $(this).data('id');
-                var area_select = $(".geoip_select[data-id='"+area_id+"']");
-                area_select.find('option').prop("selected", false);
-                area_select.selectpicker('refresh');
-                area_select.change();
-            });
+            $("#geoip_content").selectpicker('refresh').change();
         });
 
         /**
@@ -447,14 +386,14 @@
                 $opt.data('subtext', value.description);
                 $("#authgroup_content").append($opt);
             });
-            $("#authgroup_content").selectpicker('refresh');
+            $("#authgroup_content").val($("#alias\\.content").val()).selectpicker('refresh');
         });
 
 
         /**
-         * hook network group type changes, replicate content
+         * Replicate the specialized content selections to the model field.
          */
-        $("#network_content, #authgroup_content").change(function(){
+        $("#network_content, #authgroup_content, #geoip_content").change(function(){
             let target = $(this);
             let $content = $("#alias\\.content");
             $content.unbind('tokenize:tokens:change');
@@ -469,6 +408,13 @@
             // link on change event back
             $content.on('tokenize:tokens:change', function(e, value){
                 $content.change();
+            });
+            $content.change();
+        });
+
+        ["network_content", "authgroup_content", "geoip_content", "geoip_regions"].forEach(function(id) {
+            $("#clear-options_" + id + ", #select-options_" + id).click(function() {
+                $("#" + id).change();
             });
         });
 
@@ -506,43 +452,43 @@
                 /* leave text-edit mode before switching view */
                 $("#to-select_alias\\.content").click();
             }
-            $(".alias_type").hide();
+            $("#row_alias\\.content, #row_network_content, #row_authgroup_content, #row_geoip_regions, #row_geoip_content").hide();
             $("#row_alias\\.proto").hide();
-            $("#row_alias\\.updatefreq").hide();
+            $("#row_alias\\.updatefreq, #row_updatefreq_days, #row_updatefreq_hours").hide();
             $("#row_alias\\.authtype, #row_alias\\.username, #row_alias\\.password").hide();
             $("#row_alias\\.interface").hide();
             $("#row_alias\\.path_expression").hide();
             $("#row_alias\\.expire").hide();
             switch ($(this).val()) {
                 case 'authgroup':
-                    $("#alias_type_authgroup").show();
+                    $("#row_authgroup_content").show();
                     break;
                 case 'geoip':
-                    $("#alias_type_geoip").show();
+                    $("#row_geoip_regions, #row_geoip_content").show();
                     $("#row_alias\\.proto").show();
                     /* work around JS injection of nasty overflow scroll bar being injected */
                     $("#select_alias\\.type > .dropdown > .dropdown-menu > .inner").addClass('dropdown-fixup');
                     break;
                 case 'asn':
-                    $("#select_alias\\.content").show();
+                    $("#row_alias\\.content").show();
                     $("#row_alias\\.proto").show();
                     break;
                 case 'external':
                     $("#row_alias\\.expire").show();
                     break;
                 case 'networkgroup':
-                    $("#alias_type_networkgroup").show();
+                    $("#row_network_content").show();
                     break;
                 case 'dynipv6host':
                     $("#row_alias\\.interface").show();
-                    $("#select_alias\\.content").show();
+                    $("#row_alias\\.content").show();
                     break;
                 case 'urljson':
                     $("#row_alias\\.path_expression").show();
                     /* FALLTHROUGH */
                 case 'urltable':
                 case 'host':
-                    $("#row_alias\\.updatefreq").show();
+                    $("#row_updatefreq_days, #row_updatefreq_hours").show();
                     /* FALLTHROUGH */
                 case 'url':
                     $("#row_alias\\.authtype").show();
@@ -550,7 +496,7 @@
                     $("#alias\\.authtype").change();
                     /* FALLTHROUGH */
                 default:
-                    $("#select_alias\\.content").show();
+                    $("#row_alias\\.content").show();
                     break;
             }
             if ($(this).val() === 'port') {
@@ -561,11 +507,11 @@
         });
 
         /**
-         * push content changes to GeopIP selectors and network groups
+         * Push model content to the specialized selectors without triggering their change handlers.
          */
         $("#alias\\.content").change(function(){
             var items = $(this).val();
-            ['#authgroup_content', '#network_content', '.geoip_select'].forEach(function(target){
+            ['#authgroup_content', '#network_content', '#geoip_content'].forEach(function(target){
                 $(target).each(function(){
                     var content_item = $(this);
                     content_item.val([]);
@@ -575,7 +521,7 @@
                 });
                 $(target).selectpicker('refresh');
             });
-            geoip_update_labels();
+            syncGeoRegions();
         });
 
         /**
@@ -586,20 +532,20 @@
                 var freq = $(this).val();
                 var freq_hours = ((parseFloat(freq) - parseInt(freq)) * 24.0).toFixed(2);
                 var freq_days = parseInt(freq);
-                $("input[data-id=\"alias.updatefreq_hours\"]").val(freq_hours);
-                $("input[data-id=\"alias.updatefreq_days\"]").val(freq_days);
+                $("#updatefreq_hours").val(freq_hours);
+                $("#updatefreq_days").val(freq_days);
             } else {
-                $("input[data-id=\"alias.updatefreq_hours\"]").val("");
-                $("input[data-id=\"alias.updatefreq_days\"]").val("");
+                $("#updatefreq_hours").val("");
+                $("#updatefreq_days").val("");
             }
         });
-        $(".updatefreq").keyup(function(){
+        $(".updatefreq").on('input change', function(){
             var freq = 0.0;
-            if ($("input[data-id=\"alias.updatefreq_days\"]").val().trim() != "") {
-                freq = parseFloat($("input[data-id=\"alias.updatefreq_days\"]").val());
+            if ($("#updatefreq_days").val().trim() != "") {
+                freq = parseFloat($("#updatefreq_days").val());
             }
-            if ($("input[data-id=\"alias.updatefreq_hours\"]").val().trim() != "") {
-                freq += (parseFloat($("input[data-id=\"alias.updatefreq_hours\"]").val()) / 24.0);
+            if ($("#updatefreq_hours").val().trim() != "") {
+                freq += (parseFloat($("#updatefreq_hours").val()) / 24.0);
             }
             if (freq != 0.0) {
                 $("#alias\\.updatefreq").val(freq);
@@ -758,57 +704,3 @@
 </div>
 {{ partial('layout_partials/base_apply_button', {'data_endpoint': '/api/firewall/alias/reconfigure', 'data_exclude_scope': 'actions_tab'}) }}
 {{ partial('layout_partials/base_dialog', {'fields': formDialogAlias, 'id': formGridAlias['edit_dialog_id'], 'label': lang._('Edit Alias')}) }}
-
-{# Auxiliary controls are moved into the generated dialog before mapping alias data. #}
-<div class="hidden">
-    <div id="alias_updatefreq_controls">
-        <table class="table table-condensed update_table">
-            <thead>
-                <tr>
-                    <th>{{lang._('Days')}}</th>
-                    <th>{{lang._('Hours')}}</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td><input data-id="alias.updatefreq_days" type="text" class="updatefreq form-control"></td>
-                    <td><input data-id="alias.updatefreq_hours" type="text" class="updatefreq form-control"></td>
-                </tr>
-            </tbody>
-        </table>
-    </div>
-    <div id="alias_content_controls">
-        <div class="alias_type" id="alias_type_networkgroup">
-            <select multiple="multiple" class="selectpicker" id="network_content" data-container="body" data-size="10" data-live-search="true">
-            </select>
-            <br/>
-            <a href="#" class="text-danger" id="clear-options_alias.content"><i class="fa fa-times-circle"></i>
-            <small>{{lang._('Clear All')}}</small></a>
-        </div>
-        <table class="table table-condensed alias_table alias_type" id="alias_type_geoip" style="display: none;">
-            <thead>
-            <tr>
-                <th>{{lang._('Region')}}</th>
-                <th>{{lang._('Countries')}}</th>
-            </tr>
-            </thead>
-            <tbody>
-            </tbody>
-            <tfoot>
-                <tr>
-                    <td colspan="2">
-                        <a href="#" class="text-danger" id="clear-options_alias.content"><i class="fa fa-times-circle"></i>
-                        <small>{{lang._('Clear All')}}</small></a>
-                    </td>
-                </tr>
-            </tfoot>
-        </table>
-        <div class="alias_type" id="alias_type_authgroup" style="display: none;">
-            <select multiple="multiple" class="selectpicker" id="authgroup_content" data-container="body" data-size="10" data-live-search="true">
-            </select>
-            <br/>
-            <a href="#" class="text-danger" id="clear-options_alias.content"><i class="fa fa-times-circle"></i>
-            <small>{{lang._('Clear All')}}</small></a>
-        </div>
-    </div>
-</div>
