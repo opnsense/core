@@ -127,8 +127,8 @@ class FirmwareController extends ApiMutableModelControllerBase
             $upgrade_size = 0;
             $update_size = 0;
 
-            if (!empty($response['upgrade_packages'])) {
-                foreach ($response['upgrade_packages'] as $listing) {
+            foreach (['upgrade_packages', 'downgrade_packages', 'reinstall_packages'] as $pkg_type) {
+                foreach ($response[$pkg_type] ?? [] as $listing) {
                     if (!empty($listing['size']) && is_numeric($listing['size'])) {
                         $update_size += $listing['size'];
                     }

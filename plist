@@ -29,7 +29,6 @@
 /usr/local/etc/inc/plugins.inc.d/monit.inc
 /usr/local/etc/inc/plugins.inc.d/netflow.inc
 /usr/local/etc/inc/plugins.inc.d/ntpd.inc
-/usr/local/etc/inc/plugins.inc.d/opendns.inc
 /usr/local/etc/inc/plugins.inc.d/openssh.inc
 /usr/local/etc/inc/plugins.inc.d/openvpn.inc
 /usr/local/etc/inc/plugins.inc.d/openvpn/dh.rfc7919
@@ -147,6 +146,7 @@
 /usr/local/etc/rc.syshook.d/stop/99-config
 /usr/local/etc/rc.syshook.d/update/10-refresh.sh
 /usr/local/etc/rc.syshook.d/upgrade/10-sanity.sh
+/usr/local/etc/rc.syshook.d/upgrade/20-dyndns-plugin.sh
 /usr/local/etc/ssh/sshd_config.d/README
 /usr/local/etc/ssl/ext_sources/README
 /usr/local/etc/ssl/opnsense.cnf
@@ -517,6 +517,7 @@
 /usr/local/opnsense/mvc/app/controllers/OPNsense/Unbound/forms/dialogHostAlias.xml
 /usr/local/opnsense/mvc/app/controllers/OPNsense/Unbound/forms/dialogHostOverride.xml
 /usr/local/opnsense/mvc/app/controllers/OPNsense/Unbound/forms/dnsbl.xml
+/usr/local/opnsense/mvc/app/controllers/OPNsense/Unbound/forms/dnsblTester.xml
 /usr/local/opnsense/mvc/app/controllers/OPNsense/Unbound/forms/dnsreporting.xml
 /usr/local/opnsense/mvc/app/controllers/OPNsense/Unbound/forms/forwarding.xml
 /usr/local/opnsense/mvc/app/controllers/OPNsense/Unbound/forms/general.xml
@@ -1692,6 +1693,10 @@
 /usr/local/opnsense/service/tests/config/config.xml
 /usr/local/opnsense/service/tests/core.py
 /usr/local/opnsense/service/tests/template.py
+/usr/local/opnsense/service/tests/templates/OPNsense/Sample/+TARGETS
+/usr/local/opnsense/service/tests/templates/OPNsense/Sample/example_config.txt
+/usr/local/opnsense/service/tests/templates/OPNsense/Sample/example_parent.txt
+/usr/local/opnsense/service/tests/templates/OPNsense/Sample/example_simple_page.txt
 /usr/local/opnsense/site-python/__init__.py
 /usr/local/opnsense/site-python/daemonize.LICENSE
 /usr/local/opnsense/site-python/daemonize.py
@@ -2634,7 +2639,6 @@
 /usr/local/www/services_ntpd.php
 /usr/local/www/services_ntpd_gps.php
 /usr/local/www/services_ntpd_pps.php
-/usr/local/www/services_opendns.php
 /usr/local/www/status_wireless.php
 /usr/local/www/system_advanced_admin.php
 /usr/local/www/system_advanced_misc.php

@@ -185,6 +185,7 @@
             $('a[href="#reservations"]').one('shown.bs.tab', () => {
                 $('#{{ formGridReservation["table_id"] }}').one('loaded.rs.jquery.bootgrid', function () {
                     $('#{{ formGridReservation["edit_dialog_id"] }}').one('opnsense_bootgrid_mapped', () => {
+                        if (params.get('subnet_uuid')) $('#reservation\\.subnet').selectpicker('val', params.get('subnet_uuid'));
                         if (params.has('hostname')) $('#reservation\\.hostname').val(params.get('hostname'));
                         if (params.has('ip_address')) $('#reservation\\.ip_address').val(params.get('ip_address'));
                         if (params.has('hw_address')) $('#reservation\\.hw_address').val(params.get('hw_address'));

@@ -62,10 +62,32 @@ needs_reboot="0"
 packages_downgraded=
 packages_new=
 packages_upgraded=
-product_repo="OPNsense"
+product_repo=${PRODUCT}
 repository="error"
 sets_upgraded=
 upgrade_needs_reboot="0"
+
+append_update()
+{
+    local NAME=${1} OLD=${2} NEW=${3} SIZE=${4} REPO=${5} REASON=${6}
+
+    local entry="{\"name\":\"${NAME}\",\"size\":\"${SIZE}\",\"repository\":\"${REPO}\""
+    local versions=",\"current_version\":\"${OLD}\",\"new_version\":\"${NEW}\"}"
+
+    REASON=${REASON:-$(${PKG} version -t "${OLD}" "${NEW}")}
+
+    case "${REASON}" in
+        '<')
+            packages_upgraded="${packages_upgraded:+${packages_upgraded},}${entry}${versions}"
+            ;;
+        '>')
+            packages_downgraded="${packages_downgraded:+${packages_downgraded},}${entry}${versions}"
+            ;;
+        *)
+            packages_reinstall="${packages_reinstall:+${packages_reinstall},}${entry},\"version\":\"${NEW}\"}"
+            ;;
+    esac
+}
 
 product_reboot=$(/usr/local/sbin/pluginctl -g system.firmware.reboot)
 if [ "${product_reboot}" = "1" ]; then
@@ -90,7 +112,7 @@ if [ -n "${product_xabi}" -a "${product_abi}" != "${product_xabi}" ]; then
 fi
 
 # business subscriptions come with additional license metadata
-if [ -n "$(opnsense-update -x)" ]; then
+if [ -n "$(opnsense-update -Y)" ]; then
     output_txt -n "Fetching subscription information, please wait... "
     if output_cmd fetch -qT 30 -o "${LICENSEFILE}" "$(opnsense-update -M)/subscription"; then
         output_txt "done"
@@ -109,7 +131,7 @@ fi
 output_cmd -o ${OUTFILE} ${PKG} update -f
 
 PKG_LOCAL=$(${PKG} query %v pkg)
-PKG_REMOTE=$(${PKG} rquery -r "${product_repo}" %v pkg)
+PKG_REMOTE=$(${PKG} rquery -Ur "${product_repo}" %v pkg)
 
 # always update when the remote package manager
 # version mismatches or seems unfetchable
@@ -161,7 +183,7 @@ else
         output_cmd -o ${OUTFILE} ${PKG} install -fUn "${CUSTOMPKG}"
     elif [ "${product_id}" != "${product_target}" ]; then
         output_cmd -o ${OUTFILE} ${PKG} install -r "${product_repo}" -fUn "${product_target}"
-    elif [ -z "$(${PKG} rquery %n ${product_id})" ]; then
+    elif [ -z "$(${PKG} rquery -Ur "${product_repo}" %n ${product_id})" ]; then
         # although this should say "to update matching" we emulate for
         # check below as the package manager does not catch this
         output_txt -o ${OUTFILE} "self: No packages available to install matching '${product_id}'"
@@ -306,59 +328,25 @@ else
         # if we run twice give values as CSV for later processing
         download_size=$(grep 'to be downloaded' ${OUTFILE} | awk -F '[ ]' '{print $1$2}' | tr '\n' ',' | sed 's/,$//')
 
-        # see if packages indicate a new version (not revision) of base / kernel
-        LQUERY=$(${PKG} query %v opnsense-update)
-        LQUERY=${LQUERY%%_*}
-        RQUERY=$(${PKG} rquery %v opnsense-update)
-        RQUERY=${RQUERY%%_*}
-
-        if [ -n "${force_all}" -o "$(${PKG} version -t ${LQUERY} ${RQUERY})" = "<" ]; then
-            kernel_to_reboot="${RQUERY}"
-            base_to_reboot="${RQUERY}"
+        if update_candidate ${force_all} opnsense-update; then
+            kernel_to_reboot=$(update_remote kernel)
+            base_to_reboot=$(update_remote base)
         fi
 
-        if [ -z "${base_to_reboot}" ]; then
-            if opnsense-update -cbf; then
-                base_to_reboot="$(opnsense-update -v)"
-            fi
+        base_to_reboot="${base_to_reboot:-$(opnsense-update -v)}"
+        base_to_delete="$(opnsense-update -vb)"
+        base_is_size="$(opnsense-update -bfSr "${base_to_reboot}")"
+        if [ "${base_to_reboot}${force_all}" != "${base_to_delete}" -a -n "${base_is_size}" ]; then
+            append_update base "${base_to_delete}" "${base_to_reboot}" "${base_is_size}" "${product_repo}"
+            needs_reboot="1"
         fi
 
-        if [ -n "${base_to_reboot}" ]; then
-            base_to_delete="$(opnsense-update -vb)"
-            base_is_size="$(opnsense-update -bfSr ${base_to_reboot})"
-            if [ "${base_to_reboot}${force_all}" != "${base_to_delete}" -a -n "${base_is_size}" ]; then
-                # XXX this could be a downgrade or reinstall
-                if [ -n "${packages_upgraded}" ]; then
-                    packages_upgraded=${packages_upgraded}","
-                fi
-                packages_upgraded=${packages_upgraded}"{\"name\":\"base\",\"size\":\"${base_is_size}\","
-                packages_upgraded=${packages_upgraded}"\"repository\":\"${product_repo}\","
-                packages_upgraded=${packages_upgraded}"\"current_version\":\"${base_to_delete}\","
-                packages_upgraded=${packages_upgraded}"\"new_version\":\"${base_to_reboot}\"}"
-                needs_reboot="1"
-            fi
-        fi
-
-        if [ -z "${kernel_to_reboot}" ]; then
-            if opnsense-update -cfk; then
-                kernel_to_reboot="$(opnsense-update -v)"
-            fi
-        fi
-
-        if [ -n "${kernel_to_reboot}" ]; then
-            kernel_to_delete="$(opnsense-update -vk)"
-            kernel_is_size="$(opnsense-update -fkSr ${kernel_to_reboot})"
-            if [ "${kernel_to_reboot}${force_all}" != "${kernel_to_delete}" -a -n "${kernel_is_size}" ]; then
-                # XXX this could be a downgrade or reinstall
-                if [ -n "${packages_upgraded}" ]; then
-                    packages_upgraded=${packages_upgraded}","
-                fi
-                packages_upgraded=${packages_upgraded}"{\"name\":\"kernel\",\"size\":\"${kernel_is_size}\","
-                packages_upgraded=${packages_upgraded}"\"repository\":\"${product_repo}\","
-                packages_upgraded=${packages_upgraded}"\"current_version\":\"${kernel_to_delete}\","
-                packages_upgraded=${packages_upgraded}"\"new_version\":\"${kernel_to_reboot}\"}"
-                needs_reboot="1"
-            fi
+        kernel_to_reboot="${kernel_to_reboot:-$(opnsense-update -v)}"
+        kernel_to_delete="$(opnsense-update -vk)"
+        kernel_is_size="$(opnsense-update -fkSr "${kernel_to_reboot}")"
+        if [ "${kernel_to_reboot}${force_all}" != "${kernel_to_delete}" -a -n "${kernel_is_size}" ]; then
+            append_update kernel "${kernel_to_delete}" "${kernel_to_reboot}" "${kernel_is_size}" "${product_repo}"
+            needs_reboot="1"
         fi
     fi
 fi

@@ -36,7 +36,7 @@ RQUERY=$(${PKG} rquery %v opnsense-update 2> /dev/null)
 # We do not check for downloads here to make sure the actual version
 # we want is actually there.  The whole point of this script is a
 # hint to the console to reboot.  Worst case we are wrong and the
-# reboot doesn't happen.  The GUI offers precise info about it.
+# reboot doesn't happen.  The GUI offers more precise info about it.
 
 if [ -n "${LQUERY}" -a -n "${RQUERY}" -a "${LQUERY%%_*}" != "${RQUERY%%_*}" ]; then
 	WANT_REBOOT=0
@@ -44,25 +44,19 @@ elif opnsense-update -bk -c; then
 	WANT_REBOOT=0
 fi
 
-COREPKG=$(opnsense-version -n)
-
-LQUERY=$(${PKG} query %v ${COREPKG} 2> /dev/null)
-RQUERY=$(${PKG} rquery %v ${COREPKG} 2> /dev/null)
-
-# Additionally return the next version number if an update to the
-# core package is available.  We want to use it to display additional
-# information in the shell menu including the matching changelog.
-
-if [ -n "${LQUERY}" -a -n "${RQUERY}" ]; then
-	if [ "$(${PKG} version -t ${LQUERY} ${RQUERY})" = "<" ]; then
-		echo ${RQUERY%%_*}
-	fi
-fi
+# Also check for the always reboot flag which would trigger a reboot
+# regardless of nothing happening with base/kernel above.
 
 ALWAYS_REBOOT=$(/usr/local/sbin/pluginctl -g system.firmware.reboot)
 if [ "${ALWAYS_REBOOT}" = "1" ]; then
 	WANT_REBOOT=0
 fi
+
+# Additionally return the next version number if an update to the
+# core package is available.  We want to use it to display additional
+# information in the shell menu including the matching changelog.
+
+update_candidate -p "$(opnsense-version -n)"
 
 # success is reboot:
 exit ${WANT_REBOOT}
