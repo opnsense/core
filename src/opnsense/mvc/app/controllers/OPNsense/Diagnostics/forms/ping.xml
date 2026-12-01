@@ -4,7 +4,7 @@
        <label>Hostname or IP</label>
        <type>select_multiple</type>
        <style>tokenize</style>
-      <allownew>true</allownew>
+       <allownew>true</allownew>
        <help><![CDATA[Hostname or address to ping.]]></help>
        <grid_view>
           <formatter>expand</formatter>
