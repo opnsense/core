@@ -48,7 +48,7 @@ if __name__ == '__main__':
 
     if inputargs.values:
         params = inputargs.values.split(',')
-        sp = subprocess.run(['/sbin/sysctl', '-ix'] + params, capture_output=True, text=True)
+        sp = subprocess.run(['/sbin/sysctl', '-io'] + params, capture_output=True, text=True)
         for line in sp.stdout.split("\n"):
             # include original oid in output so caller can match back
             parts = line.strip().split(": ", 1)
@@ -56,6 +56,8 @@ if __name__ == '__main__':
                 value = parts[1].strip()
                 if value.startswith('Format:') and 'Dump:0x' in value:
                     value = value.split('Dump:0x', 1)[1].strip()
+                    if parts[0] == 'kern.boot_id' and len(value) == 32 + len('...'):
+                        value = value.removesuffix('...')
                 result[parts[0]] = value
         output = ujson.dumps(result)
     elif inputargs.gather:
