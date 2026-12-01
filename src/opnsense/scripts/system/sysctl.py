@@ -48,12 +48,15 @@ if __name__ == '__main__':
 
     if inputargs.values:
         params = inputargs.values.split(',')
-        sp = subprocess.run(['/sbin/sysctl', '-i'] + params, capture_output=True, text=True)
+        sp = subprocess.run(['/sbin/sysctl', '-ix'] + params, capture_output=True, text=True)
         for line in sp.stdout.split("\n"):
             # include original oid in output so caller can match back
             parts = line.strip().split(": ", 1)
             if len(parts) > 1:
-                result[parts[0]] = parts[1].strip()
+                value = parts[1].strip()
+                if value.startswith('Format:') and 'Dump:0x' in value:
+                    value = value.split('Dump:0x', 1)[1].strip()
+                result[parts[0]] = value
         output = ujson.dumps(result)
     elif inputargs.gather:
         sp = subprocess.run(['/sbin/sysctl', '-a'], capture_output=True, text=True)
