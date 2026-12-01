@@ -299,22 +299,6 @@
         );
         $('#category_filter').parent().find('.dropdown-toggle').prepend('<i class="fa fa-tag" style="margin-right: 6px;"></i>');
 
-        function syncGeoRegions() {
-            const selectedRegions = [];
-            $("#geoip_content optgroup").each(function() {
-                const countries = $(this).children('option');
-                const selectedCount = countries.filter(':selected').length;
-                const region = $(this).attr('label');
-                $("#geoip_regions option").filter(function() {
-                    return this.value === region;
-                }).attr('data-subtext', `${selectedCount} / ${countries.length}`);
-                if (countries.length > 0 && selectedCount === countries.length) {
-                    selectedRegions.push(region);
-                }
-            });
-            $("#geoip_regions").val(selectedRegions).data('selected-regions', selectedRegions).selectpicker('refresh');
-        }
-
         /**
          * show tables limits, counts and alerts
          **/
@@ -333,9 +317,8 @@
          */
         ajaxGet("/api/firewall/alias/list_countries", {}, function(data){
             const regions = [...new Set(Object.values(data).map(item => item.region).filter(region => region != null))].sort();
-            $("#geoip_regions, #geoip_content").empty();
+            $("#geoip_content").empty();
             regions.forEach(function(region) {
-                $("#geoip_regions").append($("<option/>").val(region).text(region));
                 const group = $("<optgroup/>").attr('label', region);
                 Object.entries(data).forEach(function([country, item]) {
                     if (item.region === region) {
@@ -346,19 +329,6 @@
                 $("#geoip_content").append(group);
             });
             $("#geoip_content").val($("#alias\\.content").val()).selectpicker('refresh');
-            syncGeoRegions();
-        });
-
-        $("#geoip_regions").change(function() {
-            const selectedRegions = $(this).val() || [];
-            const previousRegions = $(this).data('selected-regions') || [];
-            $("#geoip_content optgroup").each(function() {
-                const region = $(this).attr('label');
-                if (selectedRegions.includes(region) !== previousRegions.includes(region)) {
-                    $(this).children('option').prop('selected', selectedRegions.includes(region));
-                }
-            });
-            $("#geoip_content").selectpicker('refresh').change();
         });
 
         /**
@@ -397,7 +367,7 @@
             $content.change();
         });
 
-        ["network_content", "authgroup_content", "geoip_content", "geoip_regions"].forEach(function(id) {
+        ["network_content", "authgroup_content", "geoip_content"].forEach(function(id) {
             $("#clear-options_" + id + ", #select-options_" + id).click(function() {
                 $("#" + id).change();
             });
@@ -437,7 +407,7 @@
                 /* leave text-edit mode before switching view */
                 $("#to-select_alias\\.content").click();
             }
-            $("#row_alias\\.content, #row_network_content, #row_authgroup_content, #row_geoip_regions, #row_geoip_content").hide();
+            $("#row_alias\\.content, #row_network_content, #row_authgroup_content, #row_geoip_content").hide();
             $("#row_alias\\.proto").hide();
             $("#row_alias\\.updatefreq, #row_updatefreq_days, #row_updatefreq_hours").hide();
             $("#row_alias\\.authtype, #row_alias\\.username, #row_alias\\.password").hide();
@@ -449,7 +419,7 @@
                     $("#row_authgroup_content").show();
                     break;
                 case 'geoip':
-                    $("#row_geoip_regions, #row_geoip_content").show();
+                    $("#row_geoip_content").show();
                     $("#row_alias\\.proto").show();
                     break;
                 case 'asn':
@@ -504,7 +474,6 @@
                 });
                 $(target).selectpicker('refresh');
             });
-            syncGeoRegions();
         });
 
         /**

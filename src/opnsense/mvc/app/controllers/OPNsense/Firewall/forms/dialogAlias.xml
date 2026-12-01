@@ -115,16 +115,6 @@
         </grid_view>
     </field>
     <field>
-        <id>geoip_regions</id>
-        <label>Regions</label>
-        <type>select_multiple</type>
-        <style>selectpicker</style>
-        <help>Select a region to select all its countries. Deselect it to clear those countries. Partially selected regions show their country counts.</help>
-        <grid_view>
-            <ignore>true</ignore>
-        </grid_view>
-    </field>
-    <field>
         <id>geoip_content</id>
         <label>Countries</label>
         <type>select_multiple</type>
