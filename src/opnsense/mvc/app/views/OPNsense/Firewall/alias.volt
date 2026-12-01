@@ -26,21 +26,6 @@
 
 <link href="{{ cache_safe('/ui/css/flags/flag-icon.css') }}" rel="stylesheet">
 <style>
-    @media (min-width: 768px) {
-        #{{ formGridAlias['edit_dialog_id'] }} > .modal-dialog {
-            width: 90%;
-            max-width:1200px;
-        }
-    }
-
-    .dropdown-fixup {
-        overflow-x: hidden !important;
-    }
-
-    ul.dropdown-menu.inner > li > a > span.text {
-        width: 100% !important;
-    }
-
     .label.label-sm {
         display: inline-flex;
         align-items: center;
@@ -466,8 +451,6 @@
                 case 'geoip':
                     $("#row_geoip_regions, #row_geoip_content").show();
                     $("#row_alias\\.proto").show();
-                    /* work around JS injection of nasty overflow scroll bar being injected */
-                    $("#select_alias\\.type > .dropdown > .dropdown-menu > .inner").addClass('dropdown-fixup');
                     break;
                 case 'asn':
                     $("#row_alias\\.content").show();
