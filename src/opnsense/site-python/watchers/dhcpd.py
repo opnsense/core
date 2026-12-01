@@ -37,6 +37,7 @@ class DHCPDLease(object):
         """
         self.watch_file = watch_file
         self._section_data = []
+        self._partial_line = ''
         self._fhandle = None
         self._last_pos = None
 
@@ -48,6 +49,7 @@ class DHCPDLease(object):
             self._fhandle = open(self.watch_file, 'r')
             self._last_pos = None
             self._section_data = []
+            self._partial_line = ''
         except IOError:
             self._fhandle = None
 
@@ -62,9 +64,11 @@ class DHCPDLease(object):
         lease['address'] = lines[0].split()[1]
         for line in lines:
             parts = line.split()
+            if not parts:
+                continue
             field_name = parts[0]
             field_value = None
-            if field_name in ('starts', 'ends', 'tstp', 'tsfp', 'atsfp', 'cltt') and len(parts) >= 3:
+            if field_name in ('starts', 'ends', 'tstp', 'tsfp', 'atsfp', 'cltt') and len(parts) >= 4:
                 dt = '%s %s' % (parts[2], parts[3])
                 try:
                     field_value = calendar.timegm(datetime.datetime.strptime(dt, "%Y/%m/%d %H:%M:%S;").timetuple())
@@ -104,6 +108,12 @@ class DHCPDLease(object):
             while True:
                 line = self._fhandle.readline()
                 if line:
+                    if self._partial_line:
+                        line = self._partial_line + line
+                        self._partial_line = ''
+                    if not line.endswith('\n'):
+                        self._partial_line = line
+                        break
                     if len(line) > 5 and line[0:5] == 'lease':
                         self._section_data.append(line)
                     elif len(line) > 1 and line[0] == '}' and len(self._section_data) > 0:
