@@ -92,16 +92,14 @@
                 const hostnames = originalHostnames
                     .map(host => host.trim())
                     .filter(Boolean);
-                
                 if (hostnames.length === 0) {
-                    dfObj.reject();
+                    dfObj.reject(); // Exit if hostname field empty
                     return dfObj;
                 }
 
                 const startButton = $("#btn_start_new");
                 startButton.prop('disabled', true);
                 let hostnameIndex = 0;
-
                 const finish = function(success) {
                     $(hostnameInput).val(originalHostnames).trigger('change');
                     startButton.prop('disabled', false);
@@ -114,9 +112,9 @@
                             message: "{{ lang._('Unable to create or start a ping job.') }}"
                         });
                     }
-                    dfObj.reject();
+                    dfObj.reject(); /* do not execute regular data_endpoint */
                 };
-
+                
                 const startNextJob = function() {
                     if (hostnameIndex >= hostnames.length) {
                         finish(true);
@@ -149,7 +147,6 @@
                         }
                     );
                 };
-
                 startNextJob();
                 return dfObj;
             }
