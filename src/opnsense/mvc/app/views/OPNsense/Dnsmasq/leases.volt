@@ -101,41 +101,61 @@
                             searchKey = row.hwaddr;
                         }
                         const searchUrl = `${baseUrl}&search=${encodeURIComponent(searchKey)}`;
-                        // No guessing here based on IP protocol, client_id and hwaddr can both be valid for IPv4 leases
                         const addUrlParams = {
                             ip: row.address || '',
-                            ...(row.client_id && row.client_id.includes(':') ? { client_id: row.client_id } : {}),
-                            ...(row.hwaddr ? { hwaddr: row.hwaddr } : {}),
                             ...(row.hostname && !row.hostname.includes('*')
                                 ? { host: row.hostname }
                                 : {}
                             )
                         };
-                        const addUrl = `${baseUrl}?${new URLSearchParams(addUrlParams)}`;
 
-                        let btn;
+                        // No guessing here based on IP protocol, client_id and hwaddr can both be valid for IPv4 leases,
+                        // so offer one button for each identifier the lease has
+                        const addIdentifiers = [
+                            {
+                                param: 'hwaddr',
+                                value: row.hwaddr,
+                                icon: 'fa-plus',
+                                title: "{{ lang._('Add Reservation by MAC Address') }}"
+                            },
+                            {
+                                param: 'client_id',
+                                value: row.client_id && row.client_id.includes(':') ? row.client_id : '',
+                                icon: 'fa-plus-square',
+                                title: "{{ lang._('Add Reservation by Client ID') }}"
+                            }
+                        ].filter((identifier) => identifier.value);
+
+                        let reservationBtns;
 
                         if (row.is_reserved && row.is_reserved.length > 0) {
-                            btn = $(`
+                            reservationBtns = [$(`
                                 <button type="button" class="btn btn-xs" data-toggle="tooltip"
                                     title="{{ lang._('Find Reservation') }}">
                                     <i class="fa fa-fw fa-search"></i>
                                 </button>
                             `).on('click', function () {
                                 window.location.href = searchUrl;
-                            });
+                            })];
                         } else {
-                            btn = $(`
-                                <button type="button" class="btn btn-xs" data-toggle="tooltip"
-                                    title="{{ lang._('Add Reservation') }}">
-                                    <i class="fa fa-fw fa-plus"></i>
-                                </button>
-                            `).on('click', function () {
-                                window.location.href = addUrl;
+                            reservationBtns = addIdentifiers.map(function (identifier) {
+                                const addUrl = `${baseUrl}?${new URLSearchParams({
+                                    ...addUrlParams,
+                                    [identifier.param]: identifier.value
+                                })}`;
+
+                                return $(`
+                                    <button type="button" class="btn btn-xs" data-toggle="tooltip"
+                                        title="${identifier.title}">
+                                        <i class="fa fa-fw ${identifier.icon}"></i>
+                                    </button>
+                                `).on('click', function () {
+                                    window.location.href = addUrl;
+                                });
                             });
                         }
 
-                        return btn[0];
+                        return $('<div class="btn-group"></div>').append(reservationBtns)[0];
                     }
                 }
             }
