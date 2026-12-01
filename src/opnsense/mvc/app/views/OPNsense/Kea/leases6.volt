@@ -123,6 +123,7 @@
 
                         const searchUrl = `${baseUrl}&search=${encodeURIComponent(searchValue)}`;
                         const addUrlParams = {
+                            subnet_uuid: row.subnet_uuid || '',
                             ip_address: isPrefix ? '' : address,
                             prefix: isPrefix ? `${address}/${prefixLen}` : '',
                             duid: row.duid || '',

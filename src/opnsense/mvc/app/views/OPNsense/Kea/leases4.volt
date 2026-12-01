@@ -118,6 +118,7 @@
                         }
 
                         const addUrlParams = {
+                            subnet_uuid: row.subnet_uuid || '',
                             ip_address: row.address || '',
                             hw_address: row.hwaddr || '',
                             client_id: row.client_id || '',
