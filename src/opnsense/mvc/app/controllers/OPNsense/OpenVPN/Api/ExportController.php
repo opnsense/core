@@ -348,7 +348,7 @@ class ExportController extends ApiControllerBase
                     }
                 }
                 foreach ($this->getModel()->getServer($vpnid)->iterateItems() as $key => $value) {
-                    if ($value !== "") {
+                    if ((string)$value !== "") {
                         $config[$key] = (string)$value;
                     }
                 }
