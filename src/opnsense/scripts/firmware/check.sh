@@ -84,20 +84,24 @@ append_update()
 {
     local NAME=${1} OLD=${2} NEW=${3} SIZE=${4} REPO=${5} REASON=${6}
 
-    local entry="{\"name\":\"${NAME}\",\"size\":\"${SIZE}\",\"repository\":\"${REPO}\""
-    local versions=",\"current_version\":\"${OLD}\",\"new_version\":\"${NEW}\"}"
+    local ENTRY="{\"name\":\"${NAME}\",\"repository\":\"${REPO}\""
+    local VERSIONS=",\"current_version\":\"${OLD}\",\"new_version\":\"${NEW}\"}"
+
+    if [ -n "${SIZE}" ]; then
+        ENTRY="${ENTRY},\"size\":\"${SIZE}\""
+    fi
 
     REASON=${REASON:-$(${PKG} version -t "${OLD}" "${NEW}")}
 
     case "${REASON}" in
         '<')
-            packages_upgraded="${packages_upgraded:+${packages_upgraded},}${entry}${versions}"
+            packages_upgraded="${packages_upgraded:+${packages_upgraded},}${ENTRY}${VERSIONS}"
             ;;
         '>')
-            packages_downgraded="${packages_downgraded:+${packages_downgraded},}${entry}${versions}"
+            packages_downgraded="${packages_downgraded:+${packages_downgraded},}${ENTRY}${VERSIONS}"
             ;;
         *)
-            packages_reinstall="${packages_reinstall:+${packages_reinstall},}${entry},\"version\":\"${NEW}\"}"
+            packages_reinstall="${packages_reinstall:+${packages_reinstall},}${ENTRY},\"version\":\"${NEW}\"}"
             ;;
     esac
 }
@@ -221,6 +225,10 @@ else
                 REPO=${product_repo}
             fi
 
+            name=
+            curr=
+            next=
+
             for i in $(echo "${LINE}" | tr '[' '(' | cut -d '(' -f1); do
                 case ${MODE} in
                 DOWNGRADED:)
@@ -230,18 +238,18 @@ else
                             MODE=
                         else
                             i=$(echo $i | tr -d :)
-                            if [ -n "$packages_downgraded" ]; then
-                                packages_downgraded=$packages_downgraded","
-                            fi
-                            packages_downgraded=$packages_downgraded"{\"name\":\"$i\",\"repository\":\"${REPO}\","
+                            name=${i}
                         fi
                     fi
                     if [ "$(expr $linecount + 3)" -eq "$itemcount" ]; then
-                        packages_downgraded=$packages_downgraded"\"current_version\":\"$i\","
+                        curr=${i}
                     fi
                     if [ "$(expr $linecount + 1)" -eq "$itemcount" ]; then
-                        packages_downgraded=$packages_downgraded"\"new_version\":\"$i\"}"
                         itemcount=$(expr $itemcount + 4) # get ready for next item
+
+                        next=${i}
+
+                        append_update "${name}" "${curr}" "${next}" "" "${REPO}" ">"
                     fi
                     ;;
                 INSTALLED:)
@@ -268,13 +276,12 @@ else
                             itemcount=0 # This is not a valid item so reset item count
                             MODE=
                         else
+                            itemcount="$(expr $itemcount + 1)" # get ready for next item
+
                             name=${i%-*}
                             version=${i##*-}
-                            itemcount="$(expr $itemcount + 1)" # get ready for next item
-                            if [ -n "$packages_reinstall" ]; then
-                                packages_reinstall=$packages_reinstall"," # separator for next item
-                            fi
-                            packages_reinstall=$packages_reinstall"{\"name\":\"$name\",\"version\":\"$version\",\"repository\":\"${REPO}\"}"
+
+                            append_update "${name}" "${version}" "${version}" "" "${REPO}" "="
                         fi
                     fi
                     ;;
@@ -303,18 +310,18 @@ else
                             MODE=
                         else
                             i=$(echo $i | tr -d :)
-                            if [ -n "$packages_upgraded" ]; then
-                                packages_upgraded=$packages_upgraded","
-                            fi
-                            packages_upgraded=$packages_upgraded"{\"name\":\"$i\",\"repository\":\"${REPO}\","
+                            name=${i}
                         fi
                     fi
                     if [ "$(expr $linecount + 3)" -eq "$itemcount" ]; then
-                        packages_upgraded=$packages_upgraded"\"current_version\":\"$i\","
+                        curr=${i}
                     fi
                     if [ "$(expr $linecount + 1)" -eq "$itemcount" ]; then
-                        packages_upgraded=$packages_upgraded"\"new_version\":\"$i\"}"
                         itemcount=$(expr $itemcount + 4) # get ready for next item
+
+                        next=${i}
+
+                        append_update "${name}" "${curr}" "${next}" "" "${REPO}" "<"
                     fi
                     ;;
                 esac
