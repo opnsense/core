@@ -73,7 +73,7 @@
     </field>
     <field>
         <id>alias.updatefreq</id>
-        <label>Refresh Frequency (Days)</label>
+        <label>Refresh Frequency</label>
         <type>text</type>
         <help>Refresh interval in days. Fractional values are supported (e.g. 0.5 for 12 hours). Leave empty to use the alias type default, which may refresh only once.</help>
         <grid_view>
