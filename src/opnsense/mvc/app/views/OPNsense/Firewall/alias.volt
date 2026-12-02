@@ -39,20 +39,23 @@
         border-radius: 50%;
     }
 
-    #category_filter_container {
+    #category_filter_container,
+    #type_filter_container {
         float: none !important;
         flex: 1 1 150px;
         min-width: 0;
         max-width: 400px;
     }
 
-    #category_filter_container .bootstrap-select {
+    #category_filter_container .bootstrap-select,
+    #type_filter_container .bootstrap-select {
         flex: 1 1 auto;
         min-width: 0;
     }
 
     @media (max-width: 1024px) {
-        #category_filter_container {
+        #category_filter_container,
+        #type_filter_container {
             flex: 1 1 100%;
             max-width: 100%;
             margin: 0;
@@ -538,7 +541,7 @@
 
         // move filter into action header
         $("#category_filter_container").detach().insertBefore('#{{ formGridAlias["table_id"] }}-header .search');
-        $("#type_filter_container").detach().insertAfter('#{{ formGridAlias["table_id"] }}-header .search');
+        $("#type_filter_container").detach().insertAfter('#category_filter_container');
         // alias size in service container
         $("#aliases_stat").detach().prependTo('#service_status_container');
         $("#service_status_container").css('width', '250px');
