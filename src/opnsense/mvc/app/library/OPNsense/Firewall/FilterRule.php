@@ -275,6 +275,7 @@ class FilterRule extends Rule
                     if (!empty($rule['nopfsync'])) {
                         $rule['state']['options'][] = "no-sync ";
                     }
+                    // max-src-states needs explicit per rule tracking, the other max-src-* imply this behavior
                     if (!empty($rule['max-src-states'])) {
                         $rule['state']['options'][] = "source-track rule";
                     }
