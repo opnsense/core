@@ -2172,7 +2172,7 @@ function interface_static6_configure($interface, $wancfg)
         return;
     }
 
-    mwexecf('/sbin/ifconfig %s inet6 %s prefixlen %s no_dad', [$wancfg['if'], $wancfg['ipaddrv6'], $wancfg['subnetv6']]);
+    mwexecf('/sbin/ifconfig %s inet6 %s prefixlen %s no_dad up', [$wancfg['if'], $wancfg['ipaddrv6'], $wancfg['subnetv6']]);
 }
 
 function interfaces_addresses_flush($device, $family = 4, $ifconfig_details = null)
@@ -2398,20 +2398,7 @@ function interface_configure($verbose = false, $interface = 'wan', $reload = fal
             break;
     }
 
-    /*
-     * Unconditional actions on interface include:
-     *
-     * 1. Disable accepting router advertisements (SLAAC) on main device
-     * 2. Set interface description to get more useful ifconfig output
-     * 3. Set "up" flag for UP/RUNNING requirement, adding an address
-     *    already does that so at this point try to be more consistent.
-     */
-    if (empty($wancfg['ipaddrv6']) && empty($wancfg['ipaddr'])) {
-        /* skip "up" flag when unconfigured, prevents interfaces like wireguard from flapping when reconfigured and down */
-        mwexecf('/sbin/ifconfig %s inet6 -accept_rtadv description %s', [$device, $ifdescr]);
-    } else {
-        mwexecf('/sbin/ifconfig %s inet6 -accept_rtadv description %s up', [$device, $ifdescr]);
-    }
+    mwexecf('/sbin/ifconfig %s inet6 -accept_rtadv description %s', [$device, $ifdescr]);
 
     switch (is_ipv6_allowed() ? ($wancfg['ipaddrv6'] ?? 'none') : 'none') {
         case 'slaac':
@@ -2488,7 +2475,16 @@ function interface_track6_configure($interface, $lancfg, $reload = false)
         return;
     }
 
-    mwexecf('/sbin/ifconfig %s inet6 %sifdisabled -no_dad', [$lancfg['if'], isset($lancfg['enable']) ? '-' : '']);
+    $cmd_frmt = ['/sbin/ifconfig %s inet6 %sifdisabled -no_dad'];
+    $cmd_args = [$lancfg['if']];
+    if (isset($lancfg['enable'])) {
+        $cmd_frmt[] = 'up';
+        $cmd_args[] = '-';
+    } else {
+        $cmd_args[] = '';
+    }
+
+    mwexecf($cmd_frmt, $cmd_args);
 
     switch ($wancfg['ipaddrv6']) {
         case '6to4':
