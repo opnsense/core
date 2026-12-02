@@ -30,9 +30,11 @@
 $changelogfile = '/usr/local/opnsense/changelog/index.json';
 
 if (!empty($argv[1]) && ($ret = json_decode(@file_get_contents($changelogfile), true)) != null) {
+    $version = preg_split('/\.0|[p_]/', $argv[1])[0];
     foreach ($ret as $entry) {
-        if ($entry['version'] == $argv[1]) {
+        if ($entry['version'] == $version) {
             echo $entry['date'] . PHP_EOL;
+            break;
         }
     }
 }
