@@ -2270,11 +2270,11 @@ function interface_configure($verbose = false, $interface = 'wan', $reload = fal
 
     service_log(sprintf('Configuring %s interface...', $wandescr), $verbose);
 
-    if (!empty($wancfg['ipaddr'])) {
+    if (!$linkup && !empty($wancfg['ipaddr'])) {
         interfaces_addresses_flush($device, 4, $ifconfig_details);
     }
 
-    if (!empty($wancfg['ipaddrv6']) && (!$linkup || empty($wancfg['track6-interface']))) {
+    if (!$linkup && !empty($wancfg['ipaddrv6'])) {
         interfaces_addresses_flush($realifv6, 6, $ifconfig_details);
     }
 
@@ -2396,7 +2396,9 @@ function interface_configure($verbose = false, $interface = 'wan', $reload = fal
             interface_dhcp_configure($interface);
             break;
         default:
-            interface_static_configure($interface, $wancfg);
+            if (!$linkup) {
+                interface_static_configure($interface, $wancfg);
+            }
             break;
     }
 
@@ -2432,7 +2434,7 @@ function interface_configure($verbose = false, $interface = 'wan', $reload = fal
             /* no extra changes: "no_dad" and "ifdisabled" are not touched esp. relevant for tunnels */
             break;
         default:
-            if (!interface_ppps_bound($interface)) {
+            if (!$linkup && !interface_ppps_bound($interface)) {
                 interface_static6_configure($interface, $wancfg);
             }
             break;
