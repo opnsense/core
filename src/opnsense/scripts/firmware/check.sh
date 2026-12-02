@@ -238,12 +238,11 @@ else
                 case ${MODE} in
                 DOWNGRADED:)
                     if [ "$(expr $linecount + 4)" -eq "$itemcount" ]; then
-                        if [ "${i%:*}" = "${i}" ]; then
+                        if [ "${i%:}" = "${i}" ]; then
                             itemcount=0 # This is not a valid item so reset item count
                             MODE=
                         else
-                            i=$(echo $i | tr -d :)
-                            name=${i}
+                            name=${i%:}
                         fi
                     fi
                     if [ "$(expr $linecount + 3)" -eq "$itemcount" ]; then
@@ -257,12 +256,11 @@ else
                     ;;
                 INSTALLED:)
                     if [ "$(expr $linecount + 2)" -eq "$itemcount" ]; then
-                        if [ "${i%:*}" = "${i}" ]; then
+                        if [ "${i%:}" = "${i}" ]; then
                             itemcount=0 # This is not a valid item so reset item count
                             MODE=
                         else
-                            i=$(echo $i | tr -d :)
-                            name=${i}
+                            name=${i%:}
                         fi
                     fi
                     if [ "$(expr $linecount + 1)" -eq "$itemcount" ]; then
@@ -285,12 +283,11 @@ else
                     ;;
                 REMOVED:)
                     if [ "$(expr $linecount + 2)" -eq "$itemcount" ]; then
-                        if [ "${i%:*}" = "${i}" ]; then
+                        if [ "${i%:}" = "${i}" ]; then
                             itemcount=0 # This is not a valid item so reset item count
                             MODE=
                         else
-                            i=$(echo $i | tr -d :)
-                            name=${i}
+                            name=${i%:}
                         fi
                     fi
                     if [ "$(expr $linecount + 1)" -eq "$itemcount" ]; then
@@ -301,12 +298,11 @@ else
                     ;;
                 UPGRADED:)
                     if [ "$(expr $linecount + 4)" -eq "$itemcount" ]; then
-                        if [ "${i%:*}" = "${i}" ]; then
+                        if [ "${i%:}" = "${i}" ]; then
                             itemcount=0 # This is not a valid item so reset item count
                             MODE=
                         else
-                            i=$(echo $i | tr -d :)
-                            name=${i}
+                            name=${i%:}
                         fi
                     fi
                     if [ "$(expr $linecount + 3)" -eq "$itemcount" ]; then
@@ -322,18 +318,18 @@ else
 
                 linecount=$(expr $linecount + 1)
 
-                case $i in
+                case ${i} in
                 INSTALLED:|REMOVED:)
                     itemcount=$(expr $linecount + 2)
-                    MODE=$i
+                    MODE=${i}
                     ;;
                 REINSTALLED:)
                     itemcount=$(expr $linecount + 1)
-                    MODE=$i
+                    MODE=${i}
                     ;;
                 DOWNGRADED:|UPGRADED:)
                     itemcount=$(expr $linecount + 4)
-                    MODE=$i
+                    MODE=${i}
                     ;;
                 esac
             done
