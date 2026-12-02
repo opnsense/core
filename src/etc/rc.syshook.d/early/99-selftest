@@ -11,7 +11,6 @@
 CORE=$(opnsense-version -n)
 PKG="/usr/local/sbin/pkg-static"
 PRODUCT="OPNsense"
-VERSION=$(opnsense-update -v)
 
 # XXX
 #
@@ -50,11 +49,12 @@ fi
 
 for SET in base kernel; do
 	SETVER=$(opnsense-version -v ${SET})
+	UPDVER=$(opnsense-update -v ${SET})
 
-	if [ -z "${SETVER}" -o -z "${VERSION}" ]; then
+	if [ -z "${SETVER}" -o -z "${UPDVER}" ]; then
 		echo "Selftest: ${SET} failed to determine version info"
-	elif [ "${SETVER}" != "${VERSION}" ]; then
-		echo "Selftest: ${SET} version ${SETVER} is incorrect, expected: ${VERSION}"
+	elif [ "${SETVER}" != "${UPDVER}" ]; then
+		echo "Selftest: ${SET} version ${SETVER} is incorrect, expected: ${UPDVER}"
 	fi
 
 	FILE=/usr/local/opnsense/version/${SET}.mtree

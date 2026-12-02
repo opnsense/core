@@ -65,22 +65,21 @@ for PATTERN in ${MTREE_PATTERNS}; do
 "
 done
 
-VERSION=$(opnsense-update -v)
-
 set_check()
 {
 	SET=${1}
 
-	VER=$(opnsense-version -v ${SET})
+	SETVER=$(opnsense-version -v ${SET})
+	UPDVER=$(opnsense-update -v ${SET})
 
 	output_txt ">>> Check installed ${SET} version"
 
-	if [ -z "${VER}" -o -z "${VERSION}" ]; then
+	if [ -z "${SETVER}" -o -z "${UPDVER}" ]; then
 		output_txt "Failed to determine version info."
-	elif [ "${VER}" != "${VERSION}" ]; then
-		output_txt "Version ${VER} is incorrect, expected: ${VERSION}"
+	elif [ "${SETVER}" != "${UPDVER}" ]; then
+		output_txt "Version ${SETVER} is incorrect, expected: ${UPDVER}"
 	else
-		output_txt "Version ${VER} is correct."
+		output_txt "Version ${SETVER} is correct."
 	fi
 
 	FILE=/usr/local/opnsense/version/${SET}.mtree
