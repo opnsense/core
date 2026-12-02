@@ -147,7 +147,7 @@ class SystemController extends ApiControllerBase
             'uptime' => $this->formatUptime(time() - $matches[1]),
             'datetime' => date("D M j G:i:s T Y"),
             'boottime' => date("D M j G:i:s T Y", $matches[1]),
-            'bootid' => $boottime['kern.boot_id'] ?? null,
+            'bootid' => $boottime['kern.boot_id'] ?? '',
             'config' => $last_change,
             'loadavg' => $loadavg,
         ];
