@@ -328,7 +328,7 @@
                 const group = $("<optgroup/>").attr('label', region);
                 Object.entries(data).forEach(function([country, item]) {
                     if (item.region === region) {
-                        group.append($("<option/>").val(country).text(item.name)
+                        group.append($("<option/>").val(country).text(htmlDecode(item.name))
                             .attr('data-icon', 'flag-icon flag-icon-' + country.toLowerCase() + ' flag-icon-squared'));
                     }
                 });
