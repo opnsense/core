@@ -87,67 +87,17 @@
         $("#btn_start_new").SimpleActionButton({
             onPreAction: function() {
                 const dfObj = new $.Deferred();
-                const hostnameInput = document.getElementById('ping.settings.hostname');
-                const originalHostnames = $(hostnameInput).val() || [];
-                const hostnames = originalHostnames
-                    .map(host => host.trim())
-                    .filter(Boolean);
-                if (hostnames.length === 0) {
-                    dfObj.reject(); // Exit if hostname field empty
-                    return dfObj;
-                }
-
-                const startButton = $("#btn_start_new");
-                startButton.prop('disabled', true);
-                let hostnameIndex = 0;
-                const finish = function(success) {
-                    $(hostnameInput).val(originalHostnames).trigger('change');
-                    startButton.prop('disabled', false);
-                    if (success) {
-                        $("#ping_jobs_tab").click();
-                    } else {
-                        BootstrapDialog.show({
-                            type: BootstrapDialog.TYPE_WARNING,
-                            title: "{{ lang._('Ping') }}",
-                            message: "{{ lang._('Unable to create or start a ping job.') }}"
+                let callb = function (data) {
+                    if (data.result && data.result === 'ok') {
+                        data.uuids.forEach(function(uuid) {
+                            ajaxCall("/api/diagnostics/ping/start/" + uuid, {}, function(){
+                                $("#ping_jobs_tab").click(); 
+                            });
                         });
                     }
                     dfObj.reject(); /* do not execute regular data_endpoint */
-                };
-                
-                const startNextJob = function() {
-                    if (hostnameIndex >= hostnames.length) {
-                        finish(true);
-                        return;
-                    }
-                    $(hostnameInput).val([hostnames[hostnameIndex]]).trigger('change');
-                    saveFormToEndpoint(
-                        "/api/diagnostics/ping/set",
-                        'frm_PingSettings',
-                        function(data) {
-                            if (!data || data.result !== 'ok' || !data.uuid) {
-                                finish(false);
-                                return;
-                            }
-                            ajaxCall("/api/diagnostics/ping/start/" + data.uuid, {}, function(startData, status) {
-                                const startStatus = startData && startData.status
-                                    ? String(startData.status).toLowerCase().trim()
-                                    : '';
-                                if (status !== 'success' || (startStatus !== '' && startStatus !== 'ok')) {
-                                    finish(false);
-                                    return;
-                                }
-                                hostnameIndex++;
-                                startNextJob();
-                            });
-                        },
-                        true,
-                        function() {
-                            finish(false);
-                        }
-                    );
-                };
-                startNextJob();
+                }
+                saveFormToEndpoint("/api/diagnostics/ping/set", 'frm_PingSettings', callb, true, callb);
                 return dfObj;
             }
         });

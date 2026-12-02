@@ -46,24 +46,34 @@ class PingController extends ApiMutableModelControllerBase
         if ($result['result'] != 'failed') {
             $mdl = $this->getModel();
             $result['result'] = 'ok';
-            $result['uuid'] = $mdl->settings->generateUUID();
-            @mkdir(self::$ping_dir);
-            $nodes = $mdl->settings->getNodes();
-            foreach ($nodes as $key => $value) {
-                if (is_array($value)) {
-                    $items = [];
-                    foreach ($value as $itemkey => $itemval) {
-                        if (!empty($itemval['selected'])) {
-                            $items[] = $itemkey;
+            $hostnames = $mdl->settings->hostname->getValues();
+
+            $result['uuids'] = [];
+            foreach ($hostnames as $hostname) {
+                $uuid = $mdl->settings->generateUUID();
+                @mkdir(self::$ping_dir);
+                $nodes = $mdl->settings->getNodes();
+                foreach ($nodes as $key => $value) {
+                    if (is_array($value)) {
+                        $items = [];
+                        foreach ($value as $itemkey => $itemval) {
+                            if (!empty($itemval['selected'])) {
+                                $items[] = $itemkey;
+                            }
                         }
+                        $nodes[$key] = implode(',', $items);
                     }
-                    $nodes[$key] = implode(',', $items);
                 }
+
+                $nodes['hostname'] = $hostname;
+
+                file_put_contents(
+                    sprintf('%s/%s.json', self::$ping_dir, $uuid),
+                    json_encode($nodes)
+                );
+
+                $result['uuids'][] = $uuid;
             }
-            file_put_contents(
-                sprintf('%s/%s.json', self::$ping_dir, $result['uuid']),
-                json_encode($nodes)
-            );
         }
         return $result;
     }
