@@ -237,7 +237,7 @@ else
             for i in $(echo "${LINE}" | tr '[' '(' | cut -d '(' -f1); do
                 case ${MODE} in
                 DOWNGRADED:)
-                    if [ "$(expr $linecount + 4)" -eq "$itemcount" ]; then
+                    if [ "$((linecount + 4))" -eq "$itemcount" ]; then
                         if [ "${i%:}" = "${i}" ]; then
                             itemcount=0 # This is not a valid item so reset item count
                             MODE=
@@ -245,17 +245,17 @@ else
                             name=${i%:}
                         fi
                     fi
-                    if [ "$(expr $linecount + 3)" -eq "$itemcount" ]; then
+                    if [ "$((linecount + 3))" -eq "$itemcount" ]; then
                         curr=${i}
                     fi
-                    if [ "$(expr $linecount + 1)" -eq "$itemcount" ]; then
-                        itemcount=$(expr $itemcount + 4) # get ready for next item
+                    if [ "$((linecount + 1))" -eq "$itemcount" ]; then
+                        itemcount=$((itemcount + 4)) # get ready for next item
 
                         append_update "${name}" "${curr}" "${i}" "" "${REPO}" ">"
                     fi
                     ;;
                 INSTALLED:)
-                    if [ "$(expr $linecount + 2)" -eq "$itemcount" ]; then
+                    if [ "$((linecount + 2))" -eq "$itemcount" ]; then
                         if [ "${i%:}" = "${i}" ]; then
                             itemcount=0 # This is not a valid item so reset item count
                             MODE=
@@ -263,26 +263,26 @@ else
                             name=${i%:}
                         fi
                     fi
-                    if [ "$(expr $linecount + 1)" -eq "$itemcount" ]; then
-                        itemcount=$(expr $itemcount + 2) # get ready for next item
+                    if [ "$((linecount + 1))" -eq "$itemcount" ]; then
+                        itemcount=$((itemcount + 2)) # get ready for next item
 
                         append_update "${name}" "${i}" "${i}" "" "${REPO}" "+"
                     fi
                     ;;
                 REINSTALLED:)
-                    if [ "$(expr $linecount + 1)" -eq "$itemcount" ]; then
+                    if [ "$((linecount + 1))" -eq "$itemcount" ]; then
                         if [ "${i%-*}" = "${i}" ]; then
                             itemcount=0 # This is not a valid item so reset item count
                             MODE=
                         else
-                            itemcount="$(expr $itemcount + 1)" # get ready for next item
+                            itemcount=$((itemcount + 1)) # get ready for next item
 
                             append_update "${i%-*}" "${i##*-}" "${i##*-}" "" "${REPO}" "="
                         fi
                     fi
                     ;;
                 REMOVED:)
-                    if [ "$(expr $linecount + 2)" -eq "$itemcount" ]; then
+                    if [ "$((linecount + 2))" -eq "$itemcount" ]; then
                         if [ "${i%:}" = "${i}" ]; then
                             itemcount=0 # This is not a valid item so reset item count
                             MODE=
@@ -290,14 +290,14 @@ else
                             name=${i%:}
                         fi
                     fi
-                    if [ "$(expr $linecount + 1)" -eq "$itemcount" ]; then
-                        itemcount=$(expr $itemcount + 2) # get ready for next item
+                    if [ "$((linecount + 1))" -eq "$itemcount" ]; then
+                        itemcount=$((itemcount + 2)) # get ready for next item
 
                         append_update "${name}" "${i}" "${i}" "" "$(${PKG} query %R ${name})" "-"
                     fi
                     ;;
                 UPGRADED:)
-                    if [ "$(expr $linecount + 4)" -eq "$itemcount" ]; then
+                    if [ "$((linecount + 4))" -eq "$itemcount" ]; then
                         if [ "${i%:}" = "${i}" ]; then
                             itemcount=0 # This is not a valid item so reset item count
                             MODE=
@@ -305,30 +305,30 @@ else
                             name=${i%:}
                         fi
                     fi
-                    if [ "$(expr $linecount + 3)" -eq "$itemcount" ]; then
+                    if [ "$((linecount + 3))" -eq "$itemcount" ]; then
                         curr=${i}
                     fi
-                    if [ "$(expr $linecount + 1)" -eq "$itemcount" ]; then
-                        itemcount=$(expr $itemcount + 4) # get ready for next item
+                    if [ "$((linecount + 1))" -eq "$itemcount" ]; then
+                        itemcount=$((itemcount + 4)) # get ready for next item
 
                         append_update "${name}" "${curr}" "${i}" "" "${REPO}" "<"
                     fi
                     ;;
                 esac
 
-                linecount=$(expr $linecount + 1)
+                linecount=$((linecount + 1))
 
                 case ${i} in
                 INSTALLED:|REMOVED:)
-                    itemcount=$(expr $linecount + 2)
+                    itemcount=$((linecount + 2))
                     MODE=${i}
                     ;;
                 REINSTALLED:)
-                    itemcount=$(expr $linecount + 1)
+                    itemcount=$((linecount + 1))
                     MODE=${i}
                     ;;
                 DOWNGRADED:|UPGRADED:)
-                    itemcount=$(expr $linecount + 4)
+                    itemcount=$((linecount + 4))
                     MODE=${i}
                     ;;
                 esac
