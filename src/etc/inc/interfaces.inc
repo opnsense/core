@@ -2636,8 +2636,11 @@ function interface_6rd_configure($interface, $wancfg, $update = false)
 
     /* just save the left prefix length bits */
     $rd6prefixbin = substr($rd6prefixbin, 0, $rd6prefixlen);
+
     /* if the prefix length is not 32 bits we need to shave bits off from the left of the v4 address. */
     $rd6prefixbin .= substr(sprintf("%032b", hexdec($hexwanv4)), $wancfg['prefix-6rd-v4plen'], 32);
+    $rd6pdlen = strlen($rd6prefixbin);
+
     /* fill out the rest with 0's */
     $rd6prefixbin = str_pad($rd6prefixbin, 128, "0", STR_PAD_RIGHT);
 
@@ -2663,6 +2666,7 @@ function interface_6rd_configure($interface, $wancfg, $update = false)
     mwexecf('/sbin/ifconfig %s stfv4br %s', [$stfiface, $wancfg['gateway-6rd']]);
     mwexecf('/sbin/ifconfig %s stfv4net %s/%s', [$stfiface, $ip4address, $wancfg['prefix-6rd-v4plen']]);
     mwexecf('/usr/local/sbin/ifctl -i %s -6rd -a %s', [$stfiface, $rd6brgw]);
+    mwexecf('/usr/local/sbin/ifctl -i %s -6pd -a %s/%s', [$stfiface, $rd6prefix, $rd6pdlen]);
 
     $gateways = new \OPNsense\Routing\Gateways();
     $ip4gateway = $gateways->getInterfaceGateway($interface, 'inet');
@@ -2709,6 +2713,7 @@ function interface_6to4_configure($interface, $wancfg, $update = false)
     foreach ($stfarr as $element) {
         $stfprefixbin .= sprintf("%016b", hexdec($element));
     }
+
     /* just save the left prefix length bits */
     $stfprefixstartbin = substr($stfprefixbin, 0, $stfprefixlen);
 
@@ -2749,6 +2754,7 @@ function interface_6to4_configure($interface, $wancfg, $update = false)
 
     mwexecf('/sbin/ifconfig %s inet6 %s prefixlen 16', [$stfiface, $stflan]);
     mwexecf('/usr/local/sbin/ifctl -i %s -6rd -a %s', [$stfiface, $stfbrgw]);
+    mwexecf('/usr/local/sbin/ifctl -i %s -6pd -a %s/48', [$stfiface, $stflan]);
 
     $gateways = new \OPNsense\Routing\Gateways();
     $ip4gateway = $gateways->getInterfaceGateway($interface, 'inet');
