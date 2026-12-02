@@ -862,7 +862,9 @@ function interface_reset($interface, $ifacecfg = false, $suspend = false)
             break;
         case 'idassoc6':
         case 'track6':
-            interface_track6_configure($interface, $ifcfg);
+            if (!$suspend) {
+                interface_track6_configure($interface, $ifcfg);
+            }
             break;
         default:
             break;
@@ -871,7 +873,7 @@ function interface_reset($interface, $ifacecfg = false, $suspend = false)
     if (!empty($ifcfg['ipaddrv6'])) {
         if (!$suspend) {
             interfaces_addresses_flush($realifv6, 6, $ifconfig_details);
-        } elseif (!is_ipaddrv6($ifcfg['ipaddrv6'])) {
+        } elseif (!is_ipaddrv6($ifcfg['ipaddrv6']) && empty($ifcfg['track6-interface'])) {
             /* edge case: bring down a primary GUA, but not a link-local */
             list ($ip6) = _interfaces_primary_address6($interface, $ifconfig_details, false, false);
             if (!empty($ip6)) {
@@ -2306,7 +2308,7 @@ function interface_configure($verbose = false, $interface = 'wan', $reload = fal
         interfaces_addresses_flush($device, 4, $ifconfig_details);
     }
 
-    if (!empty($wancfg['ipaddrv6'])) {
+    if (!empty($wancfg['ipaddrv6']) && (!$linkup || empty($wancfg['track6-interface']))) {
         interfaces_addresses_flush($realifv6, 6, $ifconfig_details);
     }
 
@@ -2458,7 +2460,7 @@ function interface_configure($verbose = false, $interface = 'wan', $reload = fal
             break;
         case 'idassoc6':
         case 'track6':
-            interface_track6_configure($interface, $wancfg, $reload || $linkup);
+            interface_track6_configure($interface, $wancfg, $reload, $linkup);
             break;
         case 'none':
             /* no extra changes: "no_dad" and "ifdisabled" are not touched esp. relevant for tunnels */
@@ -2496,7 +2498,7 @@ function interface_configure($verbose = false, $interface = 'wan', $reload = fal
     return $loaded;
 }
 
-function interface_track6_configure($interface, $lancfg, $reload = false)
+function interface_track6_configure($interface, $lancfg, $reload = false, $linkup = false)
 {
     if (!is_array($lancfg) || empty($lancfg['track6-interface'])) {
         return;
@@ -2519,6 +2521,10 @@ function interface_track6_configure($interface, $lancfg, $reload = false)
     }
 
     mwexecf($cmd_frmt, $cmd_args);
+
+    if ($linkup) {
+        return;
+    }
 
     switch ($wancfg['ipaddrv6']) {
         case '6to4':
