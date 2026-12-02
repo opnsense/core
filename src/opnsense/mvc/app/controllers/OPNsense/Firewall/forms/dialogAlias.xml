@@ -73,29 +73,9 @@
     </field>
     <field>
         <id>alias.updatefreq</id>
-        <label>Refresh Frequency</label>
-        <type>hidden</type>
-        <help>The frequency that the list will be refreshed, in days + hours, so 1 day and 8 hours means the alias will be refreshed after 32 hours. When empty the types defaults will be used, which could also be single shot.</help>
-        <grid_view>
-            <ignore>true</ignore>
-        </grid_view>
-    </field>
-    <field>
-        <id>updatefreq_days</id>
         <label>Refresh Frequency (Days)</label>
         <type>text</type>
-        <style>updatefreq</style>
-        <help>The number of whole days between refreshes. Leave Days and Hours empty to use the alias type default.</help>
-        <grid_view>
-            <ignore>true</ignore>
-        </grid_view>
-    </field>
-    <field>
-        <id>updatefreq_hours</id>
-        <label>Refresh Frequency (Hours)</label>
-        <type>text</type>
-        <style>updatefreq</style>
-        <help>Additional hours between refreshes, added to the number of days.</help>
+        <help>Refresh interval in days. Fractional values are supported (e.g. 0.5 for 12 hours). Leave empty to use the alias type default, which may refresh only once.</help>
         <grid_view>
             <ignore>true</ignore>
         </grid_view>

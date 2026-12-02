@@ -57,8 +57,6 @@
 </style>
 <script>
     $( document ).ready(function() {
-        $("#row_alias\\.updatefreq").hide();
-
         $("#{{ formGridAlias['table_id'] }}").UIBootgrid({
             search:'/api/firewall/alias/search_item',
             get:'/api/firewall/alias/get_item/',
@@ -409,7 +407,7 @@
             }
             $("#row_alias\\.content, #row_network_content, #row_authgroup_content, #row_geoip_content").hide();
             $("#row_alias\\.proto").hide();
-            $("#row_alias\\.updatefreq, #row_updatefreq_days, #row_updatefreq_hours").hide();
+            $("#row_alias\\.updatefreq").hide();
             $("#row_alias\\.authtype, #row_alias\\.username, #row_alias\\.password").hide();
             $("#row_alias\\.interface").hide();
             $("#row_alias\\.path_expression").hide();
@@ -441,7 +439,7 @@
                     /* FALLTHROUGH */
                 case 'urltable':
                 case 'host':
-                    $("#row_updatefreq_days, #row_updatefreq_hours").show();
+                    $("#row_alias\\.updatefreq").show();
                     /* FALLTHROUGH */
                 case 'url':
                     $("#row_alias\\.authtype").show();
@@ -474,36 +472,6 @@
                 });
                 $(target).selectpicker('refresh');
             });
-        });
-
-        /**
-         * update expiration (updatefreq is split into days and hours on the form)
-         */
-        $("#alias\\.updatefreq").change(function(){
-            if ($(this).val() !== "") {
-                var freq = $(this).val();
-                var freq_hours = ((parseFloat(freq) - parseInt(freq)) * 24.0).toFixed(2);
-                var freq_days = parseInt(freq);
-                $("#updatefreq_hours").val(freq_hours);
-                $("#updatefreq_days").val(freq_days);
-            } else {
-                $("#updatefreq_hours").val("");
-                $("#updatefreq_days").val("");
-            }
-        });
-        $(".updatefreq").on('input change', function(){
-            var freq = 0.0;
-            if ($("#updatefreq_days").val().trim() != "") {
-                freq = parseFloat($("#updatefreq_days").val());
-            }
-            if ($("#updatefreq_hours").val().trim() != "") {
-                freq += (parseFloat($("#updatefreq_hours").val()) / 24.0);
-            }
-            if (freq != 0.0) {
-                $("#alias\\.updatefreq").val(freq);
-            } else {
-                $("#alias\\.updatefreq").val("");
-            }
         });
 
         function loadSettings() {

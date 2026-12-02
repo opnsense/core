@@ -66,7 +66,7 @@
                 </interface>
                 <counters type="BooleanField"/>
                 <updatefreq type="NumericField">
-                    <ValidationMessage>Days and hours should be numeric values or left empty.</ValidationMessage>
+                    <ValidationMessage>Refresh frequency should be a numeric value or left empty.</ValidationMessage>
                 </updatefreq>
                 <content type=".\AliasContentField"/>
                 <password type="TextField"/>
