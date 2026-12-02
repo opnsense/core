@@ -114,7 +114,7 @@ class ExportController extends ApiControllerBase
 
         foreach ((new OpenVPN())->Instances->Instance->iterateItems() as $node_uuid => $node) {
             if (!empty((string)$node->enabled) && $node->role == 'server') {
-                $name = empty((string)$node->description) ? "server" : (string)$node->description;
+                $name = $node->description->isEmpty() ? "server" : (string)$node->description;
                 $name .= " " . $node->proto . ":" . $node->port;
                 yield [
                     'name' => $name,
