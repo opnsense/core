@@ -28,14 +28,27 @@
 # This script generates a json structured file with the following content:
 #
 # connection: error|unauthenticated|misconfigured|unresolved|ok
+#
 # repository: error|untrusted|unsigned|revoked|incomplete|forbidden|ok
+#
 # last_check: <date_time_stamp>
+#
 # download_size: <size_of_total_downloads>[,<size_of_total_downloads>]
-# new_packages: array with { name: <package_name>, version: <package_version> }
-# reinstall_packages: array with { name: <package_name>, version: <package_version> }
-# remove_packages: array with { name: <package_name>, version: <package_version> }
-# downgrade_packages: array with { name: <package_name>, current_version: <current_version>, new_version: <new_version> }
-# upgrade_packages: array with { name: <package_name>, current_version: <current_version>, new_version: <new_version> }
+#
+# new_packages: array
+# { name: <name>, version: <version>, repository: <repo_name> }
+#
+# reinstall_packages: array
+# { name: <name>, version: <version>, repository: <repo_name>[, size: <bytes>] }
+#
+# remove_packages: array
+# { name: <name>, version: <version>, repository: <repo_name> }
+#
+# downgrade_packages: array
+# { name: <name>, current_version: <current_version>, new_version: <new_version>, repository: <repo_name>[, size: <bytes>] }
+#
+# upgrade_packages: array
+# { name: <name>, current_version: <current_version>, new_version: <new_version>, repository: <repo_name>[, size: <bytes>] }
 
 # clear the file before we may wait for other init glue below
 JSONFILE="/tmp/pkg_upgrade.json"
