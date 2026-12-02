@@ -49,7 +49,7 @@
     </field>
     <field>
         <type>header</type>
-        <label>Alias type</label>
+        <label>Alias</label>
     </field>
     <field>
         <id>alias.type</id>
