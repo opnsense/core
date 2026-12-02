@@ -275,6 +275,9 @@ class FilterRule extends Rule
                     if (!empty($rule['nopfsync'])) {
                         $rule['state']['options'][] = "no-sync ";
                     }
+                    if (!empty($rule['max-src-states'])) {
+                        $rule['state']['options'][] = "source-track rule";
+                    }
                     foreach (array('max', 'max-src-nodes', 'max-src-conn', 'max-src-states') as $state_tag) {
                         if (!empty($rule[$state_tag])) {
                             $rule['state']['options'][] = $state_tag . " " . $rule[$state_tag];
