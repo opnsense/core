@@ -26,6 +26,11 @@
 
 <link href="{{ cache_safe('/ui/css/flags/flag-icon.css') }}" rel="stylesheet">
 <style>
+    .tokenize-dropdown > .dropdown-menu {
+        max-height: min(320px, 50vh);
+        overflow-y: auto;
+    }
+
     .label.label-sm {
         display: inline-flex;
         align-items: center;
