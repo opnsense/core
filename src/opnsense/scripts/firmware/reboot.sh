@@ -36,7 +36,7 @@ RQUERY=$(${PKG} rquery %v opnsense-update 2> /dev/null)
 # We do not check for downloads here to make sure the actual version
 # we want is actually there.  The whole point of this script is a
 # hint to the console to reboot.  Worst case we are wrong and the
-# reboot doesn't happen.  The GUI offers more precise info about it.
+# reboot doesn't happen.  The GUI offers precise info about it.
 
 if [ -n "${LQUERY}" -a -n "${RQUERY}" -a "${LQUERY%%_*}" != "${RQUERY%%_*}" ]; then
 	WANT_REBOOT=0

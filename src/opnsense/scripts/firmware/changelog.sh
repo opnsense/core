@@ -79,7 +79,9 @@ changelog_show()
 }
 
 COMMAND=${1}
-VERSION=${2}
+
+VERSION=${2%%[p_]*}
+VERSION=${VERSION%%.0}
 
 if [ "${COMMAND}" = "fetch" ]; then
 	changelog_fetch

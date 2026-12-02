@@ -112,7 +112,7 @@ esac
 echo
 
 if [ -n "${CHANGELOG}" ]; then
-	CHANGELOG=$(configctl firmware changelog text ${CHANGELOG%%_*})
+	CHANGELOG=$(configctl firmware changelog text ${CHANGELOG})
 fi
 if [ -n "${CHANGELOG}" ]; then
 	echo "${CHANGELOG}" | less -P "Viewing release notes - press UP/DOWN to read, 'q' to continue"
