@@ -100,6 +100,12 @@ append_update()
         '>')
             packages_downgraded="${packages_downgraded:+${packages_downgraded},}${ENTRY}${VERSIONS}"
             ;;
+        '+')
+            packages_new="${packages_new:+${packages_new},}${ENTRY},\"version\":\"${NEW}\"}"
+            ;;
+        '-')
+            packages_removed="${packages_removed:+${packages_removed},}${ENTRY},\"version\":\"${OLD}\"}"
+            ;;
         *)
             packages_reinstall="${packages_reinstall:+${packages_reinstall},}${ENTRY},\"version\":\"${NEW}\"}"
             ;;
@@ -227,7 +233,6 @@ else
 
             name=
             curr=
-            next=
 
             for i in $(echo "${LINE}" | tr '[' '(' | cut -d '(' -f1); do
                 case ${MODE} in
@@ -247,9 +252,7 @@ else
                     if [ "$(expr $linecount + 1)" -eq "$itemcount" ]; then
                         itemcount=$(expr $itemcount + 4) # get ready for next item
 
-                        next=${i}
-
-                        append_update "${name}" "${curr}" "${next}" "" "${REPO}" ">"
+                        append_update "${name}" "${curr}" "${i}" "" "${REPO}" ">"
                     fi
                     ;;
                 INSTALLED:)
@@ -259,15 +262,13 @@ else
                             MODE=
                         else
                             i=$(echo $i | tr -d :)
-                            if [ -n "$packages_new" ]; then
-                                packages_new=$packages_new","
-                            fi
-                            packages_new=$packages_new"{\"name\":\"$i\",\"repository\":\"${REPO}\","
+                            name=${i}
                         fi
                     fi
                     if [ "$(expr $linecount + 1)" -eq "$itemcount" ]; then
-                        packages_new=$packages_new"\"version\":\"$i\"}"
                         itemcount=$(expr $itemcount + 2) # get ready for next item
+
+                        append_update "${name}" "${i}" "${i}" "" "${REPO}" "+"
                     fi
                     ;;
                 REINSTALLED:)
@@ -278,10 +279,7 @@ else
                         else
                             itemcount="$(expr $itemcount + 1)" # get ready for next item
 
-                            name=${i%-*}
-                            version=${i##*-}
-
-                            append_update "${name}" "${version}" "${version}" "" "${REPO}" "="
+                            append_update "${i%-*}" "${i##*-}" "${i##*-}" "" "${REPO}" "="
                         fi
                     fi
                     ;;
@@ -292,15 +290,13 @@ else
                             MODE=
                         else
                             i=$(echo $i | tr -d :)
-                            if [ -n "$packages_removed" ]; then
-                                packages_removed=$packages_removed","
-                            fi
-                            packages_removed=$packages_removed"{\"name\":\"$i\",\"repository\":\"$(${PKG} query %R ${i})\","
+                            name=${i}
                         fi
                     fi
                     if [ "$(expr $linecount + 1)" -eq "$itemcount" ]; then
-                        packages_removed=$packages_removed"\"version\":\"$i\"}"
                         itemcount=$(expr $itemcount + 2) # get ready for next item
+
+                        append_update "${name}" "${i}" "${i}" "" "$(${PKG} query %R ${name})" "-"
                     fi
                     ;;
                 UPGRADED:)
@@ -319,9 +315,7 @@ else
                     if [ "$(expr $linecount + 1)" -eq "$itemcount" ]; then
                         itemcount=$(expr $itemcount + 4) # get ready for next item
 
-                        next=${i}
-
-                        append_update "${name}" "${curr}" "${next}" "" "${REPO}" "<"
+                        append_update "${name}" "${curr}" "${i}" "" "${REPO}" "<"
                     fi
                     ;;
                 esac
