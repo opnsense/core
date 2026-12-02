@@ -61,7 +61,7 @@ function handle_argument_group($action, $device)
     switch ($action) {
         case 'stop':
             log_msg(sprintf("DEVD: Ethernet detached event for %s(%s)", $interface, $device));
-            interface_suspend($interface);
+            interface_suspend($interface, true);
             break;
         case 'start':
             log_msg(sprintf("DEVD: Ethernet attached event for %s(%s)", $interface, $device));

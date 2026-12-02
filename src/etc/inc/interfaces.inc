@@ -812,7 +812,7 @@ function interface_vip_bring_down($vip)
     }
 }
 
-function interface_reset($interface, $ifacecfg = false, $suspend = false)
+function interface_reset($interface, $ifacecfg = false, $suspend = false, $carrier = false)
 {
     $ifcfg = config_read_array('interfaces', $interface, false);
     $ppps = config_read_array('ppps', 'ppp', false);
@@ -871,7 +871,7 @@ function interface_reset($interface, $ifacecfg = false, $suspend = false)
     if (!empty($ifcfg['ipaddrv6'])) {
         if (!$suspend) {
             interfaces_addresses_flush($realifv6, 6, $ifconfig_details);
-        } elseif (!is_ipaddrv6($ifcfg['ipaddrv6'])) {
+        } elseif (!is_ipaddrv6($ifcfg['ipaddrv6']) && !($carrier && interface_track6_dhcp6($ifcfg))) {
             /* edge case: bring down a primary GUA, but not a link-local */
             list ($ip6) = _interfaces_primary_address6($interface, $ifconfig_details, false, false);
             if (!empty($ip6)) {
@@ -909,7 +909,7 @@ function interface_reset($interface, $ifacecfg = false, $suspend = false)
     mwexecf('/usr/local/sbin/ifctl -6c -i %s', $realifv6);
 }
 
-function interface_suspend($interface)
+function interface_suspend($interface, $carrier = false)
 {
     /*
      * Suspend uses a subset of interface_reset() to avoid
@@ -918,7 +918,7 @@ function interface_suspend($interface)
      * also relevant when reloading the packet filter for
      * e.g. NAT rules generation.
      */
-    interface_reset($interface, false, true);
+    interface_reset($interface, false, true, $carrier);
 }
 
 function interface_ppps_bound($interface, $family = null)
@@ -2272,7 +2272,10 @@ function interface_configure($verbose = false, $interface = 'wan', $reload = fal
         interfaces_addresses_flush($device, 4, $ifconfig_details);
     }
 
-    if (!empty($wancfg['ipaddrv6'])) {
+    /* a carrier event must not cost a working delegation its DHCPv6 binding */
+    $keep_lease = $linkup && interface_track6_has_delegated_address($interface, $wancfg, $ifconfig_details);
+
+    if (!empty($wancfg['ipaddrv6']) && !$keep_lease) {
         interfaces_addresses_flush($realifv6, 6, $ifconfig_details);
     }
 
@@ -2437,7 +2440,7 @@ function interface_configure($verbose = false, $interface = 'wan', $reload = fal
             break;
         case 'idassoc6':
         case 'track6':
-            interface_track6_configure($interface, $wancfg, $reload || $linkup);
+            interface_track6_configure($interface, $wancfg, $reload || $linkup, $keep_lease);
             break;
         case 'none':
             /* no extra changes: "no_dad" and "ifdisabled" are not touched esp. relevant for tunnels */
@@ -2475,7 +2478,59 @@ function interface_configure($verbose = false, $interface = 'wan', $reload = fal
     return $loaded;
 }
 
-function interface_track6_configure($interface, $lancfg, $reload = false)
+/*
+ * dhcp6c owns the address of a tracking interface fed by DHCPv6 prefix
+ * delegation.  Restarting dhcp6c to restore it after a carrier event
+ * discards the WAN binding, which some ISPs do not answer again until the
+ * PPP session restarts, so carrier events keep the address instead.
+ */
+function interface_track6_dhcp6($ifcfg)
+{
+    if (!in_array($ifcfg['ipaddrv6'] ?? 'none', ['idassoc6', 'track6']) || empty($ifcfg['track6-interface'])) {
+        return false;
+    }
+
+    $parentcfg = config_read_array('interfaces', $ifcfg['track6-interface'], false);
+
+    return ($parentcfg['ipaddrv6'] ?? 'none') == 'dhcp6';
+}
+
+function interface_track6_has_delegated_address($interface, $lancfg, $ifconfig_details = null)
+{
+    if (!isset($lancfg['enable']) || !interface_track6_dhcp6($lancfg) || !is_numeric($lancfg['track6-prefix-id'] ?? '')) {
+        return false;
+    }
+
+    list ($ip6) = _interfaces_primary_address6($interface, $ifconfig_details, false, false);
+    if (empty($ip6)) {
+        return false;
+    }
+
+    $wanif = get_real_interface($lancfg['track6-interface'], 'inet6');
+    $prefixes = OPNsense\Interface\Autoconf::getPrefix($wanif, 'inet6') ?? '';
+
+    foreach (preg_split('/\s+/', $prefixes, -1, PREG_SPLIT_NO_EMPTY) as $prefix) {
+        list ($network, $bits) = explode('/', $prefix) + [null, null];
+        if (!is_ipaddrv6($network) || !is_numeric($bits) || $bits > 64) {
+            continue;
+        }
+
+        /* the /64 dhcp6c assigns: the delegated prefix with sla-id in the bits below it */
+        $sla_bits = 64 - (int)$bits;
+        $high = unpack('J', substr(inet_pton($network), 0, 8))[1];
+        $sla_mask = (1 << $sla_bits) - 1;
+        $high = ($high & ~$sla_mask) | ((int)$lancfg['track6-prefix-id'] & $sla_mask);
+        $subnet = inet_ntop(pack('J', $high) . str_repeat("\0", 8)) . '/64';
+
+        if (ip_in_subnet($ip6, $subnet)) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+function interface_track6_configure($interface, $lancfg, $reload = false, $keep_lease = false)
 {
     if (!is_array($lancfg) || empty($lancfg['track6-interface'])) {
         return;
@@ -2500,7 +2555,7 @@ function interface_track6_configure($interface, $lancfg, $reload = false)
             waitfordad();
             break;
         case 'dhcp6':
-            if ($reload || !isset($lancfg['enable'])) {
+            if (($reload && !$keep_lease) || !isset($lancfg['enable'])) {
                 interface_dhcpv6_prepare($lancfg['track6-interface'], $wancfg);
                 killbypid('/var/run/dhcp6c.pid', 'HUP');
             }
