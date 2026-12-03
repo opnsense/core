@@ -91,9 +91,26 @@ $product = product::getInstance();
               url += '/' + $(this).data('service_id');
           }
           $("#OPNsenseStdWaitDialog").modal('show');
-          $.post(url, {}, function (data) {
+          $.post(url, {}).done(function () {
             // refresh page after service action via server
             location.reload(true);
+          }).fail(function () {
+            $("#OPNsenseStdWaitDialog").modal('hide');
+            BootstrapDialog.show({
+              type: BootstrapDialog.TYPE_WARNING,
+              title: '<?= html_safe(gettext('Service action failed')) ?>',
+              message: '<?= html_safe(gettext('The action did not run. Please reload the page.')) ?>',
+              buttons: [{
+                label: '<?= html_safe(gettext('Reload')) ?>',
+                cssClass: 'btn-warning',
+                action: function () {
+                  location.reload(true);
+                }
+              }],
+              onhidden: function () {
+                location.reload(true);
+              }
+            });
           });
         });
       });
