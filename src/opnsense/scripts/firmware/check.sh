@@ -67,10 +67,8 @@ base_to_reboot=
 connection="error"
 download_size=
 force_all=
-itemcount=0
 kernel_to_reboot=
 last_check="unknown"
-linecount=0
 needs_reboot="0"
 packages_downgraded=
 packages_new=
@@ -223,92 +221,94 @@ else
         # Repository can be used for updates
         repository="ok"
 
+        TAB=$(printf '\t')
         MODE=
 
-        while read LINE; do
-            REPO=$(echo "${LINE}" | grep -o '\[.*\]' | tr -d '[]')
-            if [ -z "${REPO}" ]; then
-                REPO=${product_repo}
+        while IFS= read -r LINE; do
+            [ -z "${LINE}" ] && continue
+
+            case "${LINE}" in
+            'Installed packages to be DOWNGRADED:')
+                MODE='<'
+                continue
+                ;;
+            'New packages to be INSTALLED:')
+                MODE='+'
+                continue
+                ;;
+            'Installed packages to be REINSTALLED:')
+                MODE='='
+                continue
+                ;;
+            'Installed packages to be REMOVED:')
+                MODE='-'
+                continue
+                ;;
+            'Installed packages to be UPGRADED:')
+                MODE='>'
+                continue
+                ;;
+            "${TAB}"*)
+                [ -n "${MODE}" ] || continue
+                ;;
+            *)
+                MODE=
+                continue
+                ;;
+            esac
+
+            ARROW='->'
+            CURR=
+            EXTRA=
+            NAME=
+            NEXT=
+            REPO=${product_repo}
+
+            case ${MODE} in
+            '<'|'>')
+                read -r NAME CURR ARROW NEXT EXTRA << EOF
+${LINE}
+EOF
+
+                NAME=${NAME%:}
+                ;;
+            '+'|'-')
+                read -r NAME CURR EXTRA << EOF
+${LINE}
+EOF
+
+                NAME=${NAME%:}
+                NEXT=${CURR}
+                ;;
+            '=')
+                read -r NAME_VERSION EXTRA << EOF
+${LINE}
+EOF
+
+                NAME=${NAME_VERSION%-*}
+                CURR=${NAME_VERSION##*-}
+                NEXT=${CURR}
+
+                [ "${NAME}" != "${NAME_VERSION}" ] || continue
+                ;;
+            *)
+                # skip append on unknown MODE
+                ;;
+            esac
+
+            if [ -z "${NAME}" -o -z "${CURR}" -o "${ARROW}" != '->' -o -z "${NEXT}" ]; then
+                # make sure all readings are good
+                continue
             fi
 
-            name=
-            curr=
+            if [ "${MODE}" = "-" ]; then
+                REPO=$(${PKG} query %R "${NAME}")
+            elif [ "${EXTRA#\[}" != "${EXTRA}" ]; then
+                 REPO=${EXTRA#\[}
+                 REPO=${REPO%%\]*}
+            fi
 
-            for i in $(echo "${LINE}" | tr '[' '(' | cut -d '(' -f1); do
-                case ${MODE} in
-                '<'|'>')
-                    if [ "$((linecount + 4))" -eq "$itemcount" ]; then
-                        if [ "${i%:}" = "${i}" ]; then
-                            itemcount=0 # This is not a valid item so reset item count
-                            MODE=
-                        else
-                            name=${i%:}
-                        fi
-                    fi
-                    if [ "$((linecount + 3))" -eq "$itemcount" ]; then
-                        curr=${i}
-                    fi
-                    if [ "$((linecount + 1))" -eq "$itemcount" ]; then
-                        itemcount=$((itemcount + 4)) # get ready for next item
-
-                        append_update "${name}" "${curr}" "${i}" "" "${REPO}" "${MODE}"
-                    fi
-                    ;;
-                '+'|'-')
-                    if [ "$((linecount + 2))" -eq "$itemcount" ]; then
-                        if [ "${i%:}" = "${i}" ]; then
-                            itemcount=0 # This is not a valid item so reset item count
-                            MODE=
-                        else
-                            name=${i%:}
-                        fi
-                    fi
-                    if [ "$((linecount + 1))" -eq "$itemcount" ]; then
-                        itemcount=$((itemcount + 2)) # get ready for next item
-
-                        [ "${MODE}" = "-" ] && REPO=$(${PKG} query %R "${name}")
-                        append_update "${name}" "${i}" "${i}" "" "${REPO}" "${MODE}"
-                    fi
-                    ;;
-                '=')
-                    if [ "$((linecount + 1))" -eq "$itemcount" ]; then
-                        if [ "${i%-*}" = "${i}" ]; then
-                            itemcount=0 # This is not a valid item so reset item count
-                            MODE=
-                        else
-                            itemcount=$((itemcount + 1)) # get ready for next item
-
-                            append_update "${i%-*}" "${i##*-}" "${i##*-}" "" "${REPO}" "${MODE}"
-                        fi
-                    fi
-                    ;;
-                esac
-
-                linecount=$((linecount + 1))
-
-                case ${i} in
-                DOWNGRADED:)
-                    itemcount=$((linecount + 4))
-                    MODE='<'
-                    ;;
-                INSTALLED:)
-                    itemcount=$((linecount + 2))
-                    MODE='+'
-                    ;;
-                REINSTALLED:)
-                    itemcount=$((linecount + 1))
-                    MODE='='
-                    ;;
-                REMOVED:)
-                    itemcount=$((linecount + 2))
-                    MODE='-'
-                    ;;
-                UPGRADED:)
-                    itemcount=$((linecount + 4))
-                    MODE='>'
-                    ;;
-                esac
-            done
+            append_update "${NAME}" "${CURR}" "${NEXT}" "" "${REPO}" "${MODE}"
         done < ${OUTFILE}
 
         # if we run twice give values as CSV for later processing
