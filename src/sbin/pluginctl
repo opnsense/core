@@ -109,10 +109,10 @@ function flush_config_prop($path)
     echo "Do you want to flush this config property? [y/N]: ";
 
     $fp = fopen('php://stdin', 'r');
-    $key = chop(fgets($fp));
+    $key = read_fp($fp, false);
     fclose($fp);
 
-    if (!in_array($key, ['y', 'Y'])) {
+    if (!str_starts_with($key, 'y')) {
         return;
     }
 
