@@ -54,6 +54,11 @@
                 });
                 // propagate ajax error messages
                 $( document ).ajaxError(function( event, request, ajaxSettings ) {
+                    if (request.status === 401) {
+                        // session ended (e.g. timed out), reload to land on the login page
+                        window.location.reload();
+                        return;
+                    }
                     const filter_uris = ['/api/core/firmware/upgradestatus'];
                     if (request.responseJSON != undefined && request.responseJSON.errorMessage != undefined) {
                         const url = new URL(ajaxSettings.url, window.location.origin);

@@ -379,6 +379,8 @@ class ApiControllerBase extends ControllerRoot
             // handle UI ajax requests
             // use session data and ACL to validate request.
             if (!$this->doAuth()) {
+                // doAuth() redirects pages; a redirect would turn the status below into a 302
+                $this->response->getHeaders()->remove('Location');
                 if (!$this->session->has("Username")) {
                     $this->response->setStatusCode(401);
                 } else {
