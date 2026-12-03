@@ -30,6 +30,8 @@ namespace OPNsense\Interfaces\Api;
 
 use OPNsense\Core\Backend;
 use OPNsense\Base\ApiMutableModelControllerBase;
+use OPNsense\Base\UserException;
+use OPNsense\Core\Config;
 
 class LoopbackSettingsController extends ApiMutableModelControllerBase
 {
@@ -56,9 +58,31 @@ class LoopbackSettingsController extends ApiMutableModelControllerBase
         return $this->getBase("loopback", "loopback", $uuid);
     }
 
-    public function delItemAction($uuid)
+    public function delItemAction($uuids)
     {
-        return $this->delBase("loopback", $uuid);
+        if (!$this->request->isPost()) {
+            return ['result' => 'failed'];
+        }
+        Config::getInstance()->lock();
+        foreach (!empty($uuids) ? explode(",", $uuids) : [] as $uuid) {
+            $node = $this->getModel()->getNodeByReference('loopback.' . $uuid);
+            if ($node != null) {
+                $cfg = Config::getInstance()->object();
+                foreach ($cfg->interfaces->children() as $key => $value) {
+                    if ((string)$value->if == "lo" . $node->deviceId->getValue()) {
+                        throw new UserException(
+                            sprintf(
+                                gettext("Cannot delete loopback. Currently in use by [%s] %s"),
+                                $key,
+                                !empty((string)$value->descr) ? (string)$value->descr : $key
+                            ),
+                            gettext('Loopback in use')
+                        );
+                    }
+                }
+            }
+        }
+        return $this->delBase("loopback", $uuids);
     }
 
     public function reconfigureAction()
