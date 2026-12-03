@@ -89,10 +89,8 @@
                 const dfObj = new $.Deferred();
                 let callb = function (data) {
                     if (data.result && data.result === 'ok') {
-                        data.uuids.forEach(function(uuid) {
-                            ajaxCall("/api/diagnostics/ping/start/" + uuid, {}, function(){
-                                $("#ping_jobs_tab").click(); 
-                            });
+                        ajaxCall("/api/diagnostics/ping/start/" + data.uuids.join(), {}, function(){
+                            $("#ping_jobs_tab").click(); 
                         });
                     }
                     dfObj.reject(); /* do not execute regular data_endpoint */

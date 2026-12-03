@@ -146,52 +146,75 @@ if __name__ == '__main__':
             # merge stats
             settings.update(read_latest_stats("%s.log" % all_jobs[jobid][:-5]))
             result['jobs'].append(settings)
-    elif cmd_args.action == 'start' and cmd_args.job in all_jobs:
-        this_pids = ping_pids(cmd_args.job)
-        if len(this_pids) > 0:
-            result['status'] = 'failed'
-            result['status_msg'] = 'already active (pids: %s)' % ','.join(this_pids)
-        else:
-            result['status'] = 'ok'
-            settings = load_settings(all_jobs[cmd_args.job])
-            log_target = "%s%s.log" % (TEMP_DIR, cmd_args.job)
-            args = [
-                '/usr/sbin/daemon',
-                '-o', log_target,
-                '-p', "%s%s.pid" % (TEMP_DIR, cmd_args.job),
-                '-t',  'ping_%s' % cmd_args.job,
-                '/sbin/ping',
-                '-c', '86400', # hard limit: stop after 1 day
-                '-4' if settings.get('fam', 'ip') == 'ip' else '-6'
-            ]
-            if settings.get('source_address', '') != '':
-                args.append('-S')
-                args.append(settings['source_address'])
-            if settings.get('packetsize', '') != '':
-                args.append('-s')
-                args.append(settings['packetsize'])
-            if settings.get('disable_frag', '0') == '1':
-                args.append('-D')
-            if settings.get('interval', '') != '':
-                args.append('-i')
-                args.append(settings['interval'])
-            args.append(settings.get('hostname', ''))
-            if os.path.isfile(log_target):
-                os.remove(log_target)
-            subprocess.run(args)
-    elif cmd_args.action == 'stop' and cmd_args.job in all_jobs:
-        result['status'] = 'ok'
-        result['stopped_processes'] = 0
-        for pid in ping_pids(cmd_args.job):
-            subprocess.run(['kill', pid])
-            result['stopped_processes'] += 1
-    elif cmd_args.action == 'remove' and cmd_args.job in all_jobs:
-        result['status'] = 'ok'
-        result['stopped_processes'] = 0
-        for pid in ping_pids(cmd_args.job):
-            subprocess.run(['kill', pid])
-            result['stopped_processes'] += 1
-        for filename in glob.glob("%s%s*" % (TEMP_DIR, cmd_args.job)):
-            os.remove(filename)
+    elif cmd_args.action == 'start':
+        pid_list = cmd_args.job.split(',')
+        result = {'status': 'ok', 'jobs': {}}
+
+        for job in pid_list:
+            if job not in all_jobs:
+                result['status'] = 'failed'
+                result['jobs'][job] = {
+                    'status': 'failed',
+                    'status_msg': 'Not found'
+                }
+                continue
+            this_pids = ping_pids(job)
+            if len(this_pids) > 0:
+                result['status'] = 'failed'
+                result['jobs'][job] = {
+                    'status': 'failed',
+                    'status_msg': 'already active (pids: %s)' % ','.join(this_pids)
+                }
+            else:
+                result['jobs'][job] = {'status': 'ok'}
+                settings = load_settings(all_jobs[job])
+                log_target = "%s%s.log" % (TEMP_DIR, job)
+                args = [
+                    '/usr/sbin/daemon',
+                    '-o', log_target,
+                    '-p', "%s%s.pid" % (TEMP_DIR, job),
+                    '-t',  'ping_%s' % job,
+                    '/sbin/ping',
+                    '-c', '86400', # hard limit: stop after 1 day
+                    '-4' if settings.get('fam', 'ip') == 'ip' else '-6'
+                ]
+                if settings.get('source_address', '') != '':
+                    args.append('-S')
+                    args.append(settings['source_address'])
+                if settings.get('packetsize', '') != '':
+                    args.append('-s')
+                    args.append(settings['packetsize'])
+                if settings.get('disable_frag', '0') == '1':
+                    args.append('-D')
+                if settings.get('interval', '') != '':
+                    args.append('-i')
+                    args.append(settings['interval'])
+                args.append(settings.get('hostname', ''))
+                if os.path.isfile(log_target):
+                    os.remove(log_target)
+                subprocess.run(args)
+    elif cmd_args.action in ('stop', 'remove'):
+        result = {'status': 'ok', 'jobs': {}}
+        job_ids = (cmd_args.job or '').split(',')
+
+        for job in job_ids:
+            if job not in all_jobs:
+                result['status'] = 'failed'
+                result['jobs'][job] = {
+                    'status': 'failed',
+                    'status_msg': 'Not found'
+                }
+                continue
+
+            job_result = {'status': 'ok', 'stopped_processes': 0}
+            for pid in ping_pids(job):
+                subprocess.run(['kill', pid])
+                job_result['stopped_processes'] += 1
+
+            if cmd_args.action == 'remove':
+                for filename in glob.glob("%s%s*" % (TEMP_DIR, job)):
+                    os.remove(filename)
+
+            result['jobs'][job] = job_result
 
     print (ujson.dumps(result))
