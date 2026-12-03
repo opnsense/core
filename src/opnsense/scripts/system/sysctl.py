@@ -47,18 +47,20 @@ if __name__ == '__main__':
     result = {}
 
     if inputargs.values:
+        binary_oids = {'kern.boot_id'}
         params = inputargs.values.split(',')
-        sp = subprocess.run(['/sbin/sysctl', '-io'] + params, capture_output=True, text=True)
-        for line in sp.stdout.split("\n"):
-            # include original oid in output so caller can match back
-            parts = line.strip().split(": ", 1)
-            if len(parts) > 1:
-                value = parts[1].strip()
-                if value.startswith('Format:') and 'Dump:0x' in value:
-                    value = value.split('Dump:0x', 1)[1].strip()
-                    if parts[0] == 'kern.boot_id' and len(value) == 32 + len('...'):
-                        value = value.removesuffix('...')
-                result[parts[0]] = value
+        text_params = [p for p in params if p not in binary_oids]
+        if text_params:
+            sp = subprocess.run(['/sbin/sysctl', '-i'] + text_params, capture_output=True, text=True)
+            for line in sp.stdout.split("\n"):
+                # include original oid in output so caller can match back
+                parts = line.strip().split(": ", 1)
+                if len(parts) > 1:
+                    result[parts[0]] = parts[1].strip()
+        for param in binary_oids.intersection(params):
+            sp = subprocess.run(['/sbin/sysctl', '-b', param], capture_output=True)
+            if sp.returncode == 0 and sp.stdout:
+                result[param] = sp.stdout.hex()
         output = ujson.dumps(result)
     elif inputargs.gather:
         sp = subprocess.run(['/sbin/sysctl', '-a'], capture_output=True, text=True)
