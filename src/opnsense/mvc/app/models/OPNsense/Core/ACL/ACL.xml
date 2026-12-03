@@ -539,6 +539,7 @@
         <patterns>
             <pattern>ui/auth/user</pattern>
             <pattern>api/auth/user/*</pattern>
+            <pattern>api/auth/user_api_key/*</pattern>
             <pattern>ui/auth/group</pattern>
             <pattern>api/auth/group/*</pattern>
             <pattern>ui/auth/priv</pattern>
