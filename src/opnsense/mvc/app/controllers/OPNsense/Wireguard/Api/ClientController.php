@@ -85,10 +85,11 @@ class ClientController extends ApiMutableModelControllerBase
         if ($this->request->isPost()) {
             Config::getInstance()->lock();
             $mdl = new Server();
+            $uuids = explode(',', (string)$uuid);
             foreach ($mdl->servers->server->iterateItems() as $key => $node) {
                 $peers = array_filter(explode(',', (string)$node->peers));
-                if (in_array($uuid, $peers)) {
-                    $node->peers = implode(',', array_diff($peers, [$uuid]));
+                if (!empty(array_intersect($uuids, $peers))) {
+                    $node->peers = implode(',', array_diff($peers, $uuids));
                 }
             }
             $mdl->serializeToConfig(false, true);
