@@ -78,6 +78,16 @@ repository="error"
 sets_upgraded=
 upgrade_needs_reboot="0"
 
+parse_update()
+{
+    local LINE=${1}
+    shift
+
+    read -r "$@" << EOF
+${LINE}
+EOF
+}
+
 append_update()
 {
     local NAME=${1} OLD=${2} NEW=${3} SIZE=${4} REPO=${5} REASON=${6}
@@ -266,25 +276,16 @@ else
 
             case ${MODE} in
             '<'|'>')
-                read -r NAME CURR ARROW NEXT EXTRA << EOF
-${LINE}
-EOF
-
+                parse_update "${LINE}" NAME CURR ARROW NEXT EXTRA
                 NAME=${NAME%:}
                 ;;
             '+'|'-')
-                read -r NAME CURR EXTRA << EOF
-${LINE}
-EOF
-
+                parse_update "${LINE}" NAME CURR EXTRA
                 NAME=${NAME%:}
                 NEXT=${CURR}
                 ;;
             '=')
-                read -r NAME_VERSION EXTRA << EOF
-${LINE}
-EOF
-
+                parse_update "${LINE}" NAME_VERSION EXTRA
                 NAME=${NAME_VERSION%-*}
                 CURR=${NAME_VERSION##*-}
                 NEXT=${CURR}
