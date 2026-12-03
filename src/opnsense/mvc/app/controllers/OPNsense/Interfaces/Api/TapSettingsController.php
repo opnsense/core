@@ -30,6 +30,8 @@ namespace OPNsense\Interfaces\Api;
 
 use OPNsense\Core\Backend;
 use OPNsense\Base\ApiMutableModelControllerBase;
+use OPNsense\Base\UserException;
+use OPNsense\Core\Config;
 
 class TapSettingsController extends ApiMutableModelControllerBase
 {
@@ -56,9 +58,31 @@ class TapSettingsController extends ApiMutableModelControllerBase
         return $this->getBase("tap", "tap", $uuid);
     }
 
-    public function delItemAction($uuid)
+    public function delItemAction($uuids)
     {
-        return $this->delBase("tap", $uuid);
+        if (!$this->request->isPost()) {
+            return ['result' => 'failed'];
+        }
+        Config::getInstance()->lock();
+        foreach (!empty($uuids) ? explode(",", $uuids) : [] as $uuid) {
+            $node = $this->getModel()->getNodeByReference('tap.' . $uuid);
+            if ($node != null) {
+                $cfg = Config::getInstance()->object();
+                foreach ($cfg->interfaces->children() as $key => $value) {
+                    if ($node->deviceName->isEqual($value->if)) {
+                        throw new UserException(
+                            sprintf(
+                                gettext("Cannot delete TAP. Currently in use by [%s] %s"),
+                                $key,
+                                !empty((string)$value->descr) ? (string)$value->descr : $key
+                            ),
+                            gettext('TAP in use')
+                        );
+                    }
+                }
+            }
+        }
+        return $this->delBase("tap", $uuids);
     }
 
     public function reconfigureAction()
