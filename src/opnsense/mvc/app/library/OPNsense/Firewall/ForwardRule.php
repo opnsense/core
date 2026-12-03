@@ -182,9 +182,29 @@ class ForwardRule extends Rule
                     }
                 }
                 $rule['interface'] = $interf;
+                if ($interf != $tmp['interface']) {
+                    $this->natReflectionRules['destination_nat'][] = $rule;
+                }
+                if (in_array('rdr_nat', $rule['rule_types'])) {
+                    $this->natReflectionRules['source_nat'][] = $rule;
+                }
                 yield $rule;
             }
         }
+    }
+
+    /**
+     * Export reflection rules with the match and translation fields of their NAT type.
+     */
+    public function getNatReflectionRules($type)
+    {
+        $rules = parent::getNatReflectionRules($type);
+        if ($type == 'source_nat') {
+            foreach ($rules as &$rule) {
+                $rule = $this->exportNatReflectionSourceRule($rule, $rule['target'], $rule['localport'] ?? '');
+            }
+        }
+        return $rules;
     }
 
     /**
@@ -194,6 +214,7 @@ class ForwardRule extends Rule
      */
     public function __toString()
     {
+        $this->natReflectionRules = [];
         $ruleTxt = '';
         foreach ($this->parseRdrRules() as $rule) {
             foreach ($rule['rule_types'] as $rule_type) {

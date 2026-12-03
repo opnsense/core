@@ -52,38 +52,40 @@ class DNatController extends FilterBaseController
         $rows = [];
         $sequence = 1;
 
-        foreach ($automatic_rules as $provider => $rules) {
-            foreach ($rules as $rule) {
-                $interface = $rule['interface'] ?? '';
-                $descr = (string)($config->interfaces->{$interface}->descr ?? strtoupper($interface));
+        foreach ($automatic_rules as $source => $providers) {
+            foreach ($providers as $provider => $rules) {
+                foreach ($rules as $rule) {
+                    $interface = $rule['interface'] ?? '';
+                    $descr = (string)($config->interfaces->{$interface}->descr ?? strtoupper($interface));
 
-                $rows[] = [
-                    'uuid' => sprintf('automatic_%s_%d', $provider, $sequence),
-                    'ipprotocol' => $rule['ipprotocol'] ?? '',
-                    '%ipprotocol' => ['inet' => 'IPv4', 'inet6' => 'IPv6'][$rule['ipprotocol'] ?? ''] ?? '*',
-                    'protocol' => $rule['protocol'] ?? '',
-                    '%protocol' => strtoupper($rule['protocol'] ?? ''),
-                    'disabled' => '0',
-                    'nordr' => !empty($rule['nordr']) ? '1' : '0',
-                    'interface' => $interface,
-                    '%interface' => $descr,
-                    'source.network' => $rule['from'] ?? ($rule['source']['network'] ?? ''),
-                    'source.port' => $rule['from_port'] ?? ($rule['source']['port'] ?? ''),
-                    'source.not' => !empty($rule['from_not']) ? '1' : '0',
-                    'destination.network' => $rule['to'] ?? ($rule['destination']['network'] ?? ''),
-                    'destination.port' => $rule['to_port'] ?? ($rule['destination']['port'] ?? ''),
-                    'destination.not' => !empty($rule['to_not']) ? '1' : '0',
-                    'target' => $rule['target'] ?? '',
-                    'local-port' => $rule['localport'] ?? '',
-                    'natreflection' => $rule['natreflection'] ?? '',
-                    'descr' => $rule['descr'] ?? '',
-                    'is_automatic' => true,
-                    'ref' => $rule['#ref'] ?? '',
-                    // Automatic DNAT rule priority should be same as firewall automatic rules
-                    'sort_order' => sprintf('%d.0%06d', 100000, $sequence),
-                    'prio_group' => '100000',
-                ];
-                $sequence++;
+                    $rows[] = [
+                        'uuid' => sprintf('automatic_%s_%s_%d', $source, $provider, $sequence),
+                        'ipprotocol' => $rule['ipprotocol'] ?? '',
+                        '%ipprotocol' => ['inet' => 'IPv4', 'inet6' => 'IPv6'][$rule['ipprotocol'] ?? ''] ?? '*',
+                        'protocol' => $rule['protocol'] ?? '',
+                        '%protocol' => strtoupper($rule['protocol'] ?? ''),
+                        'disabled' => '0',
+                        'nordr' => !empty($rule['nordr']) ? '1' : '0',
+                        'interface' => $interface,
+                        '%interface' => $descr,
+                        'source.network' => $rule['from'] ?? ($rule['source']['network'] ?? ''),
+                        'source.port' => $rule['from_port'] ?? ($rule['source']['port'] ?? ''),
+                        'source.not' => !empty($rule['from_not']) ? '1' : '0',
+                        'destination.network' => $rule['to'] ?? ($rule['destination']['network'] ?? ''),
+                        'destination.port' => $rule['to_port'] ?? ($rule['destination']['port'] ?? ''),
+                        'destination.not' => !empty($rule['to_not']) ? '1' : '0',
+                        'target' => $rule['target'] ?? '',
+                        'local-port' => $rule['localport'] ?? '',
+                        'natreflection' => $rule['natreflection'] ?? '',
+                        'descr' => $rule['descr'] ?? '',
+                        'is_automatic' => true,
+                        'ref' => $rule['#ref'] ?? '',
+                        // Automatic DNAT rule priority should be same as firewall automatic rules
+                        'sort_order' => sprintf('%d.0%06d', 100000, $sequence),
+                        'prio_group' => '100000',
+                    ];
+                    $sequence++;
+                }
             }
         }
 

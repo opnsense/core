@@ -65,49 +65,48 @@ class SourceNatController extends FilterBaseController
 
     private function getAutomaticOutboundNatRules(): array
     {
-        $automatic_rules = (json_decode((new Backend())->configdRun('filter list automatic_source_nat'), true))['pf'] ?? [];
+        $automatic_rules = json_decode((new Backend())->configdRun('filter list automatic_source_nat'), true) ?? [];
         $config = Config::getInstance()->object();
+        $mode = $this->getModel()->settings->nat->snat_mode->getValue();
         $rows = [];
         $sequence = 1;
 
-        foreach ($automatic_rules as $interface => $source_networks) {
-            $descr = (string)($config->interfaces->{$interface}->descr ?? strtoupper($interface));
-            $source_net = implode(',', array_keys($source_networks));
-            $rows[] = [
-                'uuid' => 'automatic_isakmp_' . $interface,
-                'enabled' => '1',
-                'sequence' => (string)$sequence,
-                'interface' => $interface,
-                '%interface' => $descr,
-                'ipprotocol' => 'inet',
-                '%ipprotocol' => 'IPv4',
-                'protocol' => 'any',
-                'source_net' => $source_net,
-                'destination_port' => '500',
-                'staticnatport' => '1',
-                'description' => gettext('Auto created rule for ISAKMP'),
-                'is_automatic' => true,
-                'sort_order' => sprintf('%d.0%06d', 500000, $sequence),
-                'prio_group' => '500000',
-            ];
-            $sequence++;
-            $rows[] = [
-                'uuid' => 'automatic_' . $interface,
-                'enabled' => '1',
-                'sequence' => (string)$sequence,
-                'interface' => $interface,
-                '%interface' => $descr,
-                'ipprotocol' => 'inet',
-                '%ipprotocol' => 'IPv4',
-                'protocol' => 'any',
-                'source_net' => $source_net,
-                'staticnatport' => '0',
-                'description' => gettext('Auto created rule'),
-                'is_automatic' => true,
-                'sort_order' => sprintf('%d.0%06d', 500000, $sequence),
-                'prio_group' => '500000',
-            ];
-            $sequence++;
+        foreach ($automatic_rules as $source => $providers) {
+            foreach ($providers as $provider => $rules) {
+                if ($source == 'plugins' && $provider == 'pf' && !in_array($mode, ['automatic', 'hybrid'], true)) {
+                    continue;
+                }
+                foreach ($rules as $rule) {
+                    $interface = $rule['interface'] ?? '';
+                    $descr = (string)($config->interfaces->{$interface}->descr ?? strtoupper($interface));
+
+                    $rows[] = [
+                        'uuid' => sprintf('automatic_%s_%s_%d', $source, $provider, $sequence),
+                        'enabled' => empty($rule['disabled']) ? '1' : '0',
+                        'sequence' => (string)$sequence,
+                        'interface' => $interface,
+                        '%interface' => $descr,
+                        'ipprotocol' => $rule['ipprotocol'] ?? '',
+                        '%ipprotocol' => ['inet' => 'IPv4', 'inet6' => 'IPv6'][$rule['ipprotocol'] ?? ''] ?? '*',
+                        'protocol' => $rule['protocol'] ?? 'any',
+                        'source_net' => $rule['from'] ?? ($rule['source']['network'] ?? ($rule['source']['address'] ?? 'any')),
+                        'source_port' => $rule['sourceport'] ?? ($rule['source']['port'] ?? ''),
+                        'source_not' => !empty($rule['from_not']) || !empty($rule['source']['not']) ? '1' : '0',
+                        'destination_net' => $rule['to'] ?? ($rule['destination']['network'] ?? ($rule['destination']['address'] ?? 'any')),
+                        'destination_port' => $rule['dstport'] ?? ($rule['destination']['port'] ?? ''),
+                        'destination_not' => !empty($rule['to_not']) || !empty($rule['destination']['not']) ? '1' : '0',
+                        'target' => $rule['target'] ?? '',
+                        'target_port' => $rule['natport'] ?? '',
+                        'staticnatport' => !empty($rule['staticnatport']) ? '1' : '0',
+                        'description' => $rule['descr'] ?? '',
+                        'is_automatic' => true,
+                        'ref' => $rule['#ref'] ?? '',
+                        'sort_order' => sprintf('%d.0%06d', 500000, $sequence),
+                        'prio_group' => '500000',
+                    ];
+                    $sequence++;
+                }
+            }
         }
 
         return $rows;
@@ -130,9 +129,7 @@ class SourceNatController extends FilterBaseController
             }
         }
 
-        if (in_array($mode, ['automatic', 'hybrid'], true)) {
-            $allrules = array_merge($allrules, $this->getAutomaticOutboundNatRules());
-        }
+        $allrules = array_merge($allrules, $this->getAutomaticOutboundNatRules());
 
         $decorate_funct = function (&$record) {
             /* offer list of colors to be used by the frontend */

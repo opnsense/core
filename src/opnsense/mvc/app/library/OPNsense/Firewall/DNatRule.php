@@ -124,6 +124,7 @@ class DNatRule extends Rule
                     ) {
                         $rule['rule_type'] = "nat_rdr";
                         $rule['interface'] = $interf;
+                        $this->natReflectionRules['destination_nat'][] = $rule;
                         yield $rule;
                     }
                 }
@@ -144,6 +145,7 @@ class DNatRule extends Rule
                             $rule['rule_type'] = "nat_refl";
                             $rule['interface'] = $interf;
                             $rule['staticnatport'] = !empty($rule['staticnatport']);
+                            $this->natReflectionRules['source_nat'][] = $rule;
                             yield $rule;
                         }
                     }
@@ -153,12 +155,38 @@ class DNatRule extends Rule
     }
 
     /**
+     * Export reflection rules with the match and translation fields of their NAT type.
+     */
+    public function getNatReflectionRules($type)
+    {
+        $rules = parent::getNatReflectionRules($type);
+        foreach ($rules as &$rule) {
+            if ($type == 'source_nat') {
+                $rule = $this->exportNatReflectionSourceRule($rule, $rule['from']);
+            } else {
+                /* The binat reflection renderer uses addresses only. */
+                $rule = [
+                    'interface' => $rule['interface'],
+                    'from' => $rule['to'],
+                    'to' => $rule['external'],
+                    'target' => $rule['from'],
+                    'poolopts' => 'bitmask',
+                    'descr' => $rule['descr'] ?? '',
+                    '#ref' => $rule['#ref'] ?? '',
+                ];
+            }
+        }
+        return $rules;
+    }
+
+    /**
      * output rule as string
      * @return string ruleset
      * @throws \OPNsense\Base\ModelException
      */
     public function __toString()
     {
+        $this->natReflectionRules = [];
         $ruleTxt = '';
         foreach ($this->parseNatRules() as $rule) {
             $ruleTxt .= $this->ruleToText($this->procorder[$rule['rule_type']], $rule) . "\n";

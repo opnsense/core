@@ -40,6 +40,7 @@ abstract class Rule
     protected $rule = [];
     protected $interfaceMapping = [];
     protected $ruleDebugInfo = [];
+    protected $natReflectionRules = [];
     protected static $aliasMap = [];
 
     /* ease the reuse of parsing for pf keywords by using class constants */
@@ -508,5 +509,34 @@ abstract class Rule
     public function getRawRule()
     {
         return $this->rule;
+    }
+
+    /**
+     * Return reflection rules collected while rendering the NAT ruleset.
+     */
+    public function getNatReflectionRules($type)
+    {
+        return $this->natReflectionRules[$type] ?? [];
+    }
+
+    /**
+     * Export the source NAT helper's match and translation fields.
+     */
+    protected function exportNatReflectionSourceRule($rule, $destination, $port = '')
+    {
+        $interface = $this->interfaceMapping[$rule['interface']]['if'];
+        return [
+            'interface' => $rule['interface'],
+            'ipprotocol' => $rule['ipprotocol'] ?? '',
+            'protocol' => $rule['protocol'] ?? '',
+            'from' => sprintf('(%s:network)', $interface),
+            'to' => $destination,
+            'dstport' => $port,
+            'target' => sprintf('(%s)', $interface),
+            'natport' => !empty($rule['staticnatport']) ? '' : '1024:65535',
+            'staticnatport' => !empty($rule['staticnatport']),
+            'descr' => $rule['descr'] ?? '',
+            '#ref' => $rule['#ref'] ?? '',
+        ];
     }
 }

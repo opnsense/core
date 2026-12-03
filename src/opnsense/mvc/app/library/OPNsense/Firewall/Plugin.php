@@ -450,6 +450,22 @@ class Plugin
         }
         return $output;
     }
+
+    /**
+     * Return reflection rules from the rendered NAT ruleset, in priority order.
+     */
+    public function getNatReflectionRules($type)
+    {
+        $result = [];
+        ksort($this->natRules);
+        foreach ($this->natRules as $ruleset) {
+            foreach ($ruleset as $rule) {
+                $result = array_merge($result, $rule->getNatReflectionRules($type));
+            }
+        }
+        return $result;
+    }
+
     /**
      * register a pf table
      * @param string $name table name

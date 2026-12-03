@@ -116,6 +116,9 @@ abstract class FilterBaseController extends ApiMutableModelControllerBase
                 if (!empty($ifdetail->if)) {
                     /* some automatic rules use device names */
                     $nets[(string)$ifdetail->if] = sprintf(gettext('%s network'), $descr);
+                    $nets[sprintf('(%s:network)', $ifdetail->if)] = sprintf(gettext('%s network'), $descr);
+                    $nets[sprintf('(%s)', $ifdetail->if)] = sprintf(gettext('%s address'), $descr);
+                    $nets[sprintf('(%s:0)', $ifdetail->if)] = sprintf(gettext('%s address'), $descr);
                 }
                 $nets["{$ifname}ip"] = sprintf(gettext('%s address'), $descr);
             }
@@ -145,6 +148,8 @@ abstract class FilterBaseController extends ApiMutableModelControllerBase
         }
 
         foreach (array_map('trim', explode(',', $names)) as $name) {
+            /* Render PF alias references using the same metadata as model aliases. */
+            $name = trim($name, '$<>');
             if (isset($this->networks[$name])) {
                 $result[] = $this->networks[$name];
             } else {

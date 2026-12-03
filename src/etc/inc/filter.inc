@@ -207,23 +207,8 @@ function filter_configure_sync($verbose = false, $load_aliases = true, $affected
     }
 
     /* automatic outbound rules */
-    foreach (filter_auto_source_nat($fw) as $interface => $networks) {
-        foreach ([500, null] as $dstport) {
-            $rule = [
-                'descr' => 'Automatic outbound rule',
-                'destination' => ['any' => true],
-                'dstport' => $dstport,
-                'interface' => $interface,
-                'ipprotocol' => 'inet',
-                'log' => !empty($settings['logging']['source_nat']),
-                'staticnatport' => !empty($dstport),
-            ];
-
-            foreach ($networks as $network => $unused) {
-                $rule['source'] = ['network' => $network];
-                $fw->registerSourceNatRule(200, $rule);
-            }
-        }
+    foreach (filter_auto_source_nat($fw) as $rule) {
+        $fw->registerSourceNatRule(200, $rule);
     }
 
     /* prevent redirection on ports with "lock out" protection */
@@ -461,8 +446,18 @@ function filter_configure_sync($verbose = false, $load_aliases = true, $affected
         '/tmp/rules_internal.json',
         json_encode([
             'filter' => $fw->getFilterRules(['default']),
-            'source_nat' => plugins_run('rules_source_nat'),
-            'destination_nat' => plugins_run('rules_destination_nat'),
+            'source_nat' => [
+                'plugins' => plugins_run('rules_source_nat'),
+                'library' => [
+                    'reflection' => $fw->getNatReflectionRules('source_nat'),
+                ],
+            ],
+            'destination_nat' => [
+                'plugins' => plugins_run('rules_destination_nat'),
+                'library' => [
+                    'reflection' => $fw->getNatReflectionRules('destination_nat'),
+                ],
+            ],
         ]),
         0640,
         0

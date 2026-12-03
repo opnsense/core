@@ -172,7 +172,7 @@ function filter_core_get_port_alias($aliasname, $aliases = [], $aliasObject = nu
 }
 
 /**
- * return automatic source NAT data
+ * return automatic source NAT rules
  */
 function filter_auto_source_nat($fw = null)
 {
@@ -181,13 +181,29 @@ function filter_auto_source_nat($fw = null)
 
     if (in_array($outbound['mode'] ?? '', ['', 'automatic', 'hybrid'])) {
         $fw ??= filter_core_get_initialized_plugin_system();
+        $settings = $fw->getSettings();
 
         $networks = array_merge(...array_values(plugins_run('networks_source_nat', [$fw])));
 
         foreach ($fw->getInterfaceMapping() as $interface => $ifcfg) {
             /* XXX VPN is allowed but not OpenVPN dropping /tmp/ovpnxy_router(v6) file */
             if (substr($ifcfg['if'], 0, 4) != 'ovpn' && !empty($ifcfg['gateway'])) {
-                $ret[$interface] = $networks;
+                foreach ([500, null] as $dstport) {
+                    $rule = [
+                        'descr' => !empty($dstport) ? gettext('Auto created rule for ISAKMP') : gettext('Auto created rule'),
+                        'destination' => ['any' => true],
+                        'dstport' => $dstport,
+                        'interface' => $interface,
+                        'ipprotocol' => 'inet',
+                        'log' => !empty($settings['logging']['source_nat']),
+                        'staticnatport' => !empty($dstport),
+                        'target' => sprintf('(%s:0)', $ifcfg['if']),
+                    ];
+                    foreach ($networks as $network => $unused) {
+                        $rule['source'] = ['network' => $network];
+                        $ret[] = $rule;
+                    }
+                }
             }
         }
     }
