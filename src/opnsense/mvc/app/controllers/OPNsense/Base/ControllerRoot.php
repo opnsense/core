@@ -127,7 +127,7 @@ class ControllerRoot extends Controller
     }
 
     /**
-     * perform authentication, redirect user on non successful auth
+     * perform authentication and authorization, the caller handles a failure
      * @return bool
      */
     public function doAuth()
@@ -138,7 +138,6 @@ class ControllerRoot extends Controller
         } else {
             $session_timeout = 14400;
         }
-        $redirect_uri = "/?url=" . $_SERVER['REQUEST_URI'];
         if ($this->session->has("Username") == false) {
             // user unknown
             $this->getLogger('audit')->error(sprintf(
@@ -146,7 +145,6 @@ class ControllerRoot extends Controller
                 $_SERVER['REQUEST_URI'],
                 $_SERVER['REMOTE_ADDR']
             ));
-            $this->response->redirect($redirect_uri, true);
             $this->setLang();
             return false;
         } elseif (
@@ -161,7 +159,6 @@ class ControllerRoot extends Controller
             ));
             $this->session->remove("Username");
             $this->session->remove("last_access");
-            $this->response->redirect($redirect_uri, true);
             $this->setLang();
             return false;
         }
@@ -175,7 +172,6 @@ class ControllerRoot extends Controller
         if (!$acl->isPageAccessible($this->session->get("Username"), $_SERVER['REQUEST_URI'])) {
             $this->getLogger('audit')->error("uri " . $_SERVER['REQUEST_URI'] .
                 " not accessible for user " . $this->session->get("Username"));
-            $this->response->redirect("/", true);
             return false;
         }
 
