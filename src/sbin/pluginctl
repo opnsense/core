@@ -112,7 +112,7 @@ function flush_config_prop($path)
     $key = read_fp($fp, false);
     fclose($fp);
 
-    if ($key != 'y') {
+    if (!str_starts_with($key, 'y')) {
         return;
     }
 

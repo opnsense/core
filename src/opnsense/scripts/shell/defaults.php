@@ -41,7 +41,7 @@ The firewall will shut down directly after completion.
 Do you want to proceed? {$yes_no_prompt}
 EOD;
 
-if (read_fp($fp, false) == 'y') {
+if (str_starts_with(read_fp($fp, false), 'y')) {
     reset_factory_defaults();
 }
 

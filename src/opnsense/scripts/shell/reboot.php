@@ -33,7 +33,7 @@ $fp = fopen('php://stdin', 'r');
 
 echo 'The system will reboot. Do you want to proceed? [y/N]: ';
 
-if (read_fp($fp, false) == 'y') {
+if (str_starts_with(read_fp($fp, false), 'y')) {
     echo PHP_EOL;
     pass_safe('/usr/local/etc/rc.reboot');
 }

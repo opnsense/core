@@ -42,7 +42,7 @@ function console_prompt_for_yn($prompt_text, $default = '')
 
     while (true) {
         echo "{$prompt_text} {$prompt_yn}";
-        switch (read_fp($fp, false)) {
+        switch (read_fp($fp, false)[0] ?? '') {
             case 'y':
                 return true;
             case 'n':

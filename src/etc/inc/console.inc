@@ -120,7 +120,7 @@ EOD;
             echo $key . PHP_EOL;
         }
 
-        if ($key == 'y') {
+        if (str_starts_with($key, 'y')) {
             lagg_setup($iflist, $fp);
             echo "\n";
         }
@@ -142,7 +142,7 @@ EOD;
             echo $key . PHP_EOL;
         }
 
-        if ($key == 'y') {
+        if (str_starts_with($key, 'y')) {
             vlan_setup(array_merge($iflist, $iflist_lagg), $fp);
         }
 
@@ -340,7 +340,7 @@ EOD;
         echo $key . PHP_EOL;
     }
 
-    if ($key != 'y') {
+    if (!str_starts_with($key, 'y')) {
         fclose($fp);
         return false;
     }
@@ -497,7 +497,7 @@ WARNING: all existing LAGGs will be cleared if you proceed!
 Do you want to proceed? {$yes_no_prompt}
 EOD;
 
-        if (read_fp($fp, false) != 'y') {
+        if (!str_starts_with(read_fp($fp, false), 'y')) {
             return;
         }
     }
@@ -555,7 +555,7 @@ EOD;
         if ($lagg['proto'] == "lacp") {
             echo "Do you want to enable LACP fast timeout? {$yes_no_prompt}";
 
-            if (read_fp($fp, false) == 'y') {
+            if (str_starts_with(read_fp($fp, false), 'y')) {
                 $lagg['lacp_fast_timeout'] = true;
             }
         }
@@ -586,7 +586,7 @@ WARNING: all existing VLANs will be cleared if you proceed!
 Do you want to proceed? {$yes_no_prompt}
 EOD;
 
-        if (read_fp($fp, false) != 'y') {
+        if (!str_starts_with(read_fp($fp, false), 'y')) {
             return;
         }
     }
