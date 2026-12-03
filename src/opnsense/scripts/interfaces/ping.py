@@ -123,8 +123,8 @@ def read_latest_stats(filename):
 if __name__ == '__main__':
     result = dict()
     parser = argparse.ArgumentParser()
-    parser.add_argument('--job', help='job id', default=None)
-    parser.add_argument('action', help='action to perfom', choices=['list', 'start', 'stop', 'remove', 'view'])
+    parser.add_argument('--jobs', help='job id', default=None)
+    parser.add_argument('action', help='action to perfom', choices=['list', 'start', 'stop', 'remove'])
     cmd_args = parser.parse_args()
 
     all_jobs = {}
@@ -147,10 +147,10 @@ if __name__ == '__main__':
             settings.update(read_latest_stats("%s.log" % all_jobs[jobid][:-5]))
             result['jobs'].append(settings)
     elif cmd_args.action == 'start':
-        pid_list = cmd_args.job.split(',')
+        job_ids = (cmd_args.jobs or '').split(',')
         result = {'status': 'ok', 'jobs': {}}
 
-        for job in pid_list:
+        for job in job_ids:
             if job not in all_jobs:
                 result['status'] = 'failed'
                 result['jobs'][job] = {
@@ -195,7 +195,7 @@ if __name__ == '__main__':
                 subprocess.run(args)
     elif cmd_args.action in ('stop', 'remove'):
         result = {'status': 'ok', 'jobs': {}}
-        job_ids = (cmd_args.job or '').split(',')
+        job_ids = (cmd_args.jobs or '').split(',')
 
         for job in job_ids:
             if job not in all_jobs:
