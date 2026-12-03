@@ -91,13 +91,13 @@ append_update()
         ENTRY="${ENTRY},\"size\":\"${SIZE}\""
     fi
 
-    REASON=${REASON:-$(${PKG} version -t "${OLD}" "${NEW}")}
+    REASON=${REASON:-$(${PKG} version -t "${NEW}" "${OLD}")}
 
     case "${REASON}" in
-        '<')
+        '>')
             packages_upgraded="${packages_upgraded:+${packages_upgraded},}${ENTRY}${VERSIONS}"
             ;;
-        '>')
+        '<')
             packages_downgraded="${packages_downgraded:+${packages_downgraded},}${ENTRY}${VERSIONS}"
             ;;
         '+')
@@ -251,7 +251,7 @@ else
                     if [ "$((linecount + 1))" -eq "$itemcount" ]; then
                         itemcount=$((itemcount + 4)) # get ready for next item
 
-                        append_update "${name}" "${curr}" "${i}" "" "${REPO}" ">"
+                        append_update "${name}" "${curr}" "${i}" "" "${REPO}" "<"
                     fi
                     ;;
                 INSTALLED:)
@@ -311,7 +311,7 @@ else
                     if [ "$((linecount + 1))" -eq "$itemcount" ]; then
                         itemcount=$((itemcount + 4)) # get ready for next item
 
-                        append_update "${name}" "${curr}" "${i}" "" "${REPO}" "<"
+                        append_update "${name}" "${curr}" "${i}" "" "${REPO}" ">"
                     fi
                     ;;
                 esac
