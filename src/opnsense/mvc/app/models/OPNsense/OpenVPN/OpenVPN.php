@@ -181,17 +181,14 @@ class OpenVPN extends BaseModel
                 }
             }
 
-            if (
-                $instance->keepalive_timeout->asFloat() < $instance->keepalive_interval->asFloat() * 2 ||
-                $instance->keepalive_timeout->isEmpty() != $instance->keepalive_interval->isEmpty()
-            ) {
-                $messages->appendMessage(new Message(
-                    gettext('Timeout must be at least twice the interval value.'),
-                    $key . ".keepalive_timeout"
-                ));
-            } elseif ($instance->keepalive_interval->isEmpty() xor $instance->keepalive_timeout->isEmpty()) {
+            if ($instance->keepalive_interval->isEmpty() xor $instance->keepalive_timeout->isEmpty()) {
                 $messages->appendMessage(new Message(
                     gettext('To configure keepalive, both interval and timout need to be specified.'),
+                    $key . ".keepalive_timeout"
+                ));
+            } elseif ($instance->keepalive_timeout->asFloat() < $instance->keepalive_interval->asFloat() * 2) {
+                $messages->appendMessage(new Message(
+                    gettext('Timeout must be at least twice the interval value.'),
                     $key . ".keepalive_timeout"
                 ));
             }
