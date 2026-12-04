@@ -41,6 +41,16 @@ foreach ($authfactory->listServers() as $server) {
 }
 
 if (!empty($all_authservers)) {
+    if (
+        class_exists(\OPNsense\Auth\SSOProviders\OIDC::class) &&
+        iterator_count((new \OPNsense\Auth\SSOProviders\OIDC())->listProviders()) > 0
+    ) {
+        // XXX: LDAP and OIDC users share scope 'automation' without a provider marker.
+        openlog("audit", LOG_ODELAY, LOG_AUTH);
+        syslog(LOG_NOTICE, "Skipping LDAP user cleanup because OIDC is also configured, to avoid deleting OIDC users.");
+        exit(0);
+    }
+
     // gather all automatically imported users
     $userdb = [];
     foreach (OPNsense\Core\Config::getInstance()->object()->system->children() as $key => $value) {
