@@ -39,10 +39,11 @@ class DNatController extends FilterBaseController
 
     // ignore in addition to the fields in FilterBaseController
     private array $export_ignore_extra = [
-        'source.address',
-        'destination.address',
-        'categories',
         'associated-rule-id',
+        'categories',
+        'created',
+        'destination.address',
+        'source.address',
     ];
 
     private function getAutomaticDestinationNatRules(): array

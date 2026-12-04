@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Copyright (c) 2015-2025 Franco Fichtner <franco@opnsense.org>
+ * Copyright (c) 2015-2026 Franco Fichtner <franco@opnsense.org>
  * Copyright (c) 2015-2018 Deciso B.V.
  * All rights reserved.
  *
@@ -123,17 +123,78 @@ class FirmwareController extends ApiMutableModelControllerBase
             $response['product'] = $product;
 
             $download_size = !empty($response['download_size']) ? $response['download_size'] : 0;
-
             $upgrade_size = 0;
             $update_size = 0;
+            $sorted = [];
 
-            if (!empty($response['upgrade_packages'])) {
-                foreach ($response['upgrade_packages'] as $listing) {
-                    if (!empty($listing['size']) && is_numeric($listing['size'])) {
-                        $update_size += $listing['size'];
+            /* keep this processing order: later types take precedence when a name appears more than once */
+            foreach (['new_packages', 'reinstall_packages', 'upgrade_packages', 'downgrade_packages', 'remove_packages'] as $pkg_type) {
+                if (isset($response[$pkg_type])) {
+                    foreach ($response[$pkg_type] as $value) {
+                        if (!empty($value['size']) && is_numeric($value['size'])) {
+                            $update_size += $value['size'];
+                        }
+
+                        switch ($pkg_type) {
+                            case 'downgrade_packages':
+                                $sorted[$value['name']] = [
+                                    'reason' => gettext('downgrade'),
+                                    'old' => $value['current_version'],
+                                    'new' => $value['new_version'],
+                                    'name' => $value['name'],
+                                    'repository' => $value['repository'],
+                                ];
+                                break;
+                            case 'new_packages':
+                                $sorted[$value['name']] = [
+                                    'new' => $value['version'],
+                                    'reason' => gettext('new'),
+                                    'name' => $value['name'],
+                                    'repository' => $value['repository'],
+                                    'old' => gettext('N/A'),
+                                ];
+                                break;
+                            case 'reinstall_packages':
+                                $sorted[$value['name']] = [
+                                    'reason' => gettext('reinstall'),
+                                    'new' => $value['version'],
+                                    'old' => $value['version'],
+                                    'repository' => $value['repository'],
+                                    'name' => $value['name'],
+                                ];
+                                break;
+                            case 'remove_packages':
+                                $sorted[$value['name']] = [
+                                    'reason' => gettext('obsolete'),
+                                    'new' => gettext('N/A'),
+                                    'old' => $value['version'],
+                                    'name' => $value['name'],
+                                    'repository' => $value['repository'],
+                                ];
+                                break;
+                            case 'upgrade_packages':
+                                $sorted[$value['name']] = [
+                                    'reason' => gettext('upgrade'),
+                                    'old' => empty($value['current_version']) ?
+                                        gettext('N/A') : $value['current_version'],
+                                    'new' => $value['new_version'],
+                                    'repository' => $value['repository'],
+                                    'name' => $value['name'],
+                                ];
+                                break;
+                            default:
+                                /* undefined */
+                                break;
+                        }
                     }
                 }
             }
+
+            uksort($sorted, function ($a, $b) {
+                return strnatcasecmp($a, $b);
+            });
+
+            $response['all_packages'] = $sorted;
 
             foreach (explode(',', $download_size) as $size) {
                 if (preg_match('/\s*(\d+)\s*([a-z])/i', $size, $matches)) {
@@ -160,75 +221,6 @@ class FirmwareController extends ApiMutableModelControllerBase
                     $update_size += $factor * $matches[1];
                 }
             }
-
-            $sorted = [];
-
-            foreach (
-                array('new_packages', 'reinstall_packages', 'upgrade_packages',
-                'downgrade_packages', 'remove_packages') as $pkg_type
-            ) {
-                if (isset($response[$pkg_type])) {
-                    foreach ($response[$pkg_type] as $value) {
-                        switch ($pkg_type) {
-                            case 'downgrade_packages':
-                                $sorted[$value['name']] = array(
-                                    'reason' => gettext('downgrade'),
-                                    'old' => $value['current_version'],
-                                    'new' => $value['new_version'],
-                                    'name' => $value['name'],
-                                    'repository' => $value['repository'],
-                                );
-                                break;
-                            case 'new_packages':
-                                $sorted[$value['name']] = array(
-                                    'new' => $value['version'],
-                                    'reason' => gettext('new'),
-                                    'name' => $value['name'],
-                                    'repository' => $value['repository'],
-                                    'old' => gettext('N/A'),
-                                );
-                                break;
-                            case 'reinstall_packages':
-                                $sorted[$value['name']] = array(
-                                    'reason' => gettext('reinstall'),
-                                    'new' => $value['version'],
-                                    'old' => $value['version'],
-                                    'repository' => $value['repository'],
-                                    'name' => $value['name'],
-                                );
-                                break;
-                            case 'remove_packages':
-                                $sorted[$value['name']] = array(
-                                    'reason' => gettext('obsolete'),
-                                    'new' => gettext('N/A'),
-                                    'old' => $value['version'],
-                                    'name' => $value['name'],
-                                    'repository' => $value['repository'],
-                                );
-                                break;
-                            case 'upgrade_packages':
-                                $sorted[$value['name']] = array(
-                                    'reason' => gettext('upgrade'),
-                                    'old' => empty($value['current_version']) ?
-                                        gettext('N/A') : $value['current_version'],
-                                    'new' => $value['new_version'],
-                                    'repository' => $value['repository'],
-                                    'name' => $value['name'],
-                                );
-                                break;
-                            default:
-                                /* undefined */
-                                break;
-                        }
-                    }
-                }
-            }
-
-            uksort($sorted, function ($a, $b) {
-                return strnatcasecmp($a, $b);
-            });
-
-            $response['all_packages'] = $sorted;
 
             $active_count = count($response['all_packages']);
             $active_array = &$response['all_packages'];

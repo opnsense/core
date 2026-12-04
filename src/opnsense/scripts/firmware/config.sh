@@ -183,10 +183,13 @@ update_remote()
 # check if a package given is an update candidate on the remote
 update_candidate()
 {
-	local OPT OPTIND=1 DO_PRINT=
+	local OPT OPTIND=1 DO_PRINT= DO_FORCE=
 
-	while getopts p OPT; do
+	while getopts fp OPT; do
 		case ${OPT} in
+		f)
+			DO_FORCE="-f"
+			;;
 		p)
 			DO_PRINT="-p"
 			;;
@@ -198,8 +201,10 @@ update_candidate()
 
 	shift $((OPTIND - 1))
 
-	local LQUERY=$(${PKG} query %v ${1} 2> /dev/null)
 	local RQUERY=$(${PKG} rquery -Ur "${PRODUCT}" %v ${1} 2> /dev/null)
+	local LQUERY=0
+
+	[ -z "${DO_FORCE}" ] && LQUERY=$(${PKG} query %v ${1} 2> /dev/null)
 
 	if [ -n "${LQUERY}" -a -n "${RQUERY}" ] &&
 	    [ "$(${PKG} version -t "${LQUERY}" "${RQUERY}")" = "<" ]; then

@@ -40,26 +40,29 @@ use OPNsense\Core\Backend;
 class PolicyContentField extends BaseListField
 {
     /**
-     * @var array cached collected certs
+     * @var array|null cached rule metadata options
      */
-    private static $internalStaticOptionList = array();
+    private static $internalStaticOptionList = null;
 
     /**
-     * generate validation data (list of metadata options)
+     * Load policy options for display and validation.
      */
     protected function actionPostLoadingEvent()
     {
-        if (empty(self::$internalStaticOptionList)) {
-            self::$internalStaticOptionList = array();
-            // XXX: we could add caching here if configd overhead is an issue
+        if ($this->getParentModel()->isLazyLoaded()) {
+            return;
+        }
+
+        if (self::$internalStaticOptionList === null) {
             $response = (new Backend())->configdRun('ids list rulemetadata');
             $data = json_decode($response, true);
-            if (!empty($data)) {
-                foreach ($data as $prop => $values) {
-                    foreach ($values as $value) {
-                        $item_key = "{$prop}.{$value}";
-                        self::$internalStaticOptionList[$item_key] = $value;
-                    }
+            if (!is_array($data)) {
+                return;
+            }
+            self::$internalStaticOptionList = [];
+            foreach ($data as $prop => $values) {
+                foreach ($values as $value) {
+                    self::$internalStaticOptionList["{$prop}.{$value}"] = $value;
                 }
             }
         }

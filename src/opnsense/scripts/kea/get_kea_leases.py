@@ -132,6 +132,12 @@ if __name__ == '__main__':
     leases = leases.get("arguments", {}).get("leases", [])
     reserved_matches = build_reserved_matches(config, leases, inputargs.proto, dhcp_key, config_key)
 
+    subnet_uuids = {
+        subnet['id']: subnet.get('user-context', {}).get('opnsense', {}).get('uuid', '')
+        for subnet in get_config_subnets(config, dhcp_key, config_key)
+        if 'id' in subnet
+    }
+
     records = []
     for lease in leases:
         address = lease.get("ip-address")
@@ -162,6 +168,7 @@ if __name__ == '__main__':
             "state": lease.get("state", 0),
             "if": lease_if,
             "if_descr": "",
+            "subnet_uuid": subnet_uuids.get(lease.get("subnet-id"), ""),
             "is_reserved": is_reserved
         })
 

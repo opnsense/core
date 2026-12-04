@@ -2172,7 +2172,7 @@ function interface_static6_configure($interface, $wancfg)
         return;
     }
 
-    mwexecf('/sbin/ifconfig %s inet6 %s prefixlen %s no_dad', [$wancfg['if'], $wancfg['ipaddrv6'], $wancfg['subnetv6']]);
+    mwexecf('/sbin/ifconfig %s inet6 %s prefixlen %s no_dad up', [$wancfg['if'], $wancfg['ipaddrv6'], $wancfg['subnetv6']]);
 }
 
 function interfaces_addresses_flush($device, $family = 4, $ifconfig_details = null)
@@ -2398,20 +2398,7 @@ function interface_configure($verbose = false, $interface = 'wan', $reload = fal
             break;
     }
 
-    /*
-     * Unconditional actions on interface include:
-     *
-     * 1. Disable accepting router advertisements (SLAAC) on main device
-     * 2. Set interface description to get more useful ifconfig output
-     * 3. Set "up" flag for UP/RUNNING requirement, adding an address
-     *    already does that so at this point try to be more consistent.
-     */
-    if (empty($wancfg['ipaddrv6']) && empty($wancfg['ipaddr'])) {
-        /* skip "up" flag when unconfigured, prevents interfaces like wireguard from flapping when reconfigured and down */
-        mwexecf('/sbin/ifconfig %s inet6 -accept_rtadv description %s', [$device, $ifdescr]);
-    } else {
-        mwexecf('/sbin/ifconfig %s inet6 -accept_rtadv description %s up', [$device, $ifdescr]);
-    }
+    mwexecf('/sbin/ifconfig %s inet6 -accept_rtadv description %s', [$device, $ifdescr]);
 
     switch (is_ipv6_allowed() ? ($wancfg['ipaddrv6'] ?? 'none') : 'none') {
         case 'slaac':
@@ -2488,7 +2475,16 @@ function interface_track6_configure($interface, $lancfg, $reload = false)
         return;
     }
 
-    mwexecf('/sbin/ifconfig %s inet6 %sifdisabled -no_dad', [$lancfg['if'], isset($lancfg['enable']) ? '-' : '']);
+    $cmd_frmt = ['/sbin/ifconfig %s inet6 %sifdisabled -no_dad'];
+    $cmd_args = [$lancfg['if']];
+    if (isset($lancfg['enable'])) {
+        $cmd_frmt[] = 'up';
+        $cmd_args[] = '-';
+    } else {
+        $cmd_args[] = '';
+    }
+
+    mwexecf($cmd_frmt, $cmd_args);
 
     switch ($wancfg['ipaddrv6']) {
         case '6to4':
@@ -2640,8 +2636,11 @@ function interface_6rd_configure($interface, $wancfg, $update = false)
 
     /* just save the left prefix length bits */
     $rd6prefixbin = substr($rd6prefixbin, 0, $rd6prefixlen);
+
     /* if the prefix length is not 32 bits we need to shave bits off from the left of the v4 address. */
     $rd6prefixbin .= substr(sprintf("%032b", hexdec($hexwanv4)), $wancfg['prefix-6rd-v4plen'], 32);
+    $rd6pdlen = strlen($rd6prefixbin);
+
     /* fill out the rest with 0's */
     $rd6prefixbin = str_pad($rd6prefixbin, 128, "0", STR_PAD_RIGHT);
 
@@ -2667,6 +2666,7 @@ function interface_6rd_configure($interface, $wancfg, $update = false)
     mwexecf('/sbin/ifconfig %s stfv4br %s', [$stfiface, $wancfg['gateway-6rd']]);
     mwexecf('/sbin/ifconfig %s stfv4net %s/%s', [$stfiface, $ip4address, $wancfg['prefix-6rd-v4plen']]);
     mwexecf('/usr/local/sbin/ifctl -i %s -6rd -a %s', [$stfiface, $rd6brgw]);
+    mwexecf('/usr/local/sbin/ifctl -i %s -6pd -a %s/%s', [$stfiface, $rd6prefix, $rd6pdlen]);
 
     $gateways = new \OPNsense\Routing\Gateways();
     $ip4gateway = $gateways->getInterfaceGateway($interface, 'inet');
@@ -2713,6 +2713,7 @@ function interface_6to4_configure($interface, $wancfg, $update = false)
     foreach ($stfarr as $element) {
         $stfprefixbin .= sprintf("%016b", hexdec($element));
     }
+
     /* just save the left prefix length bits */
     $stfprefixstartbin = substr($stfprefixbin, 0, $stfprefixlen);
 
@@ -2753,6 +2754,7 @@ function interface_6to4_configure($interface, $wancfg, $update = false)
 
     mwexecf('/sbin/ifconfig %s inet6 %s prefixlen 16', [$stfiface, $stflan]);
     mwexecf('/usr/local/sbin/ifctl -i %s -6rd -a %s', [$stfiface, $stfbrgw]);
+    mwexecf('/usr/local/sbin/ifctl -i %s -6pd -a %s/48', [$stfiface, $stflan]);
 
     $gateways = new \OPNsense\Routing\Gateways();
     $ip4gateway = $gateways->getInterfaceGateway($interface, 'inet');
