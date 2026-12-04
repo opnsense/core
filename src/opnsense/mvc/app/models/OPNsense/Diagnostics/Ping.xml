@@ -7,6 +7,7 @@
             <hostname type="HostnameField">
                 <Required>Y</Required>
                 <ValidationMessage>Provide a valid hostname or address to ping.</ValidationMessage>
+                <AsList>Y</AsList>
             </hostname>
             <fam type="OptionField">
                 <Required>Y</Required>
