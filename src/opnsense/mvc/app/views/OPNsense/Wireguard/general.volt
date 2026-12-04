@@ -218,8 +218,6 @@
             ].forEach(function(field) {
                 $("#row_configbuilder\\." + field).toggle(!enabled);
             });
-
-            $("#pskgen_cb").toggle(!enabled);
         }
 
         /**
@@ -248,14 +246,6 @@
         /**
          * Peer generator tab hooks
          */
-        $("#control_label_configbuilder\\.psk").append($("#pskgen_cb_div").detach().show());
-        $("#pskgen_cb").click(function(){
-            ajaxGet("/api/wireguard/client/psk", {}, function(data, status){
-                if (data.status && data.status === 'ok') {
-                    $("#configbuilder\\.psk").val(data.psk).change();
-                }
-            });
-        })
         $("#configbuilder\\.output").css('max-width', '100%');
         $("#configbuilder\\.output").css('height', '256px');
         $("#configbuilder\\.output").on('input', function() {
@@ -340,6 +330,11 @@
                 $('.selectpicker').selectpicker('refresh');
                 // Private key storage is intentionally opt-in to preserve existing behavior.
                 $("#configbuilder\\.store_privkey").prop("checked", false);
+                ajaxGet("/api/wireguard/client/psk", {}, function(data, status){
+                    if (data.status && data.status === 'ok') {
+                        $("#configbuilder\\.psk").val(data.psk).change();
+                    }
+                });
                 ajaxGet("/api/wireguard/server/key_pair", {}, function(data, status){
                     if (data.status && data.status === 'ok') {
                         $("#configbuilder\\.pubkey").val(data.pubkey);
@@ -432,11 +427,6 @@
         {{ partial('layout_partials/base_bootgrid_table', formGridWireguardServer)}}
     </div>
     <div id="configbuilder" class="tab-pane fade in">
-        <span id="pskgen_cb_div" style="display:none" class="pull-right">
-            <button id="pskgen_cb" type="button" class="btn btn-secondary" title="{{ lang._('Generate new psk.') }}" data-toggle="tooltip">
-              <i class="fa fa-fw fa-gear"></i>
-            </button>
-        </span>
         {{ partial("layout_partials/base_form",['fields':formDialogConfigBuilder,'id':'frm_config_builder'])}}
     </div>
 </div>
