@@ -127,7 +127,7 @@ class ControllerRoot extends Controller
     }
 
     /**
-     * perform authentication and authorization, the caller handles a failure
+     * perform authentication
      * @return bool
      */
     public function doAuth()

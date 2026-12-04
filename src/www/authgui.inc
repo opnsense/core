@@ -249,11 +249,7 @@ function session_auth()
         /* and destroy it */
         session_destroy();
 
-        /*
-         * start an empty session right away and hand out its cookie, so the
-         * open tabs share it instead of each starting their own, which would
-         * leave all but the last login page with a CSRF token that never matches
-         */
+        /* a new session right away, so all open tabs share one CSRF token */
         session_id(session_create_id());
         session_start();
 

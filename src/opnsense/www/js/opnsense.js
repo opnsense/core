@@ -430,10 +430,7 @@ function debounce(f, delay = 50) {
     };
 }
 
-/**
- * a request that finds the session ended (e.g. timed out) reloads the page,
- * which shows the login page and returns here after login
- */
+// the session ended, reloading leads to the login page
 $(document).ajaxError(function (event, xhr) {
     if (xhr.status === 401) {
         window.location.reload();

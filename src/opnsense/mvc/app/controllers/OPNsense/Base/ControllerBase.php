@@ -377,7 +377,6 @@ class ControllerBase extends ControllerRoot
             // Authentication
             // - use authentication of legacy OPNsense.
             if (!$this->doAuth()) {
-                // no (valid) session: login page, logged in but not allowed: landing page
                 if (!$this->session->has("Username")) {
                     $this->response->redirect("/?url=" . $_SERVER['REQUEST_URI'], true);
                 } else {
