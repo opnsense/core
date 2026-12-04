@@ -31,6 +31,16 @@
         overflow-y: auto;
     }
 
+    .bootstrap-select .dropdown-header.geoip-region {
+        cursor: pointer;
+        font-size: inherit;
+        color: inherit;
+    }
+
+    .bootstrap-select .dropdown-header.geoip-region:hover {
+        background-color: color-mix(in srgb, currentColor 5%, transparent);
+    }
+
     .label.label-sm {
         display: inline-flex;
         align-items: center;
@@ -324,8 +334,9 @@
         ajaxGet("/api/firewall/alias/list_countries", {}, function(data){
             const regions = [...new Set(Object.values(data).map(item => item.region).filter(region => region != null))].sort();
             $("#geoip_content").empty();
-            regions.forEach(function(region) {
-                const group = $("<optgroup/>").attr('label', region);
+            regions.forEach(function(region, index) {
+                const group = $("<optgroup/>").attr('label', region)
+                    .addClass('geoip-region geoip-region-' + index);
                 Object.entries(data).forEach(function([country, item]) {
                     if (item.region === region) {
                         group.append($("<option/>").val(country).text(htmlDecode(item.name))
@@ -335,6 +346,18 @@
                 $("#geoip_content").append(group);
             });
             $("#geoip_content").val($("#alias\\.content").val()).selectpicker('refresh');
+
+            // Toggle the entire region, including countries hidden by the search.
+            $("#geoip_content optgroup").each(function(index) {
+                const options = $(this).find('option:not(:disabled)');
+                $("#geoip_content").data('selectpicker').$menuInner.on('click',
+                    '.dropdown-header.geoip-region-' + index, function() {
+                        const allSelected = options.filter(':selected').length === options.length;
+                        options.prop('selected', !allSelected);
+                        $("#geoip_content").selectpicker('refresh').trigger('change');
+                    }
+                );
+            });
         });
 
         /**
