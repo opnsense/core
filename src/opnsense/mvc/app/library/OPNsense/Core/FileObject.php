@@ -55,11 +55,7 @@ class FileObject
             }
         }
         if ($operation != null) {
-            if (!flock($this->fhandle, $operation)) {
-                fclose($this->fhandle);
-                $this->fhandle = null;
-                throw new \Exception('Unable to open file in requested mode.');
-            }
+            $this->lock($operation);
         }
     }
 
@@ -71,6 +67,21 @@ class FileObject
         if ($this->fhandle) {
             fclose($this->fhandle);
         }
+    }
+
+    /**
+     * Lock the open file.
+     * @param int $operation flock operation mode
+     * @return this
+     */
+    public function lock(int $operation)
+    {
+        if (!flock($this->fhandle, $operation)) {
+            fclose($this->fhandle);
+            $this->fhandle = null;
+            throw new \Exception('Unable to open file in requested mode.');
+        }
+        return $this;
     }
 
     /**
