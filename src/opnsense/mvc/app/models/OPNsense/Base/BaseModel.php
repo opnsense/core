@@ -414,21 +414,30 @@ abstract class BaseModel
         $cache_filename = self::getCacheFileName();
         $fobj = new \OPNsense\Core\FileObject($cache_filename, 'a+', 0660, LOCK_EX, 'wwwonly:wheel');
         $cache_payload = $fobj->readJson() ?? [];
-        if (!isset($cache_payload['persisted_at']) || $cache_payload['persisted_at'] != $persisted_at) {
-            /**
-             * cache invalid or expired, calculate new content
-             * We assume we don't need dynamic content as the cost might be high and is certainly not cacheable
-             * using the same logic.
-             **/
-            $mdl = $class_info->newInstance(true);
-            $cache_payload = [
-                'persisted_at' => self::persistedAt(),
-                'content' => $mdl->getNodeContent()
-            ];
-            $fobj->truncate(0)->writeJson($cache_payload);
-            unset($fobj);
+        $cached_at = $cache_payload['persisted_at'] ?? null;
+        if ($cached_at !== null && $cached_at == $persisted_at) {
+            return $cache_payload['content'];
         }
-        return $cache_payload['content'];
+
+        // Model construction can load related model caches. Release this lock before entering that path.
+        $fobj->unlock();
+        $mdl = $class_info->newInstance(true);
+        $rebuilt_payload = [
+            'persisted_at' => self::persistedAt(),
+            'content' => $mdl->getNodeContent()
+        ];
+
+        // Keep the same handle so an invalidation during the rebuild still removes this cache.
+        $cache_payload = $fobj->lock(LOCK_EX)->seek(0)->readJson() ?? [];
+        $published_at = $cache_payload['persisted_at'] ?? null;
+        if ($published_at !== null && $published_at == $rebuilt_payload['persisted_at']) {
+            return $cache_payload['content'];
+        }
+        // A request with a different configuration snapshot may have published while we were rebuilding.
+        if ($published_at === $cached_at) {
+            $fobj->truncate(0)->writeJson($rebuilt_payload);
+        }
+        return $rebuilt_payload['content'];
     }
 
     /**
