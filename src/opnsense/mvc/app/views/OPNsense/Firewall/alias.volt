@@ -33,6 +33,8 @@
 
     .bootstrap-select .dropdown-header.geoip-region {
         cursor: pointer;
+        font-size: inherit;
+        color: inherit;
     }
 
     .bootstrap-select .dropdown-header.geoip-region:hover {
