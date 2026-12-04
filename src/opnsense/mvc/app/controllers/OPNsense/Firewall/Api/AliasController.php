@@ -482,7 +482,7 @@ class AliasController extends ApiMutableModelControllerBase
         if ($this->request->isPost()) {
             Config::getInstance()->lock();
             $mdl = $this->getModel();
-            $mdl->geoip->setNodes($this->request->getPost('alias')['geoip'] ?? []);
+            $mdl->setNodes(['geoip' => $this->request->getPost('alias')['geoip'] ?? []]);
             $result = $this->validate($mdl->geoip, 'alias.geoip');
             if (empty($result['result'])) {
                 return $this->save(false, true);
