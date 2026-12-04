@@ -133,10 +133,10 @@ class HostnameField extends BaseSetField
 
         if ($this->internalValue != null) {
             $validators[] = new CallbackValidator(["callback" => function ($data) use ($sender) {
-                $result = false;
                 $response = [];
 
                 foreach ($sender->iterateInput($data) as $value) {
+                    $result = false;
                     $orig = $value;
                     // set filter options
                     $filterOptDomain = $sender->internalIsDNSName ? 0 : FILTER_FLAG_HOSTNAME;
