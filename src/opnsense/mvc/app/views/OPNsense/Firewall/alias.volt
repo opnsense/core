@@ -38,7 +38,7 @@
     }
 
     .bootstrap-select .dropdown-header.geoip-region:hover {
-        text-decoration: underline;
+        background-color: color-mix(in srgb, currentColor 5%, transparent);
     }
 
     .label.label-sm {
