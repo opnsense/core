@@ -1175,6 +1175,7 @@
 /usr/local/opnsense/mvc/tests/phpunit.xml
 /usr/local/opnsense/mvc/tests/setup.php
 /usr/local/opnsense/scripts/auth/add_user.php
+/usr/local/opnsense/scripts/auth/ldap_sync_cleanup.php
 /usr/local/opnsense/scripts/auth/list_group_members.php
 /usr/local/opnsense/scripts/auth/sync_group.php
 /usr/local/opnsense/scripts/auth/sync_user.php
