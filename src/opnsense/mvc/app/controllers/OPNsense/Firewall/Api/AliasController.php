@@ -462,6 +462,24 @@ class AliasController extends ApiMutableModelControllerBase
     }
 
     /**
+     * limited setter for geoip
+     */
+    public function setGeoIPAction()
+    {
+        $result = ['result' => 'failed'];
+        if ($this->request->isPost()) {
+            Config::getInstance()->lock();
+            $mdl = $this->getModel();
+            $mdl->setNodes(['geoip' => $this->request->getPost('alias')['geoip'] ?? []]);
+            $result = $this->validate($mdl->geoip, 'alias.geoip');
+            if (empty($result['result'])) {
+                return $this->save(false, true);
+            }
+        }
+        return $result;
+    }
+
+    /**
      * get geoip settings (and stats)
      */
     public function getGeoIPAction()
