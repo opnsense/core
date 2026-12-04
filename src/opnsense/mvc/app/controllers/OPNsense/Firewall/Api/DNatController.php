@@ -43,6 +43,7 @@ class DNatController extends FilterBaseController
         'destination.address',
         'categories',
         'associated-rule-id',
+        'created',
     ];
 
     private function getAutomaticDestinationNatRules(): array
