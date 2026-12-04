@@ -31,6 +31,7 @@ namespace OPNsense\Interfaces;
 use OPNsense\Base\BaseModel;
 use OPNsense\Base\FieldTypes\BooleanField;
 use OPNsense\Base\Messages\Message;
+use OPNsense\Base\UserException;
 use OPNsense\Core\Backend;
 use OPNsense\Core\Config;
 use OPNsense\Core\FileObject;
@@ -184,19 +185,29 @@ class NetworkInterface extends BaseModel
             $existing_ifnames[] = $key;
         }
 
-        $next_if = 1;
-        while (in_array('opt' . $next_if, $existing_ifnames)) {
-            $next_if++;
-        }
-
         foreach ($interfaces as $key => $intf) {
-            $newIdentifier = 'opt' . $next_if;
             if (!isset(Config::getInstance()->object()->interfaces->$key)) {
+                $newIdentifier = $intf['identifier'];
+                if (empty($newIdentifier)) {
+                    $next_if = 1;
+                    do {
+                        if ($next_if > 99999) {
+                            throw new UserException(gettext('Interface cant be added, as the max amount of interfaces has been reached.'));
+                        }
+                        $newIdentifier = 'opt'.$next_if;
+                        $next_if++;
+                    } while (in_array($newIdentifier, $existing_ifnames));
+                } elseif (!preg_match('/^opt[1-9][0-9]{0,4}$/', $newIdentifier)) {
+                    throw new UserException(gettext('Specified interface identifier '.$newIdentifier.' is invalid.'));
+                } elseif (in_array($newIdentifier, $existing_ifnames)) {
+                    throw new UserException(gettext('Specified interface identifier '.$newIdentifier.' is not unique.'));
+                }
+                $existing_ifnames[] = $newIdentifier;
+
                 /* register anchor with description, the rest of the data is stored in pending */
                 $newif = Config::getInstance()->object()->interfaces->addChild($newIdentifier);
                 $newif->if = $intf['if'];
                 $newif->descr = $intf['descr'];
-                $next_if++;
 
                 $node = $this->interface->$key;
                 if ($node !== null) {
