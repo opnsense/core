@@ -53,6 +53,8 @@ else:
     input_filename = '/var/lib/php/tmp/%s' % os.path.basename(sys.argv[1])
     try:
         zip_content = base64.b64decode(open(input_filename, 'rb').read())
+        if not zipfile.is_zipfile(BytesIO(zip_content)):
+            response['error'] = 'Not a zip file'
     except binascii.Error:
         # not in base64
         response['error'] = 'Not a base64 encoded file'
