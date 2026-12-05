@@ -422,6 +422,13 @@ function console_configure_ip_address($version)
     return array($intip, $intbits, $gwname, $nameserver);
 }
 
+/* preserve the previous interface configuration for reset */
+$old_config = [
+    'ifcfg' => config_read_array('interfaces', $interface, false),
+    'devices' => get_real_interface($interface, 'both'),
+    'ppps' => config_read_array('ppps', 'ppp', false),
+];
+
 list($intip,  $intbits,  $gwname, $nameserver) = console_configure_ip_address(4);
 list($intip6, $intbits6, $gwname6, $nameserver6) = console_configure_ip_address(6);
 
@@ -610,7 +617,7 @@ write_config(sprintf('%s configuration from console menu', $interface));
 echo "done.\n";
 
 system_resolver_configure(true);
-interface_reset($interface);
+interface_reset($interface, $old_config);
 interface_configure(true, $interface, true);
 filter_configure_sync(true);
 
