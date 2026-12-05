@@ -112,7 +112,7 @@ class Monit extends BaseModel
             'failed uid'
         ],
         'GID' => [
-            'failed uid'
+            'failed gid'
         ],
         'PID' => [
             'changed pid'
