@@ -30,6 +30,6 @@ set -e
 VERSION=$(git describe --abbrev=0 --always ${1})
 REVISION=$(git rev-list ${VERSION}.. --count)
 HASH=$(git rev-parse --short=9 HEAD)
-TREE=$(git rev-parse 'HEAD^{tree}')
+TREE=$(git rev-parse --short=9 'HEAD^{tree}')
 
 echo ${VERSION} ${REVISION} ${HASH} ${TREE}

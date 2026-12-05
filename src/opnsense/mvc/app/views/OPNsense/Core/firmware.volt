@@ -894,8 +894,8 @@
                                 <td></td>
                             </tr>
                             <tr>
-                                <td style="width: 150px;">{{ lang._('Commit') }}</td>
-                                <td id="product_hash"></td>
+                                <td style="width: 150px;">{{ lang._('Fingerprint') }}</td>
+                                <td id="product_fingerprint"></td>
                                 <td></td>
                             </tr>
                             <tr>
