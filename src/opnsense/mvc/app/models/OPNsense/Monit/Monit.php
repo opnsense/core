@@ -334,7 +334,7 @@ class Monit extends BaseModel
                                 if (
                                     empty((string)$node) && in_array(
                                         (string)$parentNode->type,
-                                        ['file', 'fifo', 'filesystem', 'directory']
+                                        ['file', 'fifo', 'filesystem', 'directory', 'custom']
                                     )
                                 ) {
                                     $messages->appendMessage(new Message(
