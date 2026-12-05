@@ -450,7 +450,7 @@ class SettingsController extends ApiMutableModelControllerBase
                     }
                 }
                 if (!empty($ruleinfo)) {
-                    if ($enabled == null) {
+                    if ($enabled === null) {
                         // toggle state
                         if ($ruleinfo['enabled'] == 1) {
                             $new_state = 0;
