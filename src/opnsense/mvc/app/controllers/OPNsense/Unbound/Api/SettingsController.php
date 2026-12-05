@@ -355,7 +355,7 @@ class SettingsController extends ApiMutableModelControllerBase
 
     public function searchDnsblAction()
     {
-        return $this->searchBase('dnsbl.blocklist', ['enabled', 'list', 'source_net', 'description']);
+        return $this->searchBase('dnsbl.blocklist', ['enabled', 'lists', 'source_nets', 'description']);
     }
 
     public function getDnsblAction($uuid = null)
