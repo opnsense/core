@@ -141,7 +141,7 @@
             <!-- Intentionally last, AliasesField back references other fields (which should already be there) -->
             <aliases type=".\HostnameField">
                 <IsDomain>Y</IsDomain>
-                <IsLegacyXML>Y</IsLegacyXML>
+                <LegacyXML>Y</LegacyXML>
                 <AsList>Y</AsList>
             </aliases>
         </hosts>
