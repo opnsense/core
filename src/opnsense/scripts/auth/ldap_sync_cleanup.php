@@ -75,7 +75,7 @@ if (!empty($all_authservers)) {
         $authserver = $authfactory->get($server['name']);
         $authserver->connect($ldap_uri, $server['ldap_binddn'], $server['ldap_bindpw']);
         $result = $authserver->searchUsers('*', $server['ldap_attr_user'], $server['ldap_extended_query']);
-        if ($result === false)  {
+        if ($result === false) {
             $defunct_servers[] = $server['name'];
         } else {
             $matchcase = empty($server['caseInSensitiveUsernames']);
@@ -103,9 +103,9 @@ if (!empty($all_authservers)) {
             // user not found
             if (!empty($defunct_servers)) {
                 syslog(LOG_NOTICE, sprintf(
-                  "keeping automatically created user \"%s\" since we are unable to contact all configured servers [%s]",
-                  $localuser,
-                  $defunct_servers
+                    "keeping automatically created user \"%s\" since we are unable to contact all configured servers [%s]",
+                    $localuser,
+                    $defunct_servers
                 ));
             } else {
                 syslog(LOG_NOTICE, sprintf(
