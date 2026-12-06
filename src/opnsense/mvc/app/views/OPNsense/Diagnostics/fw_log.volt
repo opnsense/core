@@ -788,6 +788,13 @@
                                     message: tbl,
                                     type: BootstrapDialog.TYPE_INFO,
                                     draggable: true,
+                                    onshown: function(dialogRef) {
+                                        // extension point, e.g. for plugins adding details about the matching rule:
+                                        // $(document).on('firewall_log_details', function (event, record, $body) {...})
+                                        $(document).trigger('firewall_log_details', [
+                                            Object.assign({}, sender_details), dialogRef.getModalBody()
+                                        ]);
+                                    },
                                     buttons: [{
                                         label: '<i class="fa fa-search" aria-hidden="true"></i>',
                                         action: function(){
@@ -1498,3 +1505,7 @@
         </thead>
     </table>
 </div>
+
+{% for script in log_extensions|default([]) %}
+<script src="{{ script }}"></script>
+{% endfor %}
