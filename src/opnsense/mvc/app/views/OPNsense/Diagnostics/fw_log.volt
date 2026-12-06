@@ -885,7 +885,7 @@
 
         table.on('tableBuilt', () => {
             const params = new URLSearchParams(window.location.hash.slice(1));
-            const field = params.get('field');
+            const field = params.get('field').replace(/\W/g, '');
             const operator = params.get('operator');
             const value = params.get('value');
 
