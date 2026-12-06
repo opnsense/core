@@ -1111,10 +1111,10 @@ function interface_ppps_configure($interface)
     $mtus = !empty($ppp['mtu']) ? explode(',', $ppp['mtu']) : [];
 
     /*
-     * XXX L2TP is slated for removal since it is misusing 'localip'
+     * XXX L2TP is slated for a revamp since it is misusing 'localip'
      *
-     * We bring up the parent interface first because if DHCP is
-     * configuredon the parent we need to obtain an address first
+     * We bring up the parent interface first because if DHCP or PPoE
+     * is configured on the parent we need to obtain an address first
      * so we can write it in the mpd .conf file for L2TP configs.
      */
     foreach ($ports as $pid => $port) {
