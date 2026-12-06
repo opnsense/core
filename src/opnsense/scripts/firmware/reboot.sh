@@ -56,16 +56,7 @@ fi
 # core package is available.  We want to use it to display additional
 # information in the shell menu including the matching changelog.
 
-COREPKG=$(opnsense-version -n)
-
-LQUERY=$(${PKG} query %v ${COREPKG} 2> /dev/null)
-RQUERY=$(${PKG} rquery %v ${COREPKG} 2> /dev/null)
-
-if [ -n "${LQUERY}" -a -n "${RQUERY}" ]; then
-	if [ "$(${PKG} version -t ${LQUERY} ${RQUERY})" = "<" ]; then
-		echo ${RQUERY%%_*}
-	fi
-fi
+update_candidate -p "$(opnsense-version -n)"
 
 # success is reboot:
 exit ${WANT_REBOOT}
