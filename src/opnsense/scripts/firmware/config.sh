@@ -61,6 +61,7 @@ update
 upgrade
 "
 
+# print the header for a firmware action to the output log
 output_request()
 {
 	: > ${LOCKFILE}
@@ -72,10 +73,10 @@ output_request()
 	echo "Currently running $(opnsense-version) at $(date)" >> ${LOCKFILE}
 }
 
+# print text to the output log
 output_txt()
 {
-	DO_OPT=
-	DO_OUT=
+	local OPT OPTIND=1 DO_OPT= DO_OUT=
 
 	while getopts no: OPT; do
 		case ${OPT} in
@@ -96,10 +97,10 @@ output_txt()
 	echo ${DO_OPT} "${1}" | ${TEE} ${LOCKFILE} ${DO_OUT}
 }
 
+# print command run to the output log
 output_cmd()
 {
-	DO_CMD=
-	DO_OUT=
+	local OPT OPTIND=1 DO_CMD= DO_OUT=
 
 	while getopts o: OPT; do
 		case ${OPT} in
@@ -135,6 +136,7 @@ output_cmd()
 	eval "(${DO_CMD}) 2>&1" > ${PIPEFILE}
 }
 
+# print done marker to the output log
 output_done()
 {
 	KEEP_LOG=${1}
@@ -148,6 +150,7 @@ output_done()
 	exit 0
 }
 
+# print reboot marker to the output log
 output_reboot()
 {
 	KEEP_LOG=${1}
