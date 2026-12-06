@@ -302,7 +302,7 @@
                             target.append(tr);
                         }
                         ['in', 'out'].forEach(function(dir) {
-                            tr.data('bps_'+dir, item['rate_bits'+dir]);
+                            tr.data('bps_'+dir, item['rate_bits_'+dir]);
                             tr.data('total_'+ dir, tr.data('total_'+ dir) + item['cumulative_bytes_'+dir]);
                             tr.data('last_seen', update_stamp);
                             tr.find('td.last_seen').text(update_stamp_iso);
