@@ -24,14 +24,14 @@
 # POSSIBILITY OF SUCH DAMAGE.
 
 if [ ! -f /usr/local/opnsense/version/ddclient ]; then
-  exit 0
+	exit 0
 fi
 
 if [ -f /usr/local/opnsense/version/dyndns ]; then
-  exit 0
+	exit 0
 fi
 
 if [ "$(/usr/local/sbin/pluginctl -g OPNsense.DynDNS.general.backend)" = "opnsense" ]; then
-  echo "Installing os-dyndns plugin as native backend was detected..."
-  /usr/local/opnsense/scripts/firmware/launcher.sh -u install os-dyndns
+	echo "Installing os-dyndns plugin as native backend was detected..."
+	/usr/local/opnsense/scripts/firmware/launcher.sh -u install os-dyndns
 fi
