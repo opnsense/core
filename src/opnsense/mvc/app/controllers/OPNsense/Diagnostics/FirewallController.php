@@ -93,6 +93,12 @@ class FirewallController extends IndexController
      */
     public function logAction()
     {
+        /* scripts extending the live log, e.g. its details dialog (event "firewall_log_details") */
+        $this->view->log_extensions = [];
+        foreach (glob('/usr/local/opnsense/www/js/diagnostics/fw_log/*.js') ?: [] as $script) {
+            $this->view->log_extensions[] = '/ui/js/diagnostics/fw_log/' . basename($script) .
+                '?v=' . filemtime($script);
+        }
         $this->view->pick('OPNsense/Diagnostics/fw_log');
     }
     /**
