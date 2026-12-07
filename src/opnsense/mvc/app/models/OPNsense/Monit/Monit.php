@@ -305,20 +305,6 @@ class Monit extends BaseModel
                                     ));
                                 }
                                 break;
-                            case 'polltime':
-                            case 'invertpolltime':
-                                if (
-                                    (string)$parentNode->invertpolltime == '1' && (
-                                        empty((string)$parentNode->polltime) ||
-                                        stripos((string)$parentNode->polltime, 'cycles') !== false
-                                    )
-                                ) {
-                                    $messages->appendMessage(new Message(
-                                        gettext("Invert Poll Time requires a Cron-style Poll Time."),
-                                        $key
-                                    ));
-                                }
-                                break;
                             case 'interface':
                                 if (
                                     empty((string)$node) && (string)$parentNode->type == 'network'
@@ -350,6 +336,23 @@ class Monit extends BaseModel
                 }
             }
         }
+
+        foreach ($this->service->iterateItems() as $service) {
+            if (
+                ($validateFullModel || $service->polltime->isFieldChanged() ||
+                    $service->invertpolltime->isFieldChanged()) &&
+                    !$service->invertpolltime->isEmpty() && (
+                    $service->polltime->isEmpty() ||
+                    stripos((string)$service->polltime, 'cycles') !== false
+                )
+            ) {
+                $messages->appendMessage(new Message(
+                    gettext('Invert Poll Time requires a cron-style Poll Time.'),
+                    "service.{$service->getAttribute('uuid')}.polltime"
+                ));
+            }
+        }
+
         return $messages;
     }
 
