@@ -526,7 +526,7 @@ EOD;
         }
 
         echo "\nEnter the LAGG members to aggregate (or nothing if finished): ";
-        $members_str = trim(read_fp($fp));
+        $members_str = read_fp($fp);
 
         if ($members_str) {
             $members = preg_split('/[\s\t,;]+/', $members_str);
@@ -561,7 +561,7 @@ EOD;
         }
 
         echo 'Enter the LAGG MTU (leave blank for auto): ';
-        $lagg['mtu'] = trim(read_fp($fp));
+        $lagg['mtu'] = read_fp($fp);
         if (!$lagg['mtu']) {
             $lagg['mtu'] = null;
         }
