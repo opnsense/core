@@ -2,6 +2,7 @@
 
 """
     Copyright (c) 2020 Ad Schellevis <ad@opnsense.org>
+    Copyright (c) 2026 Deciso B.V.
     All rights reserved.
 
     Redistribution and use in source and binary forms, with or without
@@ -29,23 +30,24 @@
 import sys
 import re
 import argparse
-import datetime
 import ipaddress
 import syslog
 import subprocess
 import time
+import json
 from select import select
 
-all_rules = {
-    '.*Web GUI authentication error.*': False,
-    '.*Invalid user.*': False,
-    '.*Illegal user.*': False,
-    '.*Postponed keyboard-interactive for invalid user.*': False,
-    '.*authentication error for illegal user.*': False,
-    '.*Authentication error for .*': False,
-    '.*Successful login.*': True,
-    '.*Accepted.*': True
-}
+all_failures = [
+    '.*Web GUI authentication error.*',
+    '.*Invalid user.*',
+    '.*Illegal user.*',
+    '.*Postponed keyboard-interactive for invalid user.*',
+    '.*authentication error for illegal user.*',
+    '.*Authentication error for .*',
+]
+
+gui_success = re.compile(r"/index\.php: Successful login for user '[^\r\n]+' from: (?P<peer>\S*)")
+ssh_success = re.compile(r"Accepted \S+ for \S+ from (?P<peer>\S+) port [0-9]+ ssh2.*")
 
 if __name__ == '__main__':
     # handle parameters
@@ -65,14 +67,36 @@ if __name__ == '__main__':
             if line == '':
                 break
 
+            try:
+                record = json.loads(line)
+                program = record["program"]
+                message = record["message"]
+                timestamp = int(record["timestamp"])
+            except (ValueError, KeyError, TypeError):
+                continue
+
+            allowed = None
             ip = None
-            for part in line.split():
-                # collect last IP address from line (which matches from XXXX)
-                if re.match('^[0-9.]+$', part) or re.match('^[a-fA-F0-9:]+$', part):
-                    try:
-                        ip = ipaddress.ip_address(part)
-                    except ValueError:
-                        ip = None
+
+            if program == "audit":
+                allowed = gui_success.fullmatch(message)
+            elif program.startswith("sshd"):
+                allowed = ssh_success.fullmatch(message)
+
+            if not allowed:
+                for part in message.split():
+                    # collect the last IP address observed
+                    if re.fullmatch(r"[a-fA-F0-9:.]+", part):
+                        try:
+                            ip = ipaddress.ip_address(part)
+                        except ValueError:
+                            pass
+            else:
+                try:
+                    ip = ipaddress.ip_address(allowed["peer"])
+                except ValueError:
+                    pass
+
             if ip:
                 # cleanup entries after grace period
                 for cleanup_ip in list(suspects_lastseen):
@@ -80,26 +104,22 @@ if __name__ == '__main__':
                         del suspects_lastseen[cleanup_ip]
                         del suspects[cleanup_ip]
 
-                allowed = None
-                for rule in all_rules:
-                    if re.match(rule, line):
-                        allowed = all_rules[rule]
-                        break
-
-                if allowed is True:
+                if allowed:
                     # reset counter when login was successful
                     if ip in suspects:
                         del suspects[ip]
                         del suspects_lastseen[ip]
-                elif allowed is False:
+                else:
+                    if not any(re.match(rule, message) for rule in all_failures):
+                        continue
+
                     suspects_lastseen[ip] = time.time()
                     if ip not in suspects:
                         suspects[ip] = list()
 
-                    ts = datetime.datetime.strptime(line[line.find(':')-2:][:8], "%H:%M:%S")
-                    if len(suspects[ip]) == 0 or abs((ts - suspects[ip][-1]).total_seconds()) > 2:
-                        # a single attempt can lead to multiple log entries, suppress likely duplicates
-                        suspects[ip].append(ts)
+                    if not suspects[ip] or abs(timestamp - suspects[ip][-1]) => 2:
+                        # suppress duplicate log entries within the two-second login penalty
+                        suspects[ip].append(timestamp)
                     if len(suspects[ip]) > inputargs.attempts:
                         syslog.syslog(syslog.LOG_NOTICE, "lockout %s [using table %s] after %d attempts" % (
                             ip, inputargs.pf_table, len(suspects[ip])
