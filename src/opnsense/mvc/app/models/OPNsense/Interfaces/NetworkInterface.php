@@ -198,9 +198,9 @@ class NetworkInterface extends BaseModel
                         $next_if++;
                     } while (in_array($newIdentifier, $existing_ifnames));
                 } elseif (!preg_match('/^opt[1-9][0-9]{0,4}$/', $newIdentifier)) {
-                    throw new UserException(gettext('Specified interface identifier ' . $newIdentifier . ' is invalid.'));
+                    throw new UserException(sprintf(gettext('Specified interface identifier "%s" is invalid.'), $newIdentifier));
                 } elseif (in_array($newIdentifier, $existing_ifnames)) {
-                    throw new UserException(gettext('Specified interface identifier ' . $newIdentifier . ' is not unique.'));
+                    throw new UserException(sprintf(gettext('Specified interface identifier "%s" is not unique.'), $newIdentifier));
                 }
                 $existing_ifnames[] = $newIdentifier;
 
