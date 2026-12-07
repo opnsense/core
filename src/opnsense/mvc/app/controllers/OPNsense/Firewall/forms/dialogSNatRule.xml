@@ -77,7 +77,7 @@
         <id>rule.interface</id>
         <label>Interface</label>
         <type>dropdown</type>
-        <help>Select the interface on which outbound traffic originates.</help>
+        <help>Select the egress interface through which packets leave the firewall.</help>
         <grid_view>
             <formatter>interfaces</formatter>
             <sequence>25</sequence>
@@ -190,7 +190,7 @@
         <label>Translate Source IP</label>
         <type>text</type>
         <style>net_selector</style>
-        <help>Packets matching this rule will be mapped to the IP address given here. Leave empty to use the selected interface address automatically.</help>
+        <help>Translate the source IP address of matching packets to the address specified here. Leave empty to use the selected interface address automatically.</help>
         <grid_view>
             <formatter>alias</formatter>
             <sequence>90</sequence>
@@ -202,7 +202,7 @@
         <label>Translate Source Port</label>
         <type>text</type>
         <style>port_selector</style>
-        <help>Source port number, well-known name, range, or alias containing a single port or range.</help>
+        <help>Translate the source port of matching packets to the port specified here. Enter a port number, well-known name, range, or alias containing a single port or range.</help>
         <grid_view>
             <formatter>alias</formatter>
             <sequence>95</sequence>
