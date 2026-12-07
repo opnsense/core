@@ -133,7 +133,7 @@ class HostnameFieldTest extends Field_Framework_TestCase
     public function testLegacyXML()
     {
         $field = new HostnameField();
-        $field->setLegacyXML("Y");
+        $field->setIsLegacyXML("Y");
         $field->setIsDomain("Y");
 
         $xml = new \SimpleXMLElement(
