@@ -103,14 +103,14 @@ if (isset($argv[2]) && isset($argv[3]) && $argv[2] === '-h' && $argv[3] === '0')
 
 echo "The root user login behaviour will be restored to its defaults.\n\nDo you want to proceed? [y/N]: ";
 
-if (read_fp($fp, false) != 'y') {
+if (!str_starts_with(read_fp($fp, false), 'y')) {
     return;
 }
 
 if (isset($config['system']['webgui']['authmode']) && $config['system']['webgui']['authmode'] != 'Local Database') {
     echo sprintf("\nThe authentication server is set to \"%s\".\n", $config['system']['webgui']['authmode']);
     echo 'Do you want to set it back to Local Database? [y/N]: ';
-    if (read_fp($fp, false) == 'y') {
+    if (str_starts_with(read_fp($fp, false), 'y')) {
         $config['system']['webgui']['authmode'] = 'Local Database';
     }
 }

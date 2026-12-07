@@ -114,13 +114,13 @@ function _set_networking_interfaces_ports($probe = false)
 Do you want to configure LAGGs now? {$yes_no_prompt}
 EOD;
         if ($interactive) {
-            $key = chop(fgets($fp));
+            $key = read_fp($fp, false);
         } else {
             $key = 'n';
             echo $key . PHP_EOL;
         }
 
-        if (in_array($key, array('y', 'Y'))) {
+        if (str_starts_with($key, 'y')) {
             lagg_setup($iflist, $fp);
             echo "\n";
         }
@@ -136,13 +136,13 @@ EOD;
 Do you want to configure VLANs now? {$yes_no_prompt}
 EOD;
         if ($interactive) {
-            $key = chop(fgets($fp));
+            $key = read_fp($fp, false);
         } else {
             $key = 'n';
             echo $key . PHP_EOL;
         }
 
-        if (in_array($key, array('y', 'Y'))) {
+        if (str_starts_with($key, 'y')) {
             vlan_setup(array_merge($iflist, $iflist_lagg), $fp);
         }
 
@@ -184,7 +184,7 @@ EOD;
         echo "\nEnter the WAN interface name or 'a' for auto-detection: ";
 
         if ($interactive) {
-            $wanif = chop(fgets($fp));
+            $wanif = read_fp($fp);
         } else {
             /* more than one interface: put WAN as second one */
             $wanif = count($ifnames) > 1 ? $ifnames[1] : '';
@@ -214,7 +214,7 @@ EOD;
             "(or nothing if finished): ";
 
         if ($interactive) {
-            $lanif = chop(fgets($fp));
+            $lanif = read_fp($fp);
         } else {
             /* at least one interface: put LAN as first one */
             $lanif = count($ifnames) > 0 ? $ifnames[0] : '';
@@ -263,7 +263,7 @@ EOD;
                 "(or nothing if finished): ", $io);
 
             if ($interactive) {
-                $optif[$i] = chop(fgets($fp));
+                $optif[$i] = read_fp($fp);
             } else {
                 /* never configure OPT in automatic assign */
                 $optif[$i] = '';
@@ -334,13 +334,13 @@ EOD;
 Do you want to proceed? {$yes_no_prompt}
 EOD;
     if ($interactive) {
-        $key = chop(fgets($fp));
+        $key = read_fp($fp, false);
     } else {
         $key = 'y';
         echo $key . PHP_EOL;
     }
 
-    if (!in_array($key, array('y', 'Y'))) {
+    if (!str_starts_with($key, 'y')) {
         fclose($fp);
         return false;
     }
@@ -497,7 +497,7 @@ WARNING: all existing LAGGs will be cleared if you proceed!
 Do you want to proceed? {$yes_no_prompt}
 EOD;
 
-        if (strcasecmp(chop(fgets($fp)), "y") != 0) {
+        if (!str_starts_with(read_fp($fp, false), 'y')) {
             return;
         }
     }
@@ -526,7 +526,7 @@ EOD;
         }
 
         echo "\nEnter the LAGG members to aggregate (or nothing if finished): ";
-        $members_str = chop(fgets($fp));
+        $members_str = read_fp($fp);
 
         if ($members_str) {
             $members = preg_split('/[\s\t,;]+/', $members_str);
@@ -547,7 +547,7 @@ EOD;
         }
 
         echo 'Enter the LAGG protocol (default:none,lacp,failover,fec,loadbalance,roundrobin): ';
-        $lagg['proto'] = strtolower(chop(fgets($fp)));
+        $lagg['proto'] = read_fp($fp, false);
         if (!in_array($lagg['proto'], ['none', 'lacp', 'failover', 'fec', 'loadbalance', 'roundrobin'])) {
             $lagg['proto'] = 'none';
         }
@@ -555,13 +555,13 @@ EOD;
         if ($lagg['proto'] == "lacp") {
             echo "Do you want to enable LACP fast timeout? {$yes_no_prompt}";
 
-            if (strcasecmp(chop(fgets($fp)), "y") == 0) {
+            if (str_starts_with(read_fp($fp, false), 'y')) {
                 $lagg['lacp_fast_timeout'] = true;
             }
         }
 
         echo 'Enter the LAGG MTU (leave blank for auto): ';
-        $lagg['mtu'] = chop(fgets($fp));
+        $lagg['mtu'] = read_fp($fp);
         if (!$lagg['mtu']) {
             $lagg['mtu'] = null;
         }
@@ -586,7 +586,7 @@ WARNING: all existing VLANs will be cleared if you proceed!
 Do you want to proceed? {$yes_no_prompt}
 EOD;
 
-        if (strcasecmp(chop(fgets($fp)), "y") != 0) {
+        if (!str_starts_with(read_fp($fp, false), 'y')) {
             return;
         }
     }
@@ -604,7 +604,7 @@ EOD;
         }
 
         echo "\nEnter the parent interface name for the new VLAN (or nothing if finished): ";
-        $vlan['if'] = chop(fgets($fp));
+        $vlan['if'] = read_fp($fp);
 
         if ($vlan['if']) {
             if (!array_key_exists($vlan['if'], $iflist)) {
@@ -616,7 +616,7 @@ EOD;
         }
 
         echo 'Enter the VLAN tag (1-4094): ';
-        $vlan['tag'] = chop(fgets($fp));
+        $vlan['tag'] = read_fp($fp);
         $vlan['vlanif'] = "{$vlan['if']}_vlan{$vlan['tag']}";
         $vlan['@attributes'] = ['uuid' => generate_uuid()];
         if (!is_numericint($vlan['tag']) || ($vlan['tag'] < 1) || ($vlan['tag'] > 4094)) {
