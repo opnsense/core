@@ -886,8 +886,8 @@
         table.on('tableBuilt', () => {
             const params = new URLSearchParams(window.location.hash.slice(1));
             const field = params.get('field').replace(/\W/g, '');
-            const operator = params.get('operator');
-            const value = params.get('value');
+            const operator = $('<div>').text(params.get('operator')).html();
+            const value = $('<div>').text(params.get('value')).html();
 
             if (field && operator && value) {
                 filterVM.addFilter({ field, operator, value });
