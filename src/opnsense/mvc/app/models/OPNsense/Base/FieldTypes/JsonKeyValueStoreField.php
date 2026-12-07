@@ -140,7 +140,7 @@ class JsonKeyValueStoreField extends BaseListField
                     $muttime = $stat['size'] == 0 ? 0 : $stat['mtime'];
                     if (time() - $muttime > $this->internalConfigdPopulateTTL) {
                         $act = $this->internalConfigdPopulateAct;
-                        $response = $this->getConfigdPopulateResponse();
+                        $response = (new Backend())->configdRun($act, false, 20);
                         if (!empty($response) && json_decode($response) !== null) {
                             // only store parsable results
                             fseek($sourcehandle, 0);
@@ -157,7 +157,10 @@ class JsonKeyValueStoreField extends BaseListField
                 }
             } else {
                 /* initial configd call  */
-                $data = json_decode($this->getConfigdPopulateResponse(), true);
+                $data = json_decode(
+                    (new Backend())->configdRun($this->internalConfigdPopulateAct, false, 20),
+                    true
+                );
             }
         } elseif ($sourcefile != null && is_file($sourcefile)) {
             if (isset(static::$internalStaticContent[$cachename])) {
@@ -190,11 +193,6 @@ class JsonKeyValueStoreField extends BaseListField
                 $this->internalValue = implode(',', array_keys($this->internalOptionList));
             }
         }
-    }
-
-    protected function getConfigdPopulateResponse()
-    {
-        return (new Backend())->configdRun($this->internalConfigdPopulateAct, false, 20);
     }
 
     /**
