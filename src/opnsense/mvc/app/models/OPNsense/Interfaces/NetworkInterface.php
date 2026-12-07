@@ -194,13 +194,13 @@ class NetworkInterface extends BaseModel
                         if ($next_if > 99999) {
                             throw new UserException(gettext('Interface cant be added, as the max amount of interfaces has been reached.'));
                         }
-                        $newIdentifier = 'opt'.$next_if;
+                        $newIdentifier = 'opt' . $next_if;
                         $next_if++;
                     } while (in_array($newIdentifier, $existing_ifnames));
                 } elseif (!preg_match('/^opt[1-9][0-9]{0,4}$/', $newIdentifier)) {
-                    throw new UserException(gettext('Specified interface identifier '.$newIdentifier.' is invalid.'));
+                    throw new UserException(gettext('Specified interface identifier ' . $newIdentifier . ' is invalid.'));
                 } elseif (in_array($newIdentifier, $existing_ifnames)) {
-                    throw new UserException(gettext('Specified interface identifier '.$newIdentifier.' is not unique.'));
+                    throw new UserException(gettext('Specified interface identifier ' . $newIdentifier . ' is not unique.'));
                 }
                 $existing_ifnames[] = $newIdentifier;
 
