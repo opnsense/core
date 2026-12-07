@@ -143,6 +143,7 @@
         <type>select_multiple</type>
         <style>tokenize option_data_autocollect</style>
         <allownew>true</allownew>
+        <sortable>true</sortable>
         <help>Default gateways to offer to the clients</help>
         <grid_view>
             <visible>false</visible>
@@ -154,6 +155,7 @@
         <type>select_multiple</type>
         <style>tokenize option_data_autocollect</style>
         <allownew>true</allownew>
+        <sortable>true</sortable>
         <help>DNS servers to offer to the clients</help>
         <grid_view>
             <visible>false</visible>
@@ -175,6 +177,7 @@
         <type>select_multiple</type>
         <style>tokenize option_data_autocollect</style>
         <allownew>true</allownew>
+        <sortable>true</sortable>
         <help>Specifies a list of IP addresses indicating NTP (RFC 5905) servers available to the client.</help>
         <grid_view>
             <visible>false</visible>
@@ -208,6 +211,7 @@
         <type>select_multiple</type>
         <style>tokenize</style>
         <allownew>true</allownew>
+        <sortable>true</sortable>
         <separator>,</separator>
         <help>Specifies a ´search list´ of Domain Names to be used by the client to locate not-fully-qualified domain names.</help>
         <grid_view>
@@ -220,6 +224,7 @@
         <type>select_multiple</type>
         <style>tokenize</style>
         <allownew>true</allownew>
+        <sortable>true</sortable>
         <help>Specifies a list of RFC 868 time servers available to the client.</help>
         <grid_view>
             <visible>false</visible>

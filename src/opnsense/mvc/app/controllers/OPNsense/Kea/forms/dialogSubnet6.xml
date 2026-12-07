@@ -106,6 +106,7 @@
         <type>select_multiple</type>
         <style>tokenize option_data_autocollect</style>
         <allownew>true</allownew>
+        <sortable>true</sortable>
         <help>DNS servers to offer to the clients</help>
         <grid_view>
             <formatter>option_data_autocollect</formatter>
@@ -118,6 +119,7 @@
         <type>select_multiple</type>
         <style>tokenize option_data_autocollect</style>
         <allownew>true</allownew>
+        <sortable>true</sortable>
         <help>Specifies a search list of Domain Names to be used by the client to locate not-fully-qualified domain names.</help>
         <grid_view>
             <formatter>option_data_autocollect</formatter>
