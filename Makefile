@@ -260,6 +260,7 @@ upgrade-check:
 upgrade: upgrade-check clean-pkgdir package
 	@${PKG} delete -fy ${CORE_NAME} || true
 	@${PKG} add ${PKGDIR}/*.pkg
+	@${PKG} annotate -yqM ${CORE_NAME} repository ${CORE_PRODUCT}
 	${.CURDIR}/src/etc/rc.restart_webgui
 
 glint: sweep plist-fix lint
