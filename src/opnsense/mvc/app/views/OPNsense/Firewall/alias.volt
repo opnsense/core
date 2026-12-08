@@ -440,7 +440,6 @@
             $("#row_alias\\.content, #row_network_content, #row_authgroup_content, #row_geoip_content").hide();
             $("#row_alias\\.proto").hide();
             $("#row_alias\\.cachelifetime").hide();
-            $("#alias\\.cachelifetime").attr('placeholder', '{{ lang._('No periodic refresh') }}');
             $("#row_alias\\.authtype, #row_alias\\.username, #row_alias\\.password").hide();
             $("#row_alias\\.interface").hide();
             $("#row_alias\\.path_expression").hide();
@@ -472,10 +471,12 @@
                     /* FALLTHROUGH */
                 case 'urltable':
                 case 'url':
-                    $("#row_alias\\.cachelifetime").show();
                     $("#row_alias\\.authtype").show();
 
                     $("#alias\\.authtype").change();
+                    /* FALLTHROUGH */
+                case 'host':
+                    $("#row_alias\\.cachelifetime").show();
                     /* FALLTHROUGH */
                 default:
                     $("#row_alias\\.content").show();
