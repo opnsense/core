@@ -155,12 +155,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         }
     }
 
+    $has_tls13_cipher = false;
     if (!empty($pconfig['ssl-ciphers'])) {
         $ciphers = json_decode(configd_run("system ssl ciphers"), true) ?? [];
         foreach ($ciphers as $cipher => $settings) {
-            if ($settings['version'] == 'TLSv1.3' && in_array($cipher, $pconfig['ssl-ciphers'])
-                    && !in_array('TLS_AES_128_GCM_SHA256', $pconfig['ssl-ciphers'])) {
-                $input_errors[] = gettext('A TLS 1.3-compliant application MUST implement the TLS_AES_128_GCM_SHA256 according to RFC 8446.');
+            if ($settings['version'] == 'TLSv1.3' && in_array($cipher, $pconfig['ssl-ciphers'])) {
+                $has_tls13_cipher = true;
+                if (!in_array('TLS_AES_128_GCM_SHA256', $pconfig['ssl-ciphers'])) {
+                    $input_errors[] = gettext('A TLS 1.3-compliant application MUST implement the TLS_AES_128_GCM_SHA256 according to RFC 8446.');
+                }
                 break;
             }
         }
@@ -174,11 +177,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     if (!is_array($selected_tls_groups)) {
         $input_errors[] = gettext('Invalid TLS key exchange group selection.');
     } else {
+        $requires_tls13 = !empty($selected_tls_groups);
         foreach ($selected_tls_groups as $group) {
             if (!is_string($group) || !isset($webgui_tls_groups[$group])) {
                 $input_errors[] = gettext('Invalid TLS key exchange group selection.');
+                $requires_tls13 = false;
                 break;
             }
+            if ($webgui_tls_groups[$group] === 'TLSv1.2') {
+                $requires_tls13 = false;
+            }
+        }
+        if ($requires_tls13 && !empty($pconfig['ssl-ciphers']) && !$has_tls13_cipher) {
+            $input_errors[] = gettext('The selected TLS key exchange groups require TLS 1.3. Select TLS 1.3 cipher suites or leave SSL Ciphers empty to use the defaults.');
         }
     }
 
