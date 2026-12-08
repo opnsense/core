@@ -29,7 +29,6 @@
 namespace OPNsense\Firewall;
 
 use OPNsense\Base\IndexController;
-use OPNsense\Core\Config;
 
 /**
  * @package OPNsense\Firewall
@@ -42,8 +41,6 @@ class AliasController extends IndexController
         $this->view->formDialogAlias = $this->getForm("dialogAlias");
         $this->view->formGridAlias = $this->getFormGrid("dialogAlias");
         $this->view->formGeoIPSettings = $this->getForm("geoIPSettings");
-        $config = Config::getInstance()->object();
-        $this->view->hostResolveInterval = (int)($config->OPNsense->Firewall->Filter->settings->alias->aliases_resolve_interval ?? 300) ?: 300;
         $this->view->pick('OPNsense/Firewall/alias');
     }
 }

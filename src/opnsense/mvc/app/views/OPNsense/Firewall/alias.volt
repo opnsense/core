@@ -448,20 +448,14 @@
             switch ($(this).val()) {
                 case 'authgroup':
                     $("#row_authgroup_content").show();
-                    $("#row_alias\\.cachelifetime").show();
-                    $("#alias\\.cachelifetime").attr('placeholder', '1');
                     break;
                 case 'geoip':
                     $("#row_geoip_content").show();
                     $("#row_alias\\.proto").show();
-                    $("#row_alias\\.cachelifetime").show();
-                    $("#alias\\.cachelifetime").attr('placeholder', '86400');
                     break;
                 case 'asn':
                     $("#row_alias\\.content").show();
                     $("#row_alias\\.proto").show();
-                    $("#row_alias\\.cachelifetime").show();
-                    $("#alias\\.cachelifetime").attr('placeholder', '86400');
                     break;
                 case 'external':
                     $("#row_alias\\.expire").show();
@@ -472,8 +466,6 @@
                 case 'dynipv6host':
                     $("#row_alias\\.interface").show();
                     $("#row_alias\\.content").show();
-                    $("#row_alias\\.cachelifetime").show();
-                    $("#alias\\.cachelifetime").attr('placeholder', '1');
                     break;
                 case 'urljson':
                     $("#row_alias\\.content").show();
@@ -490,8 +482,6 @@
                     break;
                 case 'host':
                     $("#row_alias\\.content").show();
-                    $("#row_alias\\.cachelifetime").show();
-                    $("#alias\\.cachelifetime").attr('placeholder', '{{ hostResolveInterval }}');
                     break;
                 case 'url':
                     $("#row_alias\\.content").show();
@@ -504,8 +494,6 @@
                     break;
                 case 'mac':
                     $("#row_alias\\.content").show();
-                    $("#row_alias\\.cachelifetime").show();
-                    $("#alias\\.cachelifetime").attr('placeholder', '30');
                     break;
                 case 'port':
                     $("#row_alias\\.content").show();
