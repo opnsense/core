@@ -135,11 +135,12 @@ function wg_start($server, $fhandle, $ifcfgflag = 'up', $reload = false)
         mwexecf('/sbin/route -q -n add %s %s -iface %s', [$ipprefix, $server->gateway, $server->interface]);
     }
 
+    /* before the interface is configured: the routes its gateways add need the device up */
+    mwexecf('/sbin/ifconfig %s %s', [$server->interface, $ifcfgflag]);
+
     if ($reload) {
         interfaces_restart_by_device(false, [(string)$server->interface]);
     }
-
-    mwexecf('/sbin/ifconfig %s %s', [$server->interface, $ifcfgflag]);
 
     // flush checksum to ease change detection
     fseek($fhandle, 0);
