@@ -406,7 +406,7 @@
         $("#alias\\.authtype").change(function() {
             $("#row_alias\\.username").hide();
             $("#row_alias\\.password").hide();
-            if (!['urljson', 'urltable', 'host', 'url'].includes($("#alias\\.type").val())) {
+            if (!['urljson', 'urltable', 'url'].includes($("#alias\\.type").val())) {
                 return;
             }
             switch ($(this).val()) {
@@ -487,8 +487,6 @@
                 case 'host':
                     $("#row_alias\\.content").show();
                     $("#row_alias\\.updatefreq").show();
-                    $("#row_alias\\.authtype").show();
-                    $("#alias\\.authtype").change();
                     break;
                 case 'url':
                     $("#row_alias\\.content").show();
