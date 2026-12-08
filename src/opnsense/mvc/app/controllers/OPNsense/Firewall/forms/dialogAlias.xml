@@ -1,7 +1,7 @@
 <form>
     <field>
         <type>header</type>
-        <label>Organisation</label>
+        <label>Organization</label>
     </field>
     <field>
         <id>alias.enabled</id>
