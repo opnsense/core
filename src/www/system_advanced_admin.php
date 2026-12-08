@@ -179,7 +179,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     } else {
         $requires_tls13 = !empty($selected_tls_groups);
         foreach ($selected_tls_groups as $group) {
-            if (!is_string($group) || !isset($webgui_tls_groups[$group])) {
+            if (is_array($group) || strlen($group) === 0 || !isset($webgui_tls_groups[$group])) {
                 $input_errors[] = gettext('Invalid TLS key exchange group selection.');
                 $requires_tls13 = false;
                 break;
