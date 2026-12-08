@@ -213,7 +213,10 @@ if __name__ == '__main__':
 
             if cmd_args.action == 'remove':
                 for filename in glob.glob("%s%s*" % (TEMP_DIR, job)):
-                    os.remove(filename)
+                    try:
+                        os.remove(filename)
+                    except FileNotFoundError:
+                        pass # This one might have been killed
 
             result['jobs'][job] = job_result
 

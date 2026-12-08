@@ -6,7 +6,7 @@
         <settings>
             <hostname type="HostnameField">
                 <Required>Y</Required>
-                <ValidationMessage>Provide a valid hostname or address to ping.</ValidationMessage>
+                <ValidationMessage>One or more of the given hostnames or IPs is invalid.</ValidationMessage>
                 <AsList>Y</AsList>
             </hostname>
             <fam type="OptionField">

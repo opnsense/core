@@ -1,7 +1,7 @@
 <form>
     <field>
        <id>ping.settings.hostname</id>
-       <label>Hostname or IP</label>
+       <label>Hostnames or IPs</label>
        <type>select_multiple</type>
        <style>tokenize</style>
        <allownew>true</allownew>
