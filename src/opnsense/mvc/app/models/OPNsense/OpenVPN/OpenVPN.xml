@@ -297,6 +297,9 @@
                         </Legacy>
                     </OptionValues>
                 </data-ciphers-fallback>
+                <tls-groups type=".\TLSGroupField">
+                    <Multiple>Y</Multiple>
+                </tls-groups>
                 <tls_key type="ModelRelationField">
                     <Model>
                         <host>

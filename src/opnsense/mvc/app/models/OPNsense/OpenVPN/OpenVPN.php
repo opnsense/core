@@ -762,6 +762,12 @@ class OpenVPN extends BaseModel
                         $options[$opt] = str_replace(',', ':', (string)$node->$opt);
                     }
                 }
+                if ($node->{'tls-groups'}->isSet()) {
+                    $options['tls-groups'] = str_replace(',', ':', (string)$node->{'tls-groups'});
+                    if ($node->{'tls-groups'}->requiresTLS13()) {
+                        $options['tls-version-min'] = '1.3';
+                    }
+                }
                 if (!$node->{'port-share'}->isEmpty()) {
                     $parts = explode(':', $node->{'port-share'});
                     $port = array_pop($parts);
