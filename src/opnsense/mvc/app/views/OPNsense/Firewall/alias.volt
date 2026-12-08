@@ -468,7 +468,6 @@
                     break;
                 case 'networkgroup':
                     $("#row_network_content").show();
-                    $("#row_alias\\.cachelifetime").show();
                     break;
                 case 'dynipv6host':
                     $("#row_alias\\.interface").show();
@@ -502,7 +501,6 @@
                     break;
                 case 'network':
                     $("#row_alias\\.content").show();
-                    $("#row_alias\\.cachelifetime").show();
                     break;
                 case 'mac':
                     $("#row_alias\\.content").show();
