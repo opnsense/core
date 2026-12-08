@@ -73,7 +73,7 @@ done
 
 # more pacakges consistency
 
-pkg check -qs lighttpd openssl35 openssh-portable opnsense-update
+pkg check -qs lighttpd openssl openssh-portable opnsense-update
 
 # PHP operation and configuration check
 
