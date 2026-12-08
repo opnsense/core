@@ -439,10 +439,7 @@
             }
             $("#row_alias\\.content, #row_network_content, #row_authgroup_content, #row_geoip_content").hide();
             $("#row_alias\\.proto").hide();
-            $("#row_alias\\.updatefreq").toggle([
-                'host', 'network', 'networkgroup', 'url', 'urltable', 'urljson',
-                'geoip', 'dynipv6host', 'mac', 'asn', 'authgroup'
-            ].includes($(this).val()));
+            $("#row_alias\\.updatefreq").hide();
             $("#row_alias\\.authtype, #row_alias\\.username, #row_alias\\.password").hide();
             $("#row_alias\\.interface").hide();
             $("#row_alias\\.path_expression").hide();
@@ -450,35 +447,69 @@
             switch ($(this).val()) {
                 case 'authgroup':
                     $("#row_authgroup_content").show();
+                    $("#row_alias\\.updatefreq").show();
                     break;
                 case 'geoip':
                     $("#row_geoip_content").show();
                     $("#row_alias\\.proto").show();
+                    $("#row_alias\\.updatefreq").show();
                     break;
                 case 'asn':
                     $("#row_alias\\.content").show();
                     $("#row_alias\\.proto").show();
+                    $("#row_alias\\.updatefreq").show();
                     break;
                 case 'external':
                     $("#row_alias\\.expire").show();
                     break;
                 case 'networkgroup':
                     $("#row_network_content").show();
+                    $("#row_alias\\.updatefreq").show();
                     break;
                 case 'dynipv6host':
                     $("#row_alias\\.interface").show();
                     $("#row_alias\\.content").show();
+                    $("#row_alias\\.updatefreq").show();
                     break;
                 case 'urljson':
+                    $("#row_alias\\.content").show();
                     $("#row_alias\\.path_expression").show();
-                    /* FALLTHROUGH */
-                case 'urltable':
-                case 'host':
-                case 'url':
+                    $("#row_alias\\.updatefreq").show();
                     $("#row_alias\\.authtype").show();
-
                     $("#alias\\.authtype").change();
-                    /* FALLTHROUGH */
+                    break;
+                case 'urltable':
+                    $("#row_alias\\.content").show();
+                    $("#row_alias\\.updatefreq").show();
+                    $("#row_alias\\.authtype").show();
+                    $("#alias\\.authtype").change();
+                    break;
+                case 'host':
+                    $("#row_alias\\.content").show();
+                    $("#row_alias\\.updatefreq").show();
+                    $("#row_alias\\.authtype").show();
+                    $("#alias\\.authtype").change();
+                    break;
+                case 'url':
+                    $("#row_alias\\.content").show();
+                    $("#row_alias\\.updatefreq").show();
+                    $("#row_alias\\.authtype").show();
+                    $("#alias\\.authtype").change();
+                    break;
+                case 'network':
+                    $("#row_alias\\.content").show();
+                    $("#row_alias\\.updatefreq").show();
+                    break;
+                case 'mac':
+                    $("#row_alias\\.content").show();
+                    $("#row_alias\\.updatefreq").show();
+                    break;
+                case 'port':
+                    $("#row_alias\\.content").show();
+                    break;
+                case 'internal':
+                    $("#row_alias\\.content").show();
+                    break;
                 default:
                     $("#row_alias\\.content").show();
                     break;
