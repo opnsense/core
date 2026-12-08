@@ -468,39 +468,15 @@
                     $("#row_alias\\.content").show();
                     break;
                 case 'urljson':
-                    $("#row_alias\\.content").show();
                     $("#row_alias\\.path_expression").show();
-                    $("#row_alias\\.cachelifetime").show();
-                    $("#row_alias\\.authtype").show();
-                    $("#alias\\.authtype").change();
-                    break;
+                    /* FALLTHROUGH */
                 case 'urltable':
-                    $("#row_alias\\.content").show();
-                    $("#row_alias\\.cachelifetime").show();
-                    $("#row_alias\\.authtype").show();
-                    $("#alias\\.authtype").change();
-                    break;
-                case 'host':
-                    $("#row_alias\\.content").show();
-                    break;
                 case 'url':
-                    $("#row_alias\\.content").show();
                     $("#row_alias\\.cachelifetime").show();
                     $("#row_alias\\.authtype").show();
+
                     $("#alias\\.authtype").change();
-                    break;
-                case 'network':
-                    $("#row_alias\\.content").show();
-                    break;
-                case 'mac':
-                    $("#row_alias\\.content").show();
-                    break;
-                case 'port':
-                    $("#row_alias\\.content").show();
-                    break;
-                case 'internal':
-                    $("#row_alias\\.content").show();
-                    break;
+                    /* FALLTHROUGH */
                 default:
                     $("#row_alias\\.content").show();
                     break;
