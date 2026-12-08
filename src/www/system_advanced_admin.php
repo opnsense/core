@@ -619,15 +619,25 @@ $(document).ready(function() {
                 <td>
                     <select name="ssl-ciphers[]" class="selectpicker" multiple="multiple" data-live-search="true" title="<?=gettext("System defaults");?>">
 <?php
-                    $ciphers = json_decode(configd_run("system ssl ciphers"), true);
-                    if ($ciphers == null) {
-                        $ciphers = [];
-                    }
+                    $ciphers = json_decode(configd_run("system ssl ciphers"), true) ?? [];
                     ksort($ciphers);
-                    foreach ($ciphers as $cipher => $cipher_data):?>
-                      <option value="<?=$cipher;?>" <?= !empty($pconfig['ssl-ciphers']) && in_array($cipher, $pconfig['ssl-ciphers']) ? 'selected="selected"' : '' ?>>
-                        <?=!empty($cipher_data['description']) ? $cipher_data['description'] : $cipher;?>
-                      </option>
+                    $tls13_ciphers = array_filter($ciphers, fn ($cipher) => $cipher['version'] === 'TLSv1.3');
+                    $cipher_groups = [
+                        [gettext('TLS 1.3'), $tls13_ciphers],
+                        [gettext('TLS 1.2 and earlier'), array_diff_key($ciphers, $tls13_ciphers)],
+                    ];
+                    foreach ($cipher_groups as [$label, $group]):
+                        if (!$group) {
+                            continue;
+                        }
+?>
+                      <optgroup label="<?=htmlspecialchars($label);?>">
+<?php foreach ($group as $cipher => $cipher_data): ?>
+                        <option value="<?=htmlspecialchars($cipher);?>" <?= in_array($cipher, $pconfig['ssl-ciphers'] ?? []) ? 'selected="selected"' : '' ?>>
+                          <?=htmlspecialchars($cipher_data['description'] ?: $cipher);?>
+                        </option>
+<?php endforeach; ?>
+                      </optgroup>
 <?php
                     endforeach;?>
                     </select>
