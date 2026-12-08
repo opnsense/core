@@ -442,7 +442,7 @@ EOD;
         }
 
         $configured_groups = $config['system']['webgui']['ssl-groups'] ?? '';
-        if (is_string($configured_groups) && $configured_groups !== '') {
+        if (strlen($configured_groups) > 0) {
             $available_groups = json_decode(configd_run('system tls groups-versions'), true) ?? [];
             $selected_groups = array_intersect(explode(':', $configured_groups), array_keys($available_groups));
             if ($selected_groups) {
