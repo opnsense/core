@@ -439,7 +439,10 @@
             }
             $("#row_alias\\.content, #row_network_content, #row_authgroup_content, #row_geoip_content").hide();
             $("#row_alias\\.proto").hide();
-            $("#row_alias\\.updatefreq").hide();
+            $("#row_alias\\.updatefreq").toggle([
+                'host', 'network', 'networkgroup', 'url', 'urltable', 'urljson',
+                'geoip', 'dynipv6host', 'mac', 'asn', 'authgroup'
+            ].includes($(this).val()));
             $("#row_alias\\.authtype, #row_alias\\.username, #row_alias\\.password").hide();
             $("#row_alias\\.interface").hide();
             $("#row_alias\\.path_expression").hide();
@@ -471,8 +474,6 @@
                     /* FALLTHROUGH */
                 case 'urltable':
                 case 'host':
-                    $("#row_alias\\.updatefreq").show();
-                    /* FALLTHROUGH */
                 case 'url':
                     $("#row_alias\\.authtype").show();
 
