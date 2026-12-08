@@ -68,11 +68,14 @@ fi
 
 for SET in base kernel; do
 	SETVER=$(opnsense-version -v ${SET})
+	UPDVER=$(opnsense-update -v ${SET})
 
 	if [ -z "${SETVER}" ]; then
 		log_msg "Could not determine ${SET} version info."
-	elif [ -n "${VERSION}" -a "${SETVER}" != "${VERSION}" ]; then
-		log_msg "The ${SET} version ${SETVER} is incorrect, expected: ${VERSION}"
+	elif [ -z "${UPDVER}" ]; then
+		log_msg "Could not determine ${SET} target version info."
+	elif [ "${SETVER}" != "${UPDVER}" ]; then
+		log_msg "The ${SET} version ${SETVER} is incorrect, expected: ${UPDVER}"
 	fi
 
 	FILE=/usr/local/opnsense/version/${SET}.mtree
