@@ -332,12 +332,13 @@
          * Populate the generated GeoIP fields, grouping countries by region.
          */
         ajaxGet("/api/firewall/alias/list_countries", {}, function(data){
+            const countries = Object.entries(data).sort((a, b) => a[1].name.localeCompare(b[1].name));
             const regions = [...new Set(Object.values(data).map(item => item.region).filter(region => region != null))].sort();
             $("#geoip_content").empty();
             regions.forEach(function(region, index) {
                 const group = $("<optgroup/>").attr('label', region)
                     .addClass('geoip-region geoip-region-' + index);
-                Object.entries(data).forEach(function([country, item]) {
+                countries.forEach(function([country, item]) {
                     if (item.region === region) {
                         group.append($("<option/>").val(country).text(htmlDecode(item.name))
                             .attr('data-icon', 'flag-icon flag-icon-' + country.toLowerCase() + ' flag-icon-squared'));
