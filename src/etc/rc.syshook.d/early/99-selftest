@@ -14,15 +14,19 @@ VERSION=$(opnsense-update -v)
 DEPS="lighttpd openssl openssh-portable opnsense-update pkg"
 PKG="/usr/local/sbin/pkg-static"
 LOG="/var/log/boot.log"
-TEE="/usr/bin/tee -a"
 PRODUCT="OPNsense"
 
 # Since syslog is not running yet put this on the
 # console and the boot log for later consumption.
+# Match the boot.log format and print a shorter
+# version for the console in the established form.
 
 log_msg()
 {
-	printf "Selftest: %s\n" "${1}" | ${TEE} ${LOG}
+	DATE=$(date +'%Y-%m-%dT%H:%M:%S%z' | sed 's/..$/:&/')
+
+	printf "%s selftest[%s] %s\n" "${DATE}" "${$}" "${1}" >> ${LOG}
+	printf "Selftest: %s\n" "${1}"
 }
 
 # package manager based checks
