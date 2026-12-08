@@ -439,8 +439,8 @@
             }
             $("#row_alias\\.content, #row_network_content, #row_authgroup_content, #row_geoip_content").hide();
             $("#row_alias\\.proto").hide();
-            $("#row_alias\\.updatefreq").hide();
-            $("#alias\\.updatefreq").attr('placeholder', '{{ lang._('Default: no periodic refresh') }}');
+            $("#row_alias\\.cachelifetime").hide();
+            $("#alias\\.cachelifetime").attr('placeholder', '{{ lang._('No periodic refresh') }}');
             $("#row_alias\\.authtype, #row_alias\\.username, #row_alias\\.password").hide();
             $("#row_alias\\.interface").hide();
             $("#row_alias\\.path_expression").hide();
@@ -448,66 +448,66 @@
             switch ($(this).val()) {
                 case 'authgroup':
                     $("#row_authgroup_content").show();
-                    $("#row_alias\\.updatefreq").show();
-                    $("#alias\\.updatefreq").attr('placeholder', '{{ lang._('Default TTL: 1 second') }}');
+                    $("#row_alias\\.cachelifetime").show();
+                    $("#alias\\.cachelifetime").attr('placeholder', '1');
                     break;
                 case 'geoip':
                     $("#row_geoip_content").show();
                     $("#row_alias\\.proto").show();
-                    $("#row_alias\\.updatefreq").show();
-                    $("#alias\\.updatefreq").attr('placeholder', '{{ lang._('Default TTL: 1 day') }}');
+                    $("#row_alias\\.cachelifetime").show();
+                    $("#alias\\.cachelifetime").attr('placeholder', '86400');
                     break;
                 case 'asn':
                     $("#row_alias\\.content").show();
                     $("#row_alias\\.proto").show();
-                    $("#row_alias\\.updatefreq").show();
-                    $("#alias\\.updatefreq").attr('placeholder', '{{ lang._('Default TTL: 1 day') }}');
+                    $("#row_alias\\.cachelifetime").show();
+                    $("#alias\\.cachelifetime").attr('placeholder', '86400');
                     break;
                 case 'external':
                     $("#row_alias\\.expire").show();
                     break;
                 case 'networkgroup':
                     $("#row_network_content").show();
-                    $("#row_alias\\.updatefreq").show();
+                    $("#row_alias\\.cachelifetime").show();
                     break;
                 case 'dynipv6host':
                     $("#row_alias\\.interface").show();
                     $("#row_alias\\.content").show();
-                    $("#row_alias\\.updatefreq").show();
-                    $("#alias\\.updatefreq").attr('placeholder', '{{ lang._('Default TTL: 1 second') }}');
+                    $("#row_alias\\.cachelifetime").show();
+                    $("#alias\\.cachelifetime").attr('placeholder', '1');
                     break;
                 case 'urljson':
                     $("#row_alias\\.content").show();
                     $("#row_alias\\.path_expression").show();
-                    $("#row_alias\\.updatefreq").show();
+                    $("#row_alias\\.cachelifetime").show();
                     $("#row_alias\\.authtype").show();
                     $("#alias\\.authtype").change();
                     break;
                 case 'urltable':
                     $("#row_alias\\.content").show();
-                    $("#row_alias\\.updatefreq").show();
+                    $("#row_alias\\.cachelifetime").show();
                     $("#row_alias\\.authtype").show();
                     $("#alias\\.authtype").change();
                     break;
                 case 'host':
                     $("#row_alias\\.content").show();
-                    $("#row_alias\\.updatefreq").show();
-                    $("#alias\\.updatefreq").attr('placeholder', '{{ lang._('Default TTL: %s seconds') }}'.replace('%s', '{{ hostResolveInterval }}'));
+                    $("#row_alias\\.cachelifetime").show();
+                    $("#alias\\.cachelifetime").attr('placeholder', '{{ hostResolveInterval }}');
                     break;
                 case 'url':
                     $("#row_alias\\.content").show();
-                    $("#row_alias\\.updatefreq").show();
+                    $("#row_alias\\.cachelifetime").show();
                     $("#row_alias\\.authtype").show();
                     $("#alias\\.authtype").change();
                     break;
                 case 'network':
                     $("#row_alias\\.content").show();
-                    $("#row_alias\\.updatefreq").show();
+                    $("#row_alias\\.cachelifetime").show();
                     break;
                 case 'mac':
                     $("#row_alias\\.content").show();
-                    $("#row_alias\\.updatefreq").show();
-                    $("#alias\\.updatefreq").attr('placeholder', '{{ lang._('Default TTL: 30 seconds') }}');
+                    $("#row_alias\\.cachelifetime").show();
+                    $("#alias\\.cachelifetime").attr('placeholder', '30');
                     break;
                 case 'port':
                     $("#row_alias\\.content").show();
