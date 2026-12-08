@@ -11,7 +11,7 @@
 COREPKG=$(opnsense-version -n)
 VERSION=$(opnsense-update -v)
 
-DEPS="lighttpd openssl35 openssh-portable opnsense-update pkg"
+DEPS="lighttpd openssl openssh-portable opnsense-update pkg"
 PKG="/usr/local/sbin/pkg-static"
 LOG="/var/log/boot.log"
 TEE="/usr/bin/tee -a"
