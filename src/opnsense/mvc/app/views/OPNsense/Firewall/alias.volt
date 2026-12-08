@@ -440,6 +440,7 @@
             $("#row_alias\\.content, #row_network_content, #row_authgroup_content, #row_geoip_content").hide();
             $("#row_alias\\.proto").hide();
             $("#row_alias\\.updatefreq").hide();
+            $("#alias\\.updatefreq").attr('placeholder', '{{ lang._('Default: no periodic refresh') }}');
             $("#row_alias\\.authtype, #row_alias\\.username, #row_alias\\.password").hide();
             $("#row_alias\\.interface").hide();
             $("#row_alias\\.path_expression").hide();
@@ -448,16 +449,19 @@
                 case 'authgroup':
                     $("#row_authgroup_content").show();
                     $("#row_alias\\.updatefreq").show();
+                    $("#alias\\.updatefreq").attr('placeholder', '{{ lang._('Default TTL: 1 second') }}');
                     break;
                 case 'geoip':
                     $("#row_geoip_content").show();
                     $("#row_alias\\.proto").show();
                     $("#row_alias\\.updatefreq").show();
+                    $("#alias\\.updatefreq").attr('placeholder', '{{ lang._('Default TTL: 1 day') }}');
                     break;
                 case 'asn':
                     $("#row_alias\\.content").show();
                     $("#row_alias\\.proto").show();
                     $("#row_alias\\.updatefreq").show();
+                    $("#alias\\.updatefreq").attr('placeholder', '{{ lang._('Default TTL: 1 day') }}');
                     break;
                 case 'external':
                     $("#row_alias\\.expire").show();
@@ -470,6 +474,7 @@
                     $("#row_alias\\.interface").show();
                     $("#row_alias\\.content").show();
                     $("#row_alias\\.updatefreq").show();
+                    $("#alias\\.updatefreq").attr('placeholder', '{{ lang._('Default TTL: 1 second') }}');
                     break;
                 case 'urljson':
                     $("#row_alias\\.content").show();
@@ -487,6 +492,7 @@
                 case 'host':
                     $("#row_alias\\.content").show();
                     $("#row_alias\\.updatefreq").show();
+                    $("#alias\\.updatefreq").attr('placeholder', '{{ lang._('Default TTL: %s seconds') }}'.replace('%s', '{{ hostResolveInterval }}'));
                     break;
                 case 'url':
                     $("#row_alias\\.content").show();
@@ -501,6 +507,7 @@
                 case 'mac':
                     $("#row_alias\\.content").show();
                     $("#row_alias\\.updatefreq").show();
+                    $("#alias\\.updatefreq").attr('placeholder', '{{ lang._('Default TTL: 30 seconds') }}');
                     break;
                 case 'port':
                     $("#row_alias\\.content").show();
