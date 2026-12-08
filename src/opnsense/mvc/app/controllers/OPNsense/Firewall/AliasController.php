@@ -41,7 +41,7 @@ class AliasController extends IndexController
         $this->view->formDialogAlias = $this->getForm("dialogAlias");
         $this->view->formGridAlias = $this->getFormGrid("dialogAlias");
         $this->view->formGeoIPSettings = $this->getForm("geoIPSettings");
-        $this->view->hostResolveInterval = (int)((string)(new Filter())->settings->alias->aliases_resolve_interval ?: '300');
+        $this->view->hostResolveInterval = (new Filter())->settings->alias->aliases_resolve_interval->asInt() ?: 300;
         $this->view->pick('OPNsense/Firewall/alias');
     }
 }
