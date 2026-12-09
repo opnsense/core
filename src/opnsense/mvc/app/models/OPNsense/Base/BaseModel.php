@@ -421,6 +421,7 @@ abstract class BaseModel
 
         $cache_payload = $fobj->readJson() ?? [];
         if (!isset($cache_payload['persisted_at']) || $cache_payload['persisted_at'] != $persisted_at) {
+            // build the cache from a lazily loaded model
             $mdl = $class_info->newInstance(true);
             $cache_payload = [
                 'persisted_at' => self::persistedAt(),
