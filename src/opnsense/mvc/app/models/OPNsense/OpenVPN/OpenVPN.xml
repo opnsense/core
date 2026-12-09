@@ -350,6 +350,13 @@
                         <o2 value="2">Yes (case insensitive)</o2>
                     </OptionValues>
                 </strictusercn>
+                <strictusercn_field type="OptionField">
+                    <BlankDesc>Common Name (CN)</BlankDesc>
+                    <OptionValues>
+                        <UID>User ID (UID)</UID>
+                        <emailAddress>Email address (emailAddress)</emailAddress>
+                    </OptionValues>
+                </strictusercn_field>
                 <username type="TextField"/>
                 <password type="TextField"/>
                 <maxclients type="IntegerField">
