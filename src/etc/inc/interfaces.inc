@@ -3915,11 +3915,13 @@ function interfaces_addresses($interfaces, $as_subnet = false, $ifconfig_details
 
     foreach ($interfaces as $interface) {
         if (isset($config['interfaces'][$interface])) {
+            if (($config['interfaces'][$interface]['type'] ?? '') == 'group' ||
+                ($config['interfaces'][$interface]['if'] ?? '') == 'enc0') {
+                continue;
+            }
             foreach (['all', 'inet6'] as $family) {
                 $tmpif = get_real_interface($interface, $family);
-                if (empty($config['interfaces'][$interface]['virtual'])) {
-                    $ifcache[$tmpif] = $interface;
-                }
+                $ifcache[$tmpif] = $interface;
                 $devices[] = $tmpif;
             }
         } else {
