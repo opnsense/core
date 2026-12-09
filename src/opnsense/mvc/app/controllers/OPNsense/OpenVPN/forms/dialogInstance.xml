@@ -632,6 +632,24 @@ Set to 0 to disable, remember to change your client as well.
         </grid_view>
     </field>
     <field>
+        <id>instance.push_dns_option</id>
+        <label>Push dns option</label>
+        <type>checkbox</type>
+        <style>role role_server</style>
+        <help>
+            Also push the DNS Servers, DNS Domain list and DNS Domain search list using the dns option of OpenVPN 2.6 and newer
+            (dns server 0 address, dns server 0 resolve-domains and dns search-domains), for this instance and its client specific
+            overrides. Clients that support it use these values instead of the dhcp-option ones, older clients ignore them.
+            OpenVPN 3 based clients, such as OpenVPN Connect, then use the DNS Domain search list to complete unqualified host names.
+            The DNS Domain list is only pushed together with DNS Servers; when it is empty, clients send all DNS queries to the DNS Servers.
+        </help>
+        <grid_view>
+            <visible>false</visible>
+            <type>boolean</type>
+            <formatter>boolean</formatter>
+        </grid_view>
+    </field>
+    <field>
         <id>instance.ntp_servers</id>
         <label>NTP Servers</label>
         <type>select_multiple</type>
