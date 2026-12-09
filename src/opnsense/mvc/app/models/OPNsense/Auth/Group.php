@@ -67,11 +67,7 @@ class Group extends BaseModel
                 continue;
             }
             $key = $node->__reference;
-            if (!$node->name->isEqual($node->name->getInitialValue())) {
-                $messages->appendMessage(
-                    new Message(gettext('The name of a group cannot be changed.'), $key . '.name')
-                );
-            } elseif ($node->name->isFieldChanged() && $system_group_exists((string)$node->name)) {
+            if ($node->name->isFieldChanged() && $system_group_exists((string)$node->name)) {
                 /* Prevent configured groups from taking over existing OS groups. */
                 $messages->appendMessage(
                     new Message(gettext('This group name is reserved for system use.'), $key . '.name')
