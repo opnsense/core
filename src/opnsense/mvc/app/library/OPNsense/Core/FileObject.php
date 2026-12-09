@@ -50,9 +50,6 @@ class FileObject
         ?int &$would_block = null
     ) {
         $this->fhandle = fopen($filename, $mode . 'e');   /* always add close-on-exec flag to prevent fork inherit */
-        if ($this->fhandle === false) {
-            throw new \Exception("Unable to open file {$filename}.");
-        }
 
         if ($permissions != null) {
             @chmod($filename, $permissions);
@@ -64,7 +61,10 @@ class FileObject
                 @chgrp($filename, $parts[1]);
             }
         }
-        if ($operation != null && !flock($this->fhandle, $operation, $would_block) && !$would_block) {
+        if ($operation != null && !flock($this->fhandle, $operation, $would_block)) {
+            if (($operation & LOCK_NB) !== 0 && $would_block === 1) {
+                return;
+            }
             fclose($this->fhandle);
             $this->fhandle = null;
             throw new \Exception('Unable to open file in requested mode.');
