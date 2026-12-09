@@ -261,7 +261,11 @@ function formatTokenizersUI() {
             sender.parent().find('ul.tokens-container').css("width", width);
 
             // dropdown on focus (previous displayDropdownOnFocus)
-            sender.on('tokenize:select', function(){
+            sender.on('tokenize:select', function(event, container, focusEvent){
+                // Restoring browser focus must not open a dropdown beneath the activating click.
+                if (focusEvent && focusEvent.type === 'focusin' && focusEvent.relatedTarget === null) {
+                    return;
+                }
                 $(this).tokenize2().trigger('tokenize:search', [$(this).tokenize2().input.val()]);
             });
             // bind add / remove events
