@@ -44,24 +44,27 @@ class Group extends BaseModel
     {
         $messages = parent::performValidation($validateFullModel);
 
+        $system_groups = [];
+        $group_file = new \SplFileObject('/etc/group', 'r');
+        $group_file->setFlags(\SplFileObject::DROP_NEW_LINE | \SplFileObject::SKIP_EMPTY | \SplFileObject::READ_AHEAD);
+        foreach ($group_file as $record) {
+            $fields = explode(':', $record);
+            if (count($fields) >= 3) {
+                $system_groups[$fields[0]] = true;
+            }
+        }
+
         foreach ($this->group->iterateItems() as $node) {
             if (!$validateFullModel && !$node->isFieldChanged()) {
                 continue;
             }
             $key = $node->__reference;
-            /* Protect required FreeBSD groups (/etc/group), list does not include application specific groups */
-            if (in_array($node->name->getValue(), [
-                'wheel',
-                'daemon',
-                'kmem',
-                'sys',
-                'tty',
-                'operator',
-                'bin',
-                'staff',
-                'nogroup',
-                'nobody',
-            ], true)) {
+            if ($node->name->getInitialValue() !== $node->name->getValue()) {
+                $messages->appendMessage(
+                    new Message(gettext('The name of a group cannot be changed.'), $key . '.name')
+                );
+            } elseif ($node->name->isFieldChanged() && isset($system_groups[(string)$node->name])) {
+                /* New groups must not overwrite an existing OS group. */
                 $messages->appendMessage(
                     new Message(gettext('This group name is reserved for system use.'), $key . '.name')
                 );
