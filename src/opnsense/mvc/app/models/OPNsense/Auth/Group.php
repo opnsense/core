@@ -30,6 +30,7 @@ namespace OPNsense\Auth;
 
 use OPNsense\Base\BaseModel;
 use OPNsense\Base\Messages\Message;
+use OPNsense\Base\UserException;
 
 /**
  * Class Group
@@ -47,17 +48,26 @@ class Group extends BaseModel
         $system_group_exists = static function (string $name): bool {
             static $system_groups = null;
             if ($system_groups === null) {
-                $system_groups = [];
-                $group_file = new \SplFileObject('/etc/group', 'r');
-                $group_file->setFlags(
-                    \SplFileObject::DROP_NEW_LINE | \SplFileObject::SKIP_EMPTY | \SplFileObject::READ_AHEAD
-                );
-                foreach ($group_file as $record) {
-                    $fields = explode(':', $record);
-                    if (count($fields) >= 3) {
-                        $system_groups[$fields[0]] = true;
+                $groups = [];
+                try {
+                    $group_file = new \SplFileObject('/etc/group', 'r');
+                    $group_file->setFlags(
+                        \SplFileObject::DROP_NEW_LINE | \SplFileObject::SKIP_EMPTY | \SplFileObject::READ_AHEAD
+                    );
+                    foreach ($group_file as $record) {
+                        if (str_starts_with(ltrim($record), '#')) {
+                            continue;  // skip comments
+                        }
+                        $fields = explode(':', $record);
+                        if (count($fields) >= 3) {
+                            $groups[$fields[0]] = true;
+                        }
                     }
+                } catch (\RuntimeException $exception) {
+                    // uh oh, that's really bad
+                    throw new UserException(gettext('Unable to read system groups.'));
                 }
+                $system_groups = $groups;
             }
             return isset($system_groups[$name]);
         };
