@@ -7,10 +7,11 @@
         </patterns>
     </page-system-advanced-firewall>
     <page-filter-api>
-        <name>Firewall: Rules [new]</name>
+        <name>Firewall: Rules</name>
         <patterns>
             <pattern>ui/firewall/filter/*</pattern>
             <pattern>api/firewall/filter/*</pattern>
+            <pattern>api/firewall/filter_util/rule_stats*</pattern>
         </patterns>
     </page-filter-api>
     <page-filter-snat-api>

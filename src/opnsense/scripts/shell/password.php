@@ -47,7 +47,7 @@ if (isset($argv[2]) && isset($argv[3]) && $argv[2] === '-h' && $argv[3] === '0')
 
     echo "new password for user {$admin_user['name']}:";
     shell_safe('/bin/stty -echo');
-    $password = chop(fgets($fp));
+    $password = read_fp($fp);
     shell_safe('/bin/stty echo');
     echo "\n";
 
@@ -82,7 +82,7 @@ if (isset($argv[2]) && isset($argv[3]) && $argv[2] === '-h' && $argv[3] === '0')
 
     echo "new password for user {$admin_user['name']}:";
     shell_safe('/bin/stty -echo');
-    $password = chop(fgets($fp));
+    $password = read_fp($fp);
     shell_safe('/bin/stty echo');
     echo "\n";
 
@@ -103,14 +103,14 @@ if (isset($argv[2]) && isset($argv[3]) && $argv[2] === '-h' && $argv[3] === '0')
 
 echo "The root user login behaviour will be restored to its defaults.\n\nDo you want to proceed? [y/N]: ";
 
-if (strcasecmp(chop(fgets($fp)), 'y') != 0) {
+if (!str_starts_with(read_fp($fp, false), 'y')) {
     return;
 }
 
 if (isset($config['system']['webgui']['authmode']) && $config['system']['webgui']['authmode'] != 'Local Database') {
     echo sprintf("\nThe authentication server is set to \"%s\".\n", $config['system']['webgui']['authmode']);
     echo 'Do you want to set it back to Local Database? [y/N]: ';
-    if (strcasecmp(chop(fgets($fp)), 'y') == 0) {
+    if (str_starts_with(read_fp($fp, false), 'y')) {
         $config['system']['webgui']['authmode'] = 'Local Database';
     }
 }
@@ -135,7 +135,7 @@ if (isset($admin_user['shell'])) {
 echo "\nType a new password: ";
 
 shell_safe('/bin/stty -echo');
-$password = chop(fgets($fp));
+$password = read_fp($fp);
 shell_safe('/bin/stty echo');
 echo "\n";
 if (empty($password)) {
@@ -145,7 +145,7 @@ if (empty($password)) {
 
 echo "Confirm new password: ";
 shell_safe('/bin/stty -echo');
-$confirm = chop(fgets($fp));
+$confirm = read_fp($fp);
 shell_safe('/bin/stty echo');
 echo "\n";
 if ($password !== $confirm) {

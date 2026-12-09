@@ -123,33 +123,54 @@
 
                         const searchUrl = `${baseUrl}&search=${encodeURIComponent(searchValue)}`;
                         const addUrlParams = {
+                            subnet_uuid: row.subnet_uuid || '',
                             ip_address: isPrefix ? '' : address,
                             prefix: isPrefix ? `${address}/${prefixLen}` : '',
-                            duid: row.duid || '',
-                            hw_address: row.hwaddr || '',
                             hostname: row.hostname || ''
                         };
-                        const addUrl = `${baseUrl}?${new URLSearchParams(addUrlParams)}`;
 
-                        let reservationBtn;
+                        // a reservation matches on exactly one identifier, so offer one button for each the lease has
+                        const addIdentifiers = [
+                            {
+                                param: 'duid',
+                                value: row.duid,
+                                icon: 'fa-plus-square',
+                                title: "{{ lang._('Add Reservation by DUID') }}"
+                            },
+                            {
+                                param: 'hw_address',
+                                value: row.hwaddr,
+                                icon: 'fa-plus',
+                                title: "{{ lang._('Add Reservation by MAC Address') }}"
+                            }
+                        ].filter((identifier) => identifier.value);
+
+                        let reservationBtns;
 
                         if (row.is_reserved.length > 0) {
-                            reservationBtn = $(`
+                            reservationBtns = [$(`
                                 <button type="button" class="btn btn-xs" data-toggle="tooltip"
                                     title="{{ lang._('Find Reservation') }}">
                                     <i class="fa fa-fw fa-search"></i>
                                 </button>
                             `).on('click', function () {
                                 window.location.href = searchUrl;
-                            });
+                            })];
                         } else {
-                            reservationBtn = $(`
-                                <button type="button" class="btn btn-xs" data-toggle="tooltip"
-                                    title="{{ lang._('Add Reservation') }}">
-                                    <i class="fa fa-fw fa-plus"></i>
-                                </button>
-                            `).on('click', function () {
-                                window.location.href = addUrl;
+                            reservationBtns = addIdentifiers.map(function (identifier) {
+                                const addUrl = `${baseUrl}?${new URLSearchParams({
+                                    ...addUrlParams,
+                                    [identifier.param]: identifier.value
+                                })}`;
+
+                                return $(`
+                                    <button type="button" class="btn btn-xs" data-toggle="tooltip"
+                                        title="${identifier.title}">
+                                        <i class="fa fa-fw ${identifier.icon}"></i>
+                                    </button>
+                                `).on('click', function () {
+                                    window.location.href = addUrl;
+                                });
                             });
                         }
 
@@ -161,7 +182,7 @@
                             </button>
                         `);
 
-                        return $('<div class="btn-group"></div>').append(reservationBtn).append(deleteBtn)[0];
+                        return $('<div class="btn-group"></div>').append(reservationBtns).append(deleteBtn)[0];
                     },
                 }
             }

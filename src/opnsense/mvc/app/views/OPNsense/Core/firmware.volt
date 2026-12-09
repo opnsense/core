@@ -85,7 +85,7 @@
                     row['reason']+'</td><td>'+row['repository'] + '</td></tr>');
 
                     if (row['name'] == data['product_target'] && row['new'] != 'N/A') {
-                        show_log = row['new'].replace(/[p_-].*/, '');
+                        show_log = row['new'];
                     }
                 });
                 $('#update_status_container').hide();
@@ -512,7 +512,7 @@
             $("#changeloglist > thead").html("<tr><th>{{ lang._('Version') }}</th>" +
             "<th>{{ lang._('Date') }}</th><th></th></tr>");
 
-            const installed_version = data['product_version'].replace(/[p_-].*/, '');
+            const installed_version = data['product_version'].replace(/[p_].*/, '').replace(/\.0/, '');
 
             $.each(data['changelog'], function(index, row) {
                 changelog_count += 1;
@@ -894,8 +894,8 @@
                                 <td></td>
                             </tr>
                             <tr>
-                                <td style="width: 150px;">{{ lang._('Commit') }}</td>
-                                <td id="product_hash"></td>
+                                <td style="width: 150px;">{{ lang._('Fingerprint') }}</td>
+                                <td id="product_fingerprint"></td>
                                 <td></td>
                             </tr>
                             <tr>

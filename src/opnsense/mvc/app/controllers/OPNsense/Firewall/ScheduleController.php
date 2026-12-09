@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Copyright (C) 2023 Deciso B.V.
+ * Copyright (C) 2026 Deciso B.V.
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -26,25 +26,32 @@
  * POSSIBILITY OF SUCH DAMAGE.
  */
 
-namespace OPNsense\Kea\Api;
+namespace OPNsense\Firewall;
 
-use OPNsense\Base\ApiMutableModelControllerBase;
+use OPNsense\Base\IndexController;
 
-class CtrlAgentController extends ApiMutableModelControllerBase
+class ScheduleController extends IndexController
 {
-    protected static $internalModelName = 'ctrlagent';
-    protected static $internalModelClass = 'OPNsense\Kea\KeaCtrlAgent';
-
-    /**
-     * @inheritdoc
-     */
-    public function getAction()
+    protected function templateJSIncludes()
     {
-        $data = parent::getAction();
-        return [
-            self::$internalModelName => [
-                'general' => $data[self::$internalModelName]['general']
-            ]
-        ];
+        $result = parent::templateJSIncludes();
+        $result[] = '/ui/js/bootstrap-datepicker.min.js';
+        return $result;
+    }
+
+    protected function templateCssIncludes()
+    {
+        $result = parent::templateCssIncludes();
+        $result[] = '/ui/css/bootstrap-datepicker3.min.css';
+        return $result;
+    }
+
+    public function indexAction()
+    {
+        $this->view->formDialogSchedule = $this->getForm('dialogSchedule');
+        $this->view->formGridSchedule = $this->getFormGrid('dialogSchedule');
+        $this->view->formDialogRange = $this->getForm('dialogScheduleRange');
+        $this->view->formGridRange = $this->getFormGrid('dialogScheduleRange');
+        $this->view->pick('OPNsense/Firewall/schedule');
     }
 }

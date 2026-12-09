@@ -42,7 +42,7 @@ function console_prompt_for_yn($prompt_text, $default = '')
 
     while (true) {
         echo "{$prompt_text} {$prompt_yn}";
-        switch (strtolower(chop(fgets($fp)))) {
+        switch (read_fp($fp, false)[0] ?? '') {
             case 'y':
                 return true;
             case 'n':
@@ -141,7 +141,7 @@ if ($count > 1) {
         $x++;
     }
     echo "\nEnter the number of the interface to configure: ";
-    $intnum = chop(fgets($fp));
+    $intnum = read_fp($fp);
     echo "\n";
 } else {
     $intnum = $count;
@@ -250,7 +250,7 @@ function add_gateway_to_config($interface, $gatewayip, $inet_type, $is_in_subnet
         } else {
             do {
                 echo sprintf("Enter the %s name server or press <ENTER> for none:\n> ", $label_IPvX);
-                $nameserver = chop(fgets($fp));
+                $nameserver = read_fp($fp);
                 $is_ipaddr = $inet_type == 'inet6' ? is_ipaddrv6($nameserver) : is_ipaddrv4($nameserver);
                 if ($nameserver != '') {
                     if (!$is_ipaddr) {
@@ -337,7 +337,7 @@ function console_configure_ip_address($version)
         while (true) {
             do {
                 echo "\n" . sprintf('Enter the new %s %s address. Press <ENTER> for none:', $upperifname, $label_IPvX) . "\n> ";
-                $intip = chop(fgets($fp));
+                $intip = read_fp($fp);
                 $is_ipaddr = ($version === 6) ? is_ipaddrv6($intip) : is_ipaddrv4($intip);
                 if ($is_ipaddr && is_ipaddr_configured($intip, $interface)) {
                     $ip_conflict = true;
@@ -368,8 +368,8 @@ function console_configure_ip_address($version)
                         $label_IPvX,
                         $maxbits
                     ) . "\n> ";
-                    $intbits = chop(fgets($fp));
-                    $intbits_ok = is_numeric($intbits) && $intbits >= 1 && $intbits <= $maxbits;
+                    $intbits = read_fp($fp);
+                    $intbits_ok = is_numericint($intbits) && $intbits >= 1 && $intbits <= $maxbits;
                     $restart_dhcpd = true;
 
                     if ($version === 4 && $intbits < 31) {
@@ -395,7 +395,7 @@ function console_configure_ip_address($version)
                 do {
                     echo sprintf('For a WAN, enter the new %s %s upstream gateway address.', $upperifname, $label_IPvX) . "\n" .
                                 'For a LAN, press <ENTER> for none:' . "\n> ";
-                    $gwip = chop(fgets($fp));
+                    $gwip = read_fp($fp);
                     $is_ipaddr = ($version === 6) ? is_ipaddrv6($gwip) : is_ipaddrv4($gwip);
                     $is_in_subnet = $is_ipaddr && ip_in_subnet($gwip, $subnet . "/" . $intbits);
                     if ($gwip != '') {
@@ -421,6 +421,13 @@ function console_configure_ip_address($version)
 
     return array($intip, $intbits, $gwname, $nameserver);
 }
+
+/* preserve the previous interface configuration for reset */
+$old_config = [
+    'ifcfg' => config_read_array('interfaces', $interface, false),
+    'devices' => get_real_interface($interface, 'both'),
+    'ppps' => config_read_array('ppps', 'ppp', false),
+];
 
 list($intip,  $intbits,  $gwname, $nameserver) = console_configure_ip_address(4);
 list($intip6, $intbits6, $gwname6, $nameserver6) = console_configure_ip_address(6);
@@ -491,7 +498,7 @@ function console_configure_dhcpd($version = 4)
         do {
             do {
                 echo sprintf('Enter the start address of the %s client address range:', $label_IPvX) . " ";
-                $dhcpstartip = chop(fgets($fp));
+                $dhcpstartip = read_fp($fp);
                 if ($dhcpstartip === "") {
                     fclose($fp);
                     exit(0);
@@ -505,7 +512,7 @@ function console_configure_dhcpd($version = 4)
 
             do {
                 echo sprintf('Enter the end address of the %s client address range:', $label_IPvX) . " ";
-                $dhcpendip = chop(fgets($fp));
+                $dhcpendip = read_fp($fp);
                 if ($dhcpendip === "") {
                     fclose($fp);
                     exit(0);
@@ -612,7 +619,7 @@ write_config(sprintf('%s configuration from console menu', $interface));
 echo "done.\n";
 
 system_resolver_configure(true);
-interface_reset($interface);
+interface_reset($interface, $old_config);
 interface_configure(true, $interface, true);
 filter_configure_sync(true);
 

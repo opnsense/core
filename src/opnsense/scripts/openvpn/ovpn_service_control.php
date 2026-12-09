@@ -43,6 +43,14 @@ function setup_interface($instance)
             mwexecf('/sbin/ifconfig %s group openvpn', [$instance->__devname]);
         }
     } elseif ($instance->dev_type == 'ovpn') {
+        if (does_interface_exist($instance->__devname) && !isvalidpid($instance->pidFilename)) {
+            /*
+             * if_ovpn keeps the UDP socket of the first peer until the interface is
+             * destroyed, so a leftover interface makes the next bind fail with
+             * EADDRINUSE. Start from a fresh interface when no process is using it.
+             */
+            legacy_interface_destroy($instance->__devname);
+        }
         if (!does_interface_exist($instance->__devname)) {
             /**
              * XXX: DCO uses non standard matching, normally create should use "ifconfig ovpnX create"
@@ -58,8 +66,8 @@ function setup_interface($instance)
 
 function ovpn_start($instance, $fhandle)
 {
-    setup_interface($instance);
     if (!isvalidpid($instance->pidFilename)) {
+        setup_interface($instance);
         if ($instance->role == 'server') {
             if (is_file($instance->csoDirectory)) {
                 unlink($instance->csoDirectory);

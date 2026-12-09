@@ -937,6 +937,7 @@ function interface_ppps_bound($interface, $family = null)
     switch ($ifcfg['ipaddr'] ?? 'none') {
         case 'ppp':
         case 'pppoe':
+        case 'l2tp':
             $ipv4_mode = true;
             break;
         default:
@@ -988,7 +989,7 @@ function interface_ppps_hardware($device)
     $devices = [];
 
     /* avoid returning a /dev parent by excluding 'ppp' prefix */
-    if (str_starts_with($device, 'pppoe')) {
+    if (str_starts_with($device, 'pppoe') || str_starts_with($device, 'l2tp')) {
         foreach (config_read_array('ppps', 'ppp', false) as $ppp) {
             if ($device == $ppp['if']) {
                 foreach (explode(',', $ppp['ports']) as $port) {
@@ -1060,6 +1061,7 @@ function interface_ppps_configure($interface)
     switch ($ifcfg['ipaddr'] ?? 'none') {
         case 'ppp':
         case 'pppoe':
+        case 'l2tp':
             $ipv4_mode = 'enable';
             break;
         default:
@@ -1103,10 +1105,41 @@ function interface_ppps_configure($interface)
         }
     }
 
+    $localips = isset($ppp['localip']) ? explode(',', $ppp['localip']) : [];
+    $gateways = isset($ppp['gateway']) ? explode(',', $ppp['gateway']) : [];
+    $subnets = isset($ppp['subnet']) ? explode(',', $ppp['subnet']) : [];
+    $mtus = !empty($ppp['mtu']) ? explode(',', $ppp['mtu']) : [];
+
+    /*
+     * XXX L2TP is slated for a revamp since it is misusing 'localip'
+     *
+     * We bring up the parent interface first because if DHCP or PPoE
+     * is configured on the parent we need to obtain an address first
+     * so we can write it in the mpd .conf file for L2TP configs.
+     */
     foreach ($ports as $pid => $port) {
         switch ($ppp['type']) {
             case 'pppoe':
                 legacy_interface_flags($port, 'up');
+                break;
+            case 'l2tp':
+                /* configure interface */
+                if (is_ipaddr($localips[$pid])) {
+                    // Manually configure interface IP/subnet
+                    legacy_interface_setaddress($port, "{$localips[$pid]}/{$subnets[$pid]}");
+                    legacy_interface_flags($port, 'up');
+                } elseif (empty($localips[$pid])) {
+                    $localips[$pid] = get_interface_ip($port); // try to get the interface IP from the port
+                }
+
+                if (!is_ipaddr($localips[$pid])) {
+                    log_msg("Could not get a Local IP address for L2TP link on {$port}. Using 0.0.0.0!", LOG_WARNING);
+                    $localips[$pid] = '0.0.0.0';
+                }
+                if (!is_ipaddr($gateways[$pid])) {
+                    log_msg("Could not get a Remote IP address for L2TP link on {$port}.", LOG_ERR);
+                    return;
+                }
                 break;
             case 'ppp':
                 if (!file_exists($port)) {
@@ -1230,13 +1263,11 @@ EOD;
         $mpdconf_arr[] = "set link disable chap pap";
         $mpdconf_arr[] = "set link accept chap pap eap";
         $mpdconf_arr[] = "set link disable incoming";
-
-        /* XXX bandwidth, mtu, mru and mrru are per port */
         $bandwidths = !empty($ppp['bandwidth']) ? explode(',', $ppp['bandwidth']) : null;
         if (!empty($bandwidths[$pid])) {
             $mpdconf_arr[] = "set link bandwidth {$bandwidths[$pid]}";
         }
-        $mtus = !empty($ppp['mtu']) ? explode(',', $ppp['mtu']) : null;
+
         if (empty($mtus[$pid])) {
             /* subtract default header when deriving from interface config (as shown there) */
             $mtus[$pid] = !empty($ifcfg['mtu']) ? intval($ifcfg['mtu']) - 8 : 1492;
@@ -1305,6 +1336,9 @@ EOD;
             }
             $mpdconf_arr[] = "set pppoe service \"{$hostuniq}{$provider}\"";
             $mpdconf_arr[] = "set pppoe iface {$port}";
+        } elseif ($ppp['type'] == 'l2tp') {
+            $mpdconf_arr[] = "set {$ppp['type']} self {$localips[$pid]}";
+            $mpdconf_arr[] = "set {$ppp['type']} peer {$gateways[$pid]}";
         }
 
         foreach ($mpdconf_arr as $mpdconf_opt) {
@@ -1330,11 +1364,6 @@ EOD;
 
     /* precaution for post-start 'up' check */
     legacy_interface_flags($ifcfg['if'], 'down', false);
-
-    /* wait for functional parent (only the first port's first parent or the port itself) */
-    $parents = interface_parent_devices($ports[0]);
-    $parents[] = $ports[0];
-    interfaces_device_wait($parents[0], "interface_ppps_configure() waiting threshold exceeded - device {$parents[0]} is still not up");
 
     /* fire up mpd */
     mwexecf(
@@ -2177,7 +2206,7 @@ function interface_static6_configure($interface, $wancfg)
         return;
     }
 
-    mwexecf('/sbin/ifconfig %s inet6 %s prefixlen %s no_dad', [$wancfg['if'], $wancfg['ipaddrv6'], $wancfg['subnetv6']]);
+    mwexecf('/sbin/ifconfig %s inet6 %s prefixlen %s no_dad up', [$wancfg['if'], $wancfg['ipaddrv6'], $wancfg['subnetv6']]);
 }
 
 function interfaces_addresses_flush($device, $family = 4, $ifconfig_details = null)
@@ -2403,15 +2432,7 @@ function interface_configure($verbose = false, $interface = 'wan', $reload = fal
             break;
     }
 
-    /*
-     * Unconditional actions on interface include:
-     *
-     * 1. Disable accepting router advertisements (SLAAC) on main device
-     * 2. Set interface description to get more useful ifconfig output
-     * 3. Set "up" flag for UP/RUNNING requirement, adding an address
-     *    already does that so at this point try to be more consistent.
-     */
-    mwexecf('/sbin/ifconfig %s inet6 -accept_rtadv description %s up', [$device, $ifdescr]);
+    mwexecf('/sbin/ifconfig %s inet6 -accept_rtadv description %s', [$device, $ifdescr]);
 
     switch (is_ipv6_allowed() ? ($wancfg['ipaddrv6'] ?? 'none') : 'none') {
         case 'slaac':
@@ -2488,7 +2509,16 @@ function interface_track6_configure($interface, $lancfg, $reload = false)
         return;
     }
 
-    mwexecf('/sbin/ifconfig %s inet6 %sifdisabled -no_dad', [$lancfg['if'], isset($lancfg['enable']) ? '-' : '']);
+    $cmd_frmt = ['/sbin/ifconfig %s inet6 %sifdisabled -no_dad'];
+    $cmd_args = [$lancfg['if']];
+    if (isset($lancfg['enable'])) {
+        $cmd_frmt[] = 'up';
+        $cmd_args[] = '-';
+    } else {
+        $cmd_args[] = '';
+    }
+
+    mwexecf($cmd_frmt, $cmd_args);
 
     switch ($wancfg['ipaddrv6']) {
         case '6to4':
@@ -2640,8 +2670,11 @@ function interface_6rd_configure($interface, $wancfg, $update = false)
 
     /* just save the left prefix length bits */
     $rd6prefixbin = substr($rd6prefixbin, 0, $rd6prefixlen);
+
     /* if the prefix length is not 32 bits we need to shave bits off from the left of the v4 address. */
     $rd6prefixbin .= substr(sprintf("%032b", hexdec($hexwanv4)), $wancfg['prefix-6rd-v4plen'], 32);
+    $rd6pdlen = strlen($rd6prefixbin);
+
     /* fill out the rest with 0's */
     $rd6prefixbin = str_pad($rd6prefixbin, 128, "0", STR_PAD_RIGHT);
 
@@ -2667,6 +2700,7 @@ function interface_6rd_configure($interface, $wancfg, $update = false)
     mwexecf('/sbin/ifconfig %s stfv4br %s', [$stfiface, $wancfg['gateway-6rd']]);
     mwexecf('/sbin/ifconfig %s stfv4net %s/%s', [$stfiface, $ip4address, $wancfg['prefix-6rd-v4plen']]);
     mwexecf('/usr/local/sbin/ifctl -i %s -6rd -a %s', [$stfiface, $rd6brgw]);
+    mwexecf('/usr/local/sbin/ifctl -i %s -6pd -a %s/%s', [$stfiface, $rd6prefix, $rd6pdlen]);
 
     $gateways = new \OPNsense\Routing\Gateways();
     $ip4gateway = $gateways->getInterfaceGateway($interface, 'inet');
@@ -2713,6 +2747,7 @@ function interface_6to4_configure($interface, $wancfg, $update = false)
     foreach ($stfarr as $element) {
         $stfprefixbin .= sprintf("%016b", hexdec($element));
     }
+
     /* just save the left prefix length bits */
     $stfprefixstartbin = substr($stfprefixbin, 0, $stfprefixlen);
 
@@ -2753,6 +2788,7 @@ function interface_6to4_configure($interface, $wancfg, $update = false)
 
     mwexecf('/sbin/ifconfig %s inet6 %s prefixlen 16', [$stfiface, $stflan]);
     mwexecf('/usr/local/sbin/ifctl -i %s -6rd -a %s', [$stfiface, $stfbrgw]);
+    mwexecf('/usr/local/sbin/ifctl -i %s -6pd -a %s/48', [$stfiface, $stflan]);
 
     $gateways = new \OPNsense\Routing\Gateways();
     $ip4gateway = $gateways->getInterfaceGateway($interface, 'inet');
@@ -3447,6 +3483,9 @@ function convert_friendly_interface_to_friendly_descr($interface)
     $ifdesc = $interface;
 
     switch ($interface) {
+        case 'l2tp':
+            $ifdesc = 'L2TP';
+            break;
         case 'pppoe':
             $ifdesc = 'PPPoE';
             break;
@@ -3876,11 +3915,13 @@ function interfaces_addresses($interfaces, $as_subnet = false, $ifconfig_details
 
     foreach ($interfaces as $interface) {
         if (isset($config['interfaces'][$interface])) {
+            if (($config['interfaces'][$interface]['type'] ?? '') == 'group' ||
+                ($config['interfaces'][$interface]['if'] ?? '') == 'enc0') {
+                continue;
+            }
             foreach (['all', 'inet6'] as $family) {
                 $tmpif = get_real_interface($interface, $family);
-                if (empty($config['interfaces'][$interface]['virtual'])) {
-                    $ifcache[$tmpif] = $interface;
-                }
+                $ifcache[$tmpif] = $interface;
                 $devices[] = $tmpif;
             }
         } else {
@@ -4132,9 +4173,9 @@ function interfaces_primary_address6($interface, $ifconfig_details = null)
  */
 function interfaces_merge_pending()
 {
-    $filename = '/tmp/.interfaces.todo';
+    $filename = \OPNsense\Interfaces\NetworkInterface::getTodoFilename();
 
-    $fp = fopen($filename, 're');
+    $fp = @fopen($filename, 're');
     if ($fp === false) {
         return;
     }

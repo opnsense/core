@@ -26,56 +26,12 @@
 
 <script>
     $( document ).ready(function() {
-        const hostnames = new Map();
+        const accessibleColumns = new Set("{{ accessibleColumns }}".split(','));
 
-        function renderHostnames(grid) {
-            grid.getTable().getRows().forEach(function(row) {
-                const address = row.getData().ip_address;
-                if (hostnames.has(address)) {
-                    // setValue() reruns the formatter; null represents a lookup in progress.
-                    row.getCell('hostname').setValue(hostnames.get(address));
-                }
+        function updateAccessibleColumns(grid) {
+            ['hostname', 'statistics'].forEach(function(column) {
+                grid.bootgrid(accessibleColumns.has(column) ? 'setColumns' : 'unsetColumns', [column]);
             });
-        }
-
-        function resolveHostnames(grid) {
-            const addresses = [];
-            grid.getTable().getRows().forEach(function(row) {
-                const address = row.getData().ip_address;
-                if (address) {
-                    if (!hostnames.has(address)) {
-                        hostnames.set(address, null);
-                        addresses.push(address);
-                        // null explicitly renders the in-progress spinner.
-                        row.getCell('hostname').setValue(null);
-                    } else {
-                        row.getCell('hostname').setValue(hostnames.get(address));
-                    }
-                }
-            });
-
-            for (let i = 0; i < addresses.length; i += 50) {
-                const batch = addresses.slice(i, i + 50);
-                $.ajax({
-                    type: 'GET',
-                    url: '/api/diagnostics/dns/reverse_lookup',
-                    dataType: 'json',
-                    data: {address: batch},
-                    success: function(data) {
-                        batch.forEach(function(address) {
-                            const hostname = data && data[address];
-                            hostnames.set(address, hostname && hostname !== address ? hostname : '');
-                        });
-                        renderHostnames(grid);
-                    },
-                    error: function() {
-                        batch.forEach(function(address) {
-                            hostnames.set(address, '');
-                        });
-                        renderHostnames(grid);
-                    }
-                });
-            }
         }
 
         let data_get_map = {'frm_settings':"/api/hostdiscovery/settings/get"};
@@ -102,6 +58,7 @@
                         const grid = $("#grid-hosts").UIBootgrid({
                         search:'/api/hostdiscovery/service/search',
                         options: {
+                            datakey: 'ip_address',
                             requestHandler: function (params) {
                                 // sort on last_seen by default
                                 if ($.isEmptyObject(params.sort)) {
@@ -109,18 +66,92 @@
                                 }
                                 return params;
                             },
+                            asyncDataSources: {
+                                hostname: {
+                                    active: accessibleColumns.has('hostname'),
+                                    refresh: false,
+                                    loadMissing: true,
+                                    pending: null,
+                                    missing: '',
+                                    request: async function(rows) {
+                                        const addresses = rows.map(row => row.ip_address).filter(Boolean);
+                                        const hostnames = {};
+                                        // Resolve one batch at a time.
+                                        for (let i = 0; i < addresses.length; i += 50) {
+                                            const batch = addresses.slice(i, i + 50);
+                                            let response = {};
+                                            try {
+                                                response = await $.ajax({
+                                                    type: 'GET',
+                                                    url: '/api/diagnostics/dns/reverse_lookup',
+                                                    dataType: 'json',
+                                                    data: {address: batch}
+                                                });
+                                            } catch {
+                                                // Leave failed lookups empty and continue with the next batch.
+                                                continue;
+                                            }
+                                            batch.forEach(address => {
+                                                const hostname = response?.[address];
+                                                hostnames[address] = hostname && hostname !== address ? hostname : '';
+                                            });
+                                        }
+                                        return hostnames;
+                                    }
+                                },
+                                statistics: {
+                                    active: accessibleColumns.has('statistics'),
+                                    url: '/api/diagnostics/firewall/query_pf_top_summary',
+                                    ajaxConfig: {method: 'POST'},
+                                    pending: null,
+                                    missing: {bytes: 0, states: 0},
+                                    responseHandler: function(response) {
+                                        return response?.items || {};
+                                    }
+                                }
+                            },
                             formatters: {
                                 hostname: function(column, row) {
                                     if (row.hostname === null) {
                                         return '<span class="fa fa-spinner fa-pulse"></span>';
                                     }
                                     return $('<span>').text(row.hostname || '')[0];
+                                },
+                                statistics: function(column, row) {
+                                    const statistics = row.statistics;
+                                    if (statistics === null) {
+                                        return '<span class="fa fa-spinner fa-pulse"></span>';
+                                    }
+
+                                    if (!statistics?.states) {
+                                        return "";
+                                    }
+
+                                    const {states, bytes} = statistics;
+                                    const statesUrl = '/ui/diagnostics/firewall/states#search=' +
+                                        encodeURIComponent(row.ip_address);
+                                    const bytesContent = bytes > 0 ? `
+                                        <span data-toggle="tooltip" title="{{ lang._('Bytes') }}: ${bytes.toLocaleString()}">
+                                            <i class="fa fa-fw fa-database"></i> ${byteFormat(bytes, 1)}
+                                        </span>
+                                    ` : '';
+
+                                    return `
+                                        <div class="stats-cell">
+                                            <span data-toggle="tooltip" title="{{ lang._('States') }}: ${states.toLocaleString()}">
+                                                <a href="${statesUrl}" target="_blank" rel="noopener noreferrer">
+                                                    <i class="fa fa-fw fa-chart-line"></i> ${byteFormat(states, 1, true)}
+                                                </a>
+                                            </span>
+                                            ${bytesContent}
+                                        </div>
+                                    `;
                                 }
                             }
                         }
                         });
                         grid.on('loaded.rs.jquery.bootgrid', function() {
-                            resolveHostnames(grid.data('UIBootgrid'));
+                            updateAccessibleColumns(grid);
                         });
                     } else {
                         $("#grid-hosts").bootgrid('reload');
@@ -140,6 +171,26 @@
     });
 </script>
 
+<style>
+    .stats-cell {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 10px;
+        align-items: center;
+        container-type: inline-size;
+    }
+
+    .stats-cell > span {
+        white-space: nowrap;
+    }
+
+    @container (max-width: 160px) {
+        .stats-cell > span {
+            flex: 1 1 50%;
+        }
+    }
+</style>
+
 <ul class="nav nav-tabs" data-tabs="tabs" id="maintabs">
     <li><a data-toggle="tab" href="#settings" id="settings_tab">{{ lang._('Settings') }}</a></li>
     <li><a data-toggle="tab" href="#hosts" id="discovered_tab">{{ lang._('Discovered Hosts') }}</a></li>
@@ -154,13 +205,14 @@
         <table id="grid-hosts" class="table table-condensed table-hover table-striped table-responsive">
             <thead>
                 <tr>
+                    <th data-column-id="first_seen" data-visible="false" data-type="string" data-width="160px">{{ lang._('First Seen') }}</th>
+                    <th data-column-id="last_seen" data-type="string" data-formatter="isodatetime" data-width="160px">{{ lang._('Last Seen') }}</th>
                     <th data-column-id="interface_name" data-type="string">{{ lang._('Interface') }}</th>
-                    <th data-column-id="ip_address">{{ lang._('IP Address') }}</th>
-                    <th data-column-id="hostname" data-type="string" data-formatter="hostname" data-sortable="false">{{ lang._('Hostname') }}</th>
-                    <th data-column-id="ether_address" data-type="string">{{ lang._('MAC Address') }}</th>
+                    <th data-column-id="ip_address" data-min-width="260px">{{ lang._('IP Address') }}</th>
+                    <th data-column-id="hostname" data-visible="false" data-type="string" data-formatter="hostname" data-sortable="false">{{ lang._('Hostname') }}</th>
+                    <th data-column-id="ether_address" data-type="string" data-min-width="160px">{{ lang._('MAC Address') }}</th>
                     <th data-column-id="organization_name" data-type="string">{{ lang._('Organization') }}</th>
-                    <th data-column-id="first_seen" data-visible="false" data-type="string">{{ lang._('First Seen') }}</th>
-                    <th data-column-id="last_seen" data-type="string" data-formatter="isodatetime">{{ lang._('Last Seen') }}</th>
+                    <th data-column-id="statistics" data-visible="false" data-formatter="statistics" data-sortable="false">{{ lang._('Statistics') }}</th>
                 </tr>
             </thead>
             <tbody>

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Copyright (C) 2019 Deciso B.V.
+ * Copyright (C) 2026 Deciso B.V.
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -26,45 +26,30 @@
  * POSSIBILITY OF SUCH DAMAGE.
  */
 
-function opendns_configure()
+namespace OPNsense\Firewall\FieldTypes;
+
+use OPNsense\Base\FieldTypes\BooleanField;
+
+class ScheduleActiveField extends BooleanField
 {
-    return [
-        'bootup' => ['opendns_configure_do'],
-        'local' => ['opendns_configure_do'],
-        'newwanip' => ['opendns_configure_do'],
-    ];
-}
-
-function opendns_configure_do($verbose = false)
-{
-    global $config;
-
-    if (!empty($config['opendns']['enable'])) {
-        service_log('Configure OpenDNS...', $verbose);
-
-        $result = opendns_register($config['opendns']);
-        log_msg("opendns response: $result");
-
-        service_log("done.\n", $verbose);
+    public function getValue(): string
+    {
+        $schedule = $this->getParentNode();
+        $now = new \DateTimeImmutable();
+        foreach ($schedule->timerange->iterateItems() as $range) {
+            $days = $range->position->getValues();
+            $dates = array_map(
+                fn($date) => vsprintf('%d/%d', array_pad(explode('/', $date), 2, '0')),
+                explode(',', $range->dates->getValue())
+            );
+            $matchesDay = $days ? in_array($now->format('N'), $days, true) :
+                in_array($now->format('n/j'), $dates, true);
+            $start = vsprintf('%02d:%02d', array_pad(explode(':', $range->start_time->getValue()), 2, '0'));
+            $stop = vsprintf('%02d:%02d', array_pad(explode(':', $range->stop_time->getValue()), 2, '0'));
+            if ($matchesDay && $now->format('H:i') >= $start && $now->format('H:i') < $stop) {
+                return '1';
+            }
+        }
+        return $schedule->timerange->count() === 0 ? '1' : '0';
     }
-}
-
-function opendns_xmlrpc_sync()
-{
-    return [[
-        'description' => gettext('OpenDNS'),
-        'section' => 'opendns',
-        'id' => 'opendns',
-    ]];
-}
-
-function opendns_register($pconfig)
-{
-    $ch = curl_init();
-    curl_setopt($ch, CURLOPT_URL, sprintf('https://updates.opendns.com/nic/update?hostname=%s', $pconfig['host']));
-    curl_setopt($ch, CURLOPT_USERPWD, sprintf('%s:%s', $pconfig['username'], $pconfig['password']));
-    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-    $output = curl_exec($ch);
-
-    return $output;
 }

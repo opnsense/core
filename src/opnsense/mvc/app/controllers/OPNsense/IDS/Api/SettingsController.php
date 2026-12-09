@@ -89,7 +89,7 @@ class SettingsController extends ApiMutableModelControllerBase
                     if ($sortStr != '') {
                         $sortStr .= ',';
                     }
-                    $sortStr .= $filter->sanitize($sortKey, "query") . ' ' . $sortOrd . ' ';
+                    $sortStr .= $filter->sanitize($sortKey, "query") . ' ' . $sortOrd;
                 }
             } else {
                 $sortStr = 'sid';
@@ -450,7 +450,7 @@ class SettingsController extends ApiMutableModelControllerBase
                     }
                 }
                 if (!empty($ruleinfo)) {
-                    if ($enabled == null) {
+                    if ($enabled === null) {
                         // toggle state
                         if ($ruleinfo['enabled'] == 1) {
                             $new_state = 0;
