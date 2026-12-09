@@ -50,6 +50,9 @@ class FileObject
         ?int &$would_block = null
     ) {
         $this->fhandle = fopen($filename, $mode . 'e');   /* always add close-on-exec flag to prevent fork inherit */
+        if ($this->fhandle === false) {
+            throw new \Exception("Unable to open file {$filename}.");
+        }
 
         if ($permissions != null) {
             @chmod($filename, $permissions);
