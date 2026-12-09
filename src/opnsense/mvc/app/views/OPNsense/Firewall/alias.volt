@@ -477,6 +477,8 @@
                     /* FALLTHROUGH */
                 case 'host':
                     $("#row_alias\\.cachelifetime").show();
+                    $("#alias\\.cachelifetime").attr('placeholder', $(this).val() === 'host' ?
+                        '{{ hostResolveInterval }}' : '∞');
                     /* FALLTHROUGH */
                 default:
                     $("#row_alias\\.content").show();
