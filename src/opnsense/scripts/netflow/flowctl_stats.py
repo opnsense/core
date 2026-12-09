@@ -37,7 +37,7 @@ if __name__ == '__main__':
     netflow_nodes = list()
     sp = subprocess.run(['/usr/sbin/ngctl', 'list'], capture_output=True, text=True)
     for line in sp.stdout.split("\n"):
-        if line.find('netflow_') > -1:
+        if line.find('Type: netflow') > -1:
             netflow_nodes.append(line.split()[1])
 
     for netflow_node in netflow_nodes:
