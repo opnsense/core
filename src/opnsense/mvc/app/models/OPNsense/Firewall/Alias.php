@@ -60,6 +60,17 @@ class Alias extends BaseModel
 
             $ref = $alias->__reference;
 
+            // sync with the filter_tables.conf template.
+            if (
+                $alias->updatefreq->isSet() &&
+                !in_array($alias->type->getValue(), ['host', 'url', 'urltable', 'urljson'], true)
+            ) {
+                $messages->appendMessage(new Message(
+                    gettext('Cache lifetime cannot be set for selected alias type.'),
+                    $ref . '.updatefreq'
+                ));
+            }
+
             $username = (string)$alias->username;
             $password = (string)$alias->password;
 
