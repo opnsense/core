@@ -619,6 +619,21 @@ Set to 0 to disable, remember to change your client as well.
         </grid_view>
     </field>
     <field>
+        <id>instance.dns_adapter_domain_suffix</id>
+        <label>DNS Adapter domain suffix</label>
+        <type>text</type>
+        <style>role role_server</style>
+        <help>
+            Push the ADAPTER_DOMAIN_SUFFIX DHCP option. OpenVPN 3 based clients, such as OpenVPN Connect, use the DNS Domain list
+            and DNS Domain search list for split DNS only and use this domain to complete unqualified host names.
+            OpenVPN Connect for macOS uses it in place of the local search domains while connected.
+            OpenVPN 2.x clients treat it as an alias for DOMAIN.
+        </help>
+        <grid_view>
+            <visible>false</visible>
+        </grid_view>
+    </field>
+    <field>
         <id>instance.dns_servers</id>
         <label>DNS Servers</label>
         <type>select_multiple</type>

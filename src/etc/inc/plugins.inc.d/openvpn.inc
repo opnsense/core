@@ -380,6 +380,9 @@ function openvpn_add_dhcpopts(&$settings, &$conf)
             $conf .= "push \"dhcp-option DOMAIN-SEARCH {$domain}\"\n";
         }
     }
+    if (!empty($settings['dns_adapter_domain_suffix'])) {
+        $conf .= "push \"dhcp-option ADAPTER_DOMAIN_SUFFIX {$settings['dns_adapter_domain_suffix']}\"\n";
+    }
     if (!empty($settings['dns_server1'])) {
         $conf .= "push \"dhcp-option DNS {$settings['dns_server1']}\"\n";
     }
