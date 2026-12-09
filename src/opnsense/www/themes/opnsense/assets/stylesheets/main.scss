@@ -307,7 +307,9 @@ main.page-content.col-lg-12 {
 
 #navigation.col-sidebar-left {
   width: 70px;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: none;
   background-color: transparent !important;
   border: none !important;
   > div {
