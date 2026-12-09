@@ -412,32 +412,23 @@ abstract class BaseModel
             return $class_info->newInstance(true)->getNodeContent();
         }
         $cache_filename = self::getCacheFileName();
-        $fobj = new \OPNsense\Core\FileObject($cache_filename, 'a+', 0660, LOCK_EX, 'wwwonly:wheel');
+        // Related model lookups may already hold this lock while building their own cache.
+        $would_block = 0;
+        $fobj = new \OPNsense\Core\FileObject($cache_filename, 'a+', 0660, LOCK_EX | LOCK_NB, 'wwwonly:wheel', $would_block);
+        if ($would_block) {
+            return $class_info->newInstance(true)->getNodeContent();
+        }
+
         $cache_payload = $fobj->readJson() ?? [];
-        $cached_at = $cache_payload['persisted_at'] ?? null;
-        if ($cached_at !== null && $cached_at == $persisted_at) {
-            return $cache_payload['content'];
+        if (!isset($cache_payload['persisted_at']) || $cache_payload['persisted_at'] != $persisted_at) {
+            $mdl = $class_info->newInstance(true);
+            $cache_payload = [
+                'persisted_at' => self::persistedAt(),
+                'content' => $mdl->getNodeContent()
+            ];
+            $fobj->truncate(0)->writeJson($cache_payload);
         }
-
-        // Model construction can load related model caches. Release this lock before entering that path.
-        $fobj->unlock();
-        $mdl = $class_info->newInstance(true);
-        $rebuilt_payload = [
-            'persisted_at' => self::persistedAt(),
-            'content' => $mdl->getNodeContent()
-        ];
-
-        // Keep the same handle so an invalidation during the rebuild still removes this cache.
-        $cache_payload = $fobj->lock(LOCK_EX)->seek(0)->readJson() ?? [];
-        $published_at = $cache_payload['persisted_at'] ?? null;
-        if ($published_at !== null && $published_at == $rebuilt_payload['persisted_at']) {
-            return $cache_payload['content'];
-        }
-        // A request with a different configuration snapshot may have published while we were rebuilding.
-        if ($published_at === $cached_at) {
-            $fobj->truncate(0)->writeJson($rebuilt_payload);
-        }
-        return $rebuilt_payload['content'];
+        return $cache_payload['content'];
     }
 
     /**
