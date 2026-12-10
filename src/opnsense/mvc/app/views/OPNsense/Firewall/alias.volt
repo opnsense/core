@@ -466,7 +466,7 @@
                     $("#row_alias\\.interface").show();
                     $("#row_alias\\.content").show();
                     break;
-                case 'url':  // XXX: Equivalent to urltable without a TTL; consider removing this type.
+                case 'url':  // XXX: url is hidden from new GUI selections, existing aliases are still editable (deprecation)
                     $("#row_alias\\.content").show();
                     $("#row_alias\\.authtype").show();
                     $("#alias\\.authtype").change();
