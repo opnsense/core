@@ -30,7 +30,6 @@ namespace OPNsense\Auth;
 
 use OPNsense\Base\BaseModel;
 use OPNsense\Base\Messages\Message;
-use OPNsense\Base\UserException;
 
 /**
  * Class Group
@@ -45,7 +44,7 @@ class Group extends BaseModel
     {
         $messages = parent::performValidation($validateFullModel);
 
-        $system_group_exists = static function (string $name): bool {
+        $system_group_exists = static function (string $name): ?bool {
             static $system_groups = null;
             if ($system_groups === null) {
                 $groups = [];
@@ -64,8 +63,8 @@ class Group extends BaseModel
                         }
                     }
                 } catch (\RuntimeException $exception) {
-                    // uh oh, that's really bad
-                    throw new UserException(gettext('Unable to read system groups.'));
+                    error_log('Unable to read system groups (/etc/group).');
+                    return null;
                 }
                 $system_groups = $groups;
             }
@@ -77,11 +76,17 @@ class Group extends BaseModel
                 continue;
             }
             $key = $node->__reference;
-            if ($node->name->isFieldChanged() && $system_group_exists((string)$node->name)) {
-                /* Prevent configured groups from taking over existing OS groups. */
-                $messages->appendMessage(
-                    new Message(gettext('This group name is reserved for system use.'), $key . '.name')
-                );
+            if ($node->name->isFieldChanged()) {
+                $exists = $system_group_exists((string)$node->name);
+                if ($exists === null) {
+                    $messages->appendMessage(
+                        new Message(gettext('Unable to read system groups. Assume all groups are reserved.'), $key . '.name')
+                    );
+                } elseif ($exists) {
+                    $messages->appendMessage(
+                        new Message(gettext('This group name is reserved for system use.'), $key . '.name')
+                    );
+                }
             }
         }
         return $messages;
