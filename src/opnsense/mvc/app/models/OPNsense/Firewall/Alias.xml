@@ -66,7 +66,7 @@
                 </interface>
                 <counters type="BooleanField"/>
                 <updatefreq type="NumericField">
-                    <ValidationMessage>Refresh frequency should be a numeric value or left empty.</ValidationMessage>
+                    <ValidationMessage>Cache lifetime should be a numeric value or left empty.</ValidationMessage>
                 </updatefreq>
                 <content type=".\AliasContentField"/>
                 <password type="TextField"/>
@@ -106,6 +106,8 @@
                 <out_pass_p type="IntegerField" volatile="true"/>
                 <out_pass_b type="IntegerField" volatile="true"/>
                 <description type="DescriptionField"/>
+                <!-- Keep derived fields last: setNodes() applies input in model order, so they override posted storage fields. -->
+                <cachelifetime type=".\CacheLifetimeField" volatile="true"/>
             </alias>
         </aliases>
     </items>
