@@ -38,6 +38,8 @@ require_once("system.inc");
 $a_group = &config_read_array('system', 'group');
 /* XXX: both webgui and console(ssh) use the same config reference, but may not support the same options */
 $a_authmode = auth_get_authserver_list('WebGui');
+$webgui_tls_groups = json_decode(configd_run('system tls groups-versions'), true) ?? [];
+$saved_tls_groups = $config['system']['webgui']['ssl-groups'] ?? '';
 $ssh_rekeylimit_choices = [
   '' => gettext('System defaults'),
   'default 60s' => gettext('60 seconds'),
@@ -59,6 +61,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     $pconfig['ssl-certref'] = $config['system']['webgui']['ssl-certref'];
     $pconfig['compression'] = isset($config['system']['webgui']['compression']) ? $config['system']['webgui']['compression'] : null;
     $pconfig['ssl-ciphers'] = !empty($config['system']['webgui']['ssl-ciphers']) ? explode(':', $config['system']['webgui']['ssl-ciphers']) : [];
+    $pconfig['ssl-groups'] = $saved_tls_groups !== '' ? explode(':', $saved_tls_groups) : [];
     $pconfig['ssl-hsts'] = isset($config['system']['webgui']['ssl-hsts']);
     $pconfig['disablehttpredirect'] = isset($config['system']['webgui']['disablehttpredirect']);
     $pconfig['httpaccesslog'] = isset($config['system']['webgui']['httpaccesslog']);
@@ -152,12 +155,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         }
     }
 
+    $has_tls13_cipher = false;
     if (!empty($pconfig['ssl-ciphers'])) {
         $ciphers = json_decode(configd_run("system ssl ciphers"), true) ?? [];
         foreach ($ciphers as $cipher => $settings) {
-            if ($settings['version'] == 'TLSv1.3' && in_array($cipher, $pconfig['ssl-ciphers'])
-                    && !in_array('TLS_AES_128_GCM_SHA256', $pconfig['ssl-ciphers'])) {
-                $input_errors[] = gettext('A TLS 1.3-compliant application MUST implement the TLS_AES_128_GCM_SHA256 according to RFC 8446.');
+            if ($settings['version'] == 'TLSv1.3' && in_array($cipher, $pconfig['ssl-ciphers'])) {
+                $has_tls13_cipher = true;
+                if (!in_array('TLS_AES_128_GCM_SHA256', $pconfig['ssl-ciphers'])) {
+                    $input_errors[] = gettext('A TLS 1.3-compliant application MUST implement the TLS_AES_128_GCM_SHA256 according to RFC 8446.');
+                }
                 break;
             }
         }
@@ -167,9 +173,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         $input_errors[] = gettext('Invalid rekey limit option.');
     }
 
+    $selected_tls_groups = $pconfig['ssl-groups'] ?? [];
+    if (!is_array($selected_tls_groups)) {
+        $input_errors[] = gettext('Invalid TLS key exchange group selection.');
+    } else {
+        $requires_tls13 = !empty($selected_tls_groups);
+        foreach ($selected_tls_groups as $group) {
+            if (is_array($group) || strlen($group) === 0 || !isset($webgui_tls_groups[$group])) {
+                $input_errors[] = gettext('Invalid TLS key exchange group selection.');
+                $requires_tls13 = false;
+                break;
+            }
+            if ($webgui_tls_groups[$group] === 'TLSv1.2') {
+                $requires_tls13 = false;
+            }
+        }
+        if ($requires_tls13 && !empty($pconfig['ssl-ciphers']) && !$has_tls13_cipher) {
+            $input_errors[] = gettext('The selected TLS key exchange groups require TLS 1.3. Select TLS 1.3 cipher suites or leave SSL Ciphers empty to use the defaults.');
+        }
+    }
+
     if (count($input_errors) == 0) {
         $newinterfaces = !empty($pconfig['webguiinterfaces']) ? implode(',', $pconfig['webguiinterfaces']) : '';
         $newciphers = !empty($pconfig['ssl-ciphers']) ? implode(':', $pconfig['ssl-ciphers']) : '';
+        $newgroups = implode(':', array_unique($selected_tls_groups));
 
         $restart_webgui = $config['system']['webgui']['protocol'] != $pconfig['webguiproto'] ||
             ($config['system']['webgui']['session_timeout'] ?? '') != $pconfig['session_timeout'] ||
@@ -177,6 +204,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
             $config['system']['webgui']['ssl-certref'] != $pconfig['ssl-certref'] ||
             $config['system']['webgui']['compression'] != $pconfig['compression'] ||
             $config['system']['webgui']['ssl-ciphers'] != $newciphers ||
+            $saved_tls_groups !== $newgroups ||
             $config['system']['webgui']['interfaces'] != $newinterfaces ||
             empty($config['system']['webgui']['noroot']) != empty($pconfig['noroot']) ||
             empty($pconfig['httpaccesslog']) != empty($config['system']['webgui']['httpaccesslog']) ||
@@ -189,6 +217,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         $config['system']['webgui']['port'] = $pconfig['webguiport'];
         $config['system']['webgui']['ssl-certref'] = $pconfig['ssl-certref'];
         $config['system']['webgui']['ssl-ciphers'] = $newciphers;
+        $config['system']['webgui']['ssl-groups'] = $newgroups;
         $config['system']['webgui']['interfaces'] = $newinterfaces;
         $config['system']['webgui']['compression'] = $pconfig['compression'];
 
@@ -590,21 +619,46 @@ $(document).ready(function() {
                 <td>
                     <select name="ssl-ciphers[]" class="selectpicker" multiple="multiple" data-live-search="true" title="<?=gettext("System defaults");?>">
 <?php
-                    $ciphers = json_decode(configd_run("system ssl ciphers"), true);
-                    if ($ciphers == null) {
-                        $ciphers = [];
-                    }
+                    $ciphers = json_decode(configd_run("system ssl ciphers"), true) ?? [];
                     ksort($ciphers);
-                    foreach ($ciphers as $cipher => $cipher_data):?>
-                      <option value="<?=$cipher;?>" <?= !empty($pconfig['ssl-ciphers']) && in_array($cipher, $pconfig['ssl-ciphers']) ? 'selected="selected"' : '' ?>>
-                        <?=!empty($cipher_data['description']) ? $cipher_data['description'] : $cipher;?>
-                      </option>
+                    $tls13_ciphers = array_filter($ciphers, fn ($cipher) => $cipher['version'] === 'TLSv1.3');
+                    $cipher_groups = [
+                        [gettext('TLS 1.3'), $tls13_ciphers],
+                        [gettext('TLS 1.2 and earlier'), array_diff_key($ciphers, $tls13_ciphers)],
+                    ];
+                    foreach ($cipher_groups as [$label, $group]):
+                        if (!$group) {
+                            continue;
+                        }
+?>
+                      <optgroup label="<?=htmlspecialchars($label);?>">
+<?php foreach ($group as $cipher => $cipher_data): ?>
+                        <option value="<?=htmlspecialchars($cipher);?>" <?= in_array($cipher, $pconfig['ssl-ciphers'] ?? []) ? 'selected="selected"' : '' ?>>
+                          <?=htmlspecialchars($cipher_data['description'] ?: $cipher);?>
+                        </option>
+<?php endforeach; ?>
+                      </optgroup>
 <?php
                     endforeach;?>
                     </select>
                     <div class="hidden" data-for="help_for_sslciphers">
                       <?=gettext("Limit SSL cipher selection in case the system defaults are undesired. Note that restrictive use may lead to an inaccessible web GUI.");?>
                     </div>
+                </td>
+              </tr>
+              <tr class="ssl_opts">
+                <td><a id="help_for_sslgroups" href="#" class="showhelp"><i class="fa fa-info-circle"></i></a> <?=gettext('TLS Key Exchange Groups'); ?></td>
+                <td>
+                  <select name="ssl-groups[]" class="selectpicker" multiple="multiple" data-live-search="true" title="<?=gettext('System defaults');?>">
+<?php foreach (array_keys($webgui_tls_groups) as $group): ?>
+                    <option value="<?=htmlspecialchars($group);?>" <?= in_array($group, (array)($pconfig['ssl-groups'] ?? []), true) ? 'selected="selected"' : '' ?>>
+                      <?=htmlspecialchars($group);?>
+                    </option>
+<?php endforeach; ?>
+                  </select>
+                  <div class="hidden" data-for="help_for_sslgroups">
+                    <?=gettext('Leave empty to use the default TLS groups. Clients must support at least one selected group to access the web GUI. Selecting only TLS 1.3 groups requires clients to use TLS 1.3. Note that restrictive use may lead to an inaccessible web GUI.');?>
+                  </div>
                 </td>
               </tr>
               <tr>

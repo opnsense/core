@@ -28,18 +28,53 @@
     --------------------------------------------------------------------------------------
     return all available dhgroups / curves
 """
+import argparse
 import os
 import subprocess
+import sys
 import ujson
 
+
+def openssl_output(env, *args):
+    try:
+        return subprocess.run(
+            ['/usr/local/bin/openssl', *args],
+            capture_output=True,
+            text=True,
+            env=env,
+            check=True
+        ).stdout
+    except (OSError, subprocess.CalledProcessError) as error:
+        print(getattr(error, 'stderr', None) or str(error), file=sys.stderr)
+        return ''
+
+
+def tls_groups(env, version):
+    groups = openssl_output(env, 'list', version, '-tls-groups').strip().split(':')
+    return [group for group in groups if group.isascii() and group.isalnum()]
+
+
 if __name__ == '__main__':
-    result = {}
-    # dhgroup params can't be queried from openssl.
-    for item in ['ffdhe2048', 'ffdhe3072', 'ffdhe4096', 'ffdhe6144', 'ffdhe8192', 'X25519', 'X448']:
-        result[item] = item
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--with-versions', action='store_true', help='list TLS 1.3 groups with their minimum TLS version')
+    args = parser.parse_args()
+
     # use opnsense.cnf template to avoid generic config constraints limiting options
     ossl_env = os.environ.copy()
     ossl_env['OPENSSL_CONF'] = '/usr/local/etc/ssl/opnsense.cnf'
+    result = {}
+
+    if args.with_versions:
+        tls12 = set(tls_groups(ossl_env, '-tls1_2'))
+        if tls12:
+            for group in tls_groups(ossl_env, '-tls1_3'):
+                result[group] = 'TLSv1.2' if group in tls12 else 'TLSv1.3'
+        print(ujson.dumps(result))
+        sys.exit(0)
+
+    # dhgroup params can't be queried from openssl.
+    for item in ['ffdhe2048', 'ffdhe3072', 'ffdhe4096', 'ffdhe6144', 'ffdhe8192', 'X25519', 'X448']:
+        result[item] = item
     sp = subprocess.run(
         ['/usr/local/bin/openssl', 'ecparam', '-list_curves'],
         capture_output=True,
