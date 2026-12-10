@@ -466,11 +466,16 @@
                     $("#row_alias\\.interface").show();
                     $("#row_alias\\.content").show();
                     break;
+                // XXX: Equivalent to urltable without a TTL; consider removing this type.
+                case 'url':
+                    $("#row_alias\\.content").show();
+                    $("#row_alias\\.authtype").show();
+                    $("#alias\\.authtype").change();
+                    break;
                 case 'urljson':
                     $("#row_alias\\.path_expression").show();
                     /* FALLTHROUGH */
                 case 'urltable':
-                case 'url':
                     $("#row_alias\\.authtype").show();
 
                     $("#alias\\.authtype").change();
