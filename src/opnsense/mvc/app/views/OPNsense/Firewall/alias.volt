@@ -483,7 +483,7 @@
                 case 'host':
                     $("#row_alias\\.cachelifetime").show();
                     $("#alias\\.cachelifetime").attr('placeholder', $(this).val() === 'host' ?
-                        '{{ hostResolveInterval }}' : '∞');
+                        '{{ hostResolveInterval }}' : '∞');  // urltable, urljson have no ttl per default
                     /* FALLTHROUGH */
                 default:
                     $("#row_alias\\.content").show();
