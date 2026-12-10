@@ -44,7 +44,7 @@ class Group extends BaseModel
     {
         $messages = parent::performValidation($validateFullModel);
 
-        $system_group_exists = static function (string $name): ?bool {
+        $system_group_exists = static function (string $name): bool {
             static $system_groups = null;
             if ($system_groups === null) {
                 $groups = [];
@@ -64,7 +64,7 @@ class Group extends BaseModel
                     }
                 } catch (\RuntimeException $exception) {
                     error_log('Unable to read system groups (/etc/group).');
-                    return null;
+                    return true;  // assume all groups are reserved as failsafe
                 }
                 $system_groups = $groups;
             }
@@ -76,17 +76,10 @@ class Group extends BaseModel
                 continue;
             }
             $key = $node->__reference;
-            if ($node->name->isFieldChanged()) {
-                $exists = $system_group_exists((string)$node->name);
-                if ($exists === null) {
-                    $messages->appendMessage(
-                        new Message(gettext('Unable to read system groups. Assume all groups are reserved.'), $key . '.name')
-                    );
-                } elseif ($exists) {
-                    $messages->appendMessage(
-                        new Message(gettext('This group name is reserved for system use.'), $key . '.name')
-                    );
-                }
+            if ($node->name->isFieldChanged() && $system_group_exists((string)$node->name)) {
+                $messages->appendMessage(
+                    new Message(gettext('This group name is reserved for system use.'), $key . '.name')
+                );
             }
         }
         return $messages;
