@@ -466,25 +466,43 @@
                     $("#row_alias\\.interface").show();
                     $("#row_alias\\.content").show();
                     break;
-                // XXX: Equivalent to urltable without a TTL; consider removing this type.
-                case 'url':
+                case 'url':  // XXX: Equivalent to urltable without a TTL; consider removing this type.
                     $("#row_alias\\.content").show();
                     $("#row_alias\\.authtype").show();
                     $("#alias\\.authtype").change();
                     break;
                 case 'urljson':
+                    $("#row_alias\\.content").show();
                     $("#row_alias\\.path_expression").show();
-                    /* FALLTHROUGH */
-                case 'urltable':
                     $("#row_alias\\.authtype").show();
-
                     $("#alias\\.authtype").change();
-                    /* FALLTHROUGH */
-                case 'host':
                     $("#row_alias\\.cachelifetime").show();
-                    $("#alias\\.cachelifetime").attr('placeholder', $(this).val() === 'host' ?
-                        '{{ hostResolveInterval }}' : '∞');  // urltable, urljson have no ttl per default
-                    /* FALLTHROUGH */
+                    $("#alias\\.cachelifetime").attr('placeholder', '∞');
+                    break;
+                case 'urltable':
+                    $("#row_alias\\.content").show();
+                    $("#row_alias\\.authtype").show();
+                    $("#alias\\.authtype").change();
+                    $("#row_alias\\.cachelifetime").show();
+                    $("#alias\\.cachelifetime").attr('placeholder', '∞');
+                    break;
+                case 'host':
+                    $("#row_alias\\.content").show();
+                    $("#row_alias\\.cachelifetime").show();
+                    $("#alias\\.cachelifetime").attr('placeholder', '{{ hostResolveInterval }}');
+                    break;
+                case 'network':
+                    $("#row_alias\\.content").show();
+                    break;
+                case 'mac':
+                    $("#row_alias\\.content").show();
+                    break;
+                case 'port':
+                    $("#row_alias\\.content").show();
+                    break;
+                case 'internal':
+                    $("#row_alias\\.content").show();
+                    break;
                 default:
                     $("#row_alias\\.content").show();
                     break;
