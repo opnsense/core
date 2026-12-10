@@ -297,7 +297,7 @@
                         </Legacy>
                     </OptionValues>
                 </data-ciphers-fallback>
-                <tls-groups type=".\TLSGroupField">
+                <tls-groups type="OPNsense\Trust\FieldTypes\TLSGroupField">
                     <Multiple>Y</Multiple>
                 </tls-groups>
                 <tls_key type="ModelRelationField">

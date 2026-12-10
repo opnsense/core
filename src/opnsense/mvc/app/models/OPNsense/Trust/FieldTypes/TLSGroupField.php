@@ -26,13 +26,17 @@
  * POSSIBILITY OF SUCH DAMAGE.
  */
 
-namespace OPNsense\OpenVPN\FieldTypes;
+namespace OPNsense\Trust\FieldTypes;
 
 use OPNsense\Base\FieldTypes\BaseListField;
 use OPNsense\Core\Backend;
 
 class TLSGroupField extends BaseListField
 {
+    // RFC 10024 hybrid TLS groups and the standalone ML-KEM groups in OpenSSL.
+    private const HYBRID_GROUPS = ['x25519mlkem768', 'secp256r1mlkem768', 'secp384r1mlkem1024'];
+    private const POST_QUANTUM_GROUPS = ['mlkem512', 'mlkem768', 'mlkem1024'];
+
     private static ?array $groupVersions = null;
 
     private function getGroupVersions(): array
@@ -47,6 +51,27 @@ class TLSGroupField extends BaseListField
     {
         $groups = array_keys($this->getGroupVersions());
         $this->internalOptionList = array_combine($groups, $groups);
+    }
+
+    public static function formatGroupList(array $groups): string
+    {
+        $hybridGroups = [];
+        $postQuantumGroups = [];
+        $otherGroups = [];
+        foreach ($groups as $group) {
+            $name = strtolower($group);
+            if (in_array($name, self::HYBRID_GROUPS, true)) {
+                $hybridGroups[] = $group;
+            } elseif (in_array($name, self::POST_QUANTUM_GROUPS, true)) {
+                $postQuantumGroups[] = $group;
+            } else {
+                $otherGroups[] = $group;
+            }
+        }
+
+        // Separate tiers allow the server to request a preferred key share before falling back.
+        $tiers = array_filter([$hybridGroups, $postQuantumGroups, $otherGroups]);
+        return implode('/', array_map(static fn (array $tier) => implode(':', $tier), $tiers));
     }
 
     public function requiresTLS13(): bool

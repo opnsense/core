@@ -942,7 +942,6 @@
 /usr/local/opnsense/mvc/app/models/OPNsense/OpenVPN/FieldTypes/InstanceField.php
 /usr/local/opnsense/mvc/app/models/OPNsense/OpenVPN/FieldTypes/OpenVPNServerField.php
 /usr/local/opnsense/mvc/app/models/OPNsense/OpenVPN/FieldTypes/RemoteHostField.php
-/usr/local/opnsense/mvc/app/models/OPNsense/OpenVPN/FieldTypes/TLSGroupField.php
 /usr/local/opnsense/mvc/app/models/OPNsense/OpenVPN/FieldTypes/VPNIdField.php
 /usr/local/opnsense/mvc/app/models/OPNsense/OpenVPN/Migrations/M1_0_0.php
 /usr/local/opnsense/mvc/app/models/OPNsense/OpenVPN/OpenVPN.php
@@ -979,6 +978,7 @@
 /usr/local/opnsense/mvc/app/models/OPNsense/Trust/Cert.xml
 /usr/local/opnsense/mvc/app/models/OPNsense/Trust/FieldTypes/CAsField.php
 /usr/local/opnsense/mvc/app/models/OPNsense/Trust/FieldTypes/CertificatesField.php
+/usr/local/opnsense/mvc/app/models/OPNsense/Trust/FieldTypes/TLSGroupField.php
 /usr/local/opnsense/mvc/app/models/OPNsense/Trust/General.php
 /usr/local/opnsense/mvc/app/models/OPNsense/Trust/General.xml
 /usr/local/opnsense/mvc/app/models/OPNsense/Trust/Migrations/M1_0_0.php

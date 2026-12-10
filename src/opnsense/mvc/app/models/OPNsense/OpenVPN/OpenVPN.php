@@ -30,6 +30,7 @@ namespace OPNsense\OpenVPN;
 
 use OPNsense\Base\Messages\Message;
 use OPNsense\Base\BaseModel;
+use OPNsense\Trust\FieldTypes\TLSGroupField;
 use OPNsense\Trust\Store;
 use OPNsense\Core\Config;
 use OPNsense\Core\File;
@@ -763,7 +764,7 @@ class OpenVPN extends BaseModel
                     }
                 }
                 if ($node->{'tls-groups'}->isSet()) {
-                    $options['tls-groups'] = str_replace(',', ':', (string)$node->{'tls-groups'});
+                    $options['tls-groups'] = TLSGroupField::formatGroupList($node->{'tls-groups'}->getValues());
                     if ($node->{'tls-groups'}->requiresTLS13()) {
                         $options['tls-version-min'] = '1.3';
                     }

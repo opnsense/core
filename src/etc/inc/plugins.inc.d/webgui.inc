@@ -446,7 +446,7 @@ EOD;
             $available_groups = json_decode(configd_run('system tls groups-versions'), true) ?? [];
             $selected_groups = array_intersect(explode(':', $configured_groups), array_keys($available_groups));
             if ($selected_groups) {
-                $ssl_conf['Groups'] = implode(':', $selected_groups);
+                $ssl_conf['Groups'] = \OPNsense\Trust\FieldTypes\TLSGroupField::formatGroupList($selected_groups);
                 $group_versions = array_intersect_key($available_groups, array_flip($selected_groups));
                 $ssl_conf['MinProtocol'] = in_array('TLSv1.2', $group_versions) ? $ssl_conf['MinProtocol'] : 'TLSv1.3';
             }
