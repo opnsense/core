@@ -82,7 +82,7 @@ class Alias extends BaseModel
             // Only saved URL aliases may retain this legacy type
             if ($alias->type->isEqual('url') && !isset($legacyUrlTypes[$alias->getAttribute('uuid')])) {
                 $messages->appendMessage(new Message(
-                    gettext('The url alias type is deprecated. Use urltable type instead.'),
+                    gettext('The "url" alias type is deprecated, use "urltable" instead.'),
                     $ref . '.type'
                 ));
             }
