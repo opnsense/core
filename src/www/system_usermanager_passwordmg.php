@@ -151,7 +151,10 @@ $( document ).ready(function() {
               action: function(dialogRef) {
                 $.post(window.location, {request_otp_seed: '1'}, function(data) {
                       if (data.status && data.status === "ok") {
-                          $('#otp_qrcode').qrcode(data.otp_seed_url);
+                          const qr = qrcode(0, 'M');
+                          qr.addData(data.otp_seed_url);
+                          qr.make();
+                          $('#otp_qrcode').html(qr.createSvgTag(3));
                       } else {
                           $('#otp_qrcode').append(
                               $("<i/>").addClass("fa fa-4x fa-close")
@@ -172,7 +175,6 @@ $( document ).ready(function() {
 
 <script src="<?= cache_safe('/ui/js/qrcode.js') ?>"></script>
 <script src="<?= cache_safe('/ui/js/qrcode_UTF8.js') ?>"></script>
-<script src="<?= cache_safe('/ui/js/jquery.qrcode.js') ?>"></script>
 <body>
 <?php include("fbegin.inc"); ?>
   <section class="page-content-main">
