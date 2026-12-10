@@ -41,12 +41,6 @@ $(document).ready(function () {
     const aLayers     = [layer_a, layer2_a];
     const divLayers   = [layer_div, layer2_div];
 
-    // --- Layout measurements ---
-    const itemWidth = document.querySelector('#navigation.col-sidebar-left > div > nav > #mainmenu > div > a.list-group-item')?.offsetWidth ?? 70;
-    const navHeight =
-        (layer_a.length * itemWidth) +
-        ($('.navbar').height() + $('.page-foot').height() - $('a.list-group-item').height());
-
     // --- Helpers ---
     const isSidebarLeft  = () => navigation.hasClass('col-sidebar-left');
     const isSidebarHidden = () => navigation.hasClass('col-sidebar-hidden');
@@ -176,12 +170,9 @@ $(document).ready(function () {
     });
 
     // --- Window resize ---
-    // iOS FIX: window.innerHeight instead of $(window).height() for correct
-    // Viewport on Safari/iPad (correctly considers tab and address bars)
     $(window).on('resize', function () {
-        const winHeight = window.innerHeight;
         const winWidth  = window.innerWidth;
-        const tooSmall  = winHeight < navHeight || winWidth < 760;
+        const tooSmall  = winWidth < 760;
         if (tooSmall && !isSidebarHidden()) {
             navigation.addClass('col-sidebar-hidden');
             offMouseEvents();
@@ -202,8 +193,7 @@ $(document).ready(function () {
     });
 
     // --- Init: check viewport on page load before showing sidebar ---
-    // iOS FIX: window.innerHeight instead of $(window).height()
-    const tooSmallOnLoad = window.innerHeight < navHeight || window.innerWidth < 760;
+    const tooSmallOnLoad = window.innerWidth < 760;
     if (tooSmallOnLoad) {
         navigation.addClass('col-sidebar-hidden');
         offMouseEvents();
