@@ -72,10 +72,10 @@
         </grid_view>
     </field>
     <field>
-        <id>alias.updatefreq</id>
-        <label>Refresh Frequency</label>
+        <id>alias.cachelifetime</id>
+        <label>Cache Lifetime</label>
         <type>text</type>
-        <help>Refresh interval in days. Fractional values are supported (e.g. 0.5 for 12 hours). Leave empty to use the alias type default, which may refresh only once.</help>
+        <help>Cache lifetime in seconds. Leave empty to use the alias type default. Expired aliases refresh when the updater next runs, usually every minute or on an event.</help>
         <grid_view>
             <ignore>true</ignore>
         </grid_view>

@@ -412,21 +412,22 @@ abstract class BaseModel
             return $class_info->newInstance(true)->getNodeContent();
         }
         $cache_filename = self::getCacheFileName();
-        $fobj = new \OPNsense\Core\FileObject($cache_filename, 'a+', 0660, LOCK_EX, 'wwwonly:wheel');
+        // Related model lookups may already hold this lock while building their own cache.
+        $would_block = 0;
+        $fobj = new \OPNsense\Core\FileObject($cache_filename, 'a+', 0660, LOCK_EX | LOCK_NB, 'wwwonly:wheel', $would_block);
+        if ($would_block) {
+            return $class_info->newInstance(true)->getNodeContent();
+        }
+
         $cache_payload = $fobj->readJson() ?? [];
         if (!isset($cache_payload['persisted_at']) || $cache_payload['persisted_at'] != $persisted_at) {
-            /**
-             * cache invalid or expired, calculate new content
-             * We assume we don't need dynamic content as the cost might be high and is certainly not cacheable
-             * using the same logic.
-             **/
+            // build the cache from a lazily loaded model
             $mdl = $class_info->newInstance(true);
             $cache_payload = [
                 'persisted_at' => self::persistedAt(),
                 'content' => $mdl->getNodeContent()
             ];
             $fobj->truncate(0)->writeJson($cache_payload);
-            unset($fobj);
         }
         return $cache_payload['content'];
     }

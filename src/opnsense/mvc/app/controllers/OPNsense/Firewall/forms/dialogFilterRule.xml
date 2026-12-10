@@ -320,7 +320,6 @@
         <id>rule.sched</id>
         <label>Schedule</label>
         <type>dropdown</type>
-        <advanced>true</advanced>
         <grid_view>
             <visible>false</visible>
             <formatter>sched</formatter>
