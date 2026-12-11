@@ -167,7 +167,10 @@ if __name__ == '__main__':
                 }
             else:
                 result['jobs'][job] = {'status': 'ok'}
-                settings = load_settings(all_jobs[job])
+                try:
+                    settings = load_settings(all_jobs[job])
+                except FileNotFoundError:
+                    continue # This one might have been killed
                 log_target = "%s%s.log" % (TEMP_DIR, job)
                 args = [
                     '/usr/sbin/daemon',
