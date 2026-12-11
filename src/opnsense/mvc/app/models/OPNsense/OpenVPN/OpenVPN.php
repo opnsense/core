@@ -251,6 +251,7 @@ class OpenVPN extends BaseModel
                 'description',
                 'dns_domain',
                 'dns_domain_search',
+                'dns_adapter_domain_suffix',
                 'tunnel_network',
                 'tunnel_networkv6',
                 'route_gateway',
@@ -692,6 +693,9 @@ class OpenVPN extends BaseModel
                         foreach (explode(',', (string)$node->dns_domain_search) as $opt) {
                             $options['push'][] = "\"dhcp-option DOMAIN-SEARCH {$opt}\"";
                         }
+                    }
+                    if (!$node->dns_adapter_domain_suffix->isEmpty()) {
+                        $options['push'][] = "\"dhcp-option ADAPTER_DOMAIN_SUFFIX {$node->dns_adapter_domain_suffix}\"";
                     }
                     if (!$node->dns_servers->isEmpty()) {
                         foreach (explode(',', (string)$node->dns_servers) as $opt) {

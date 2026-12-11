@@ -65,6 +65,7 @@
                 <dns_domain_search type="HostnameField">
                     <AsList>Y</AsList>
                 </dns_domain_search>
+                <dns_adapter_domain_suffix type="HostnameField"/>
                 <dns_servers type="NetworkField">
                     <NetMaskAllowed>N</NetMaskAllowed>
                     <AsList>Y</AsList>
@@ -404,6 +405,7 @@
                 <dns_domain_search type="HostnameField">
                     <AsList>Y</AsList>
                 </dns_domain_search>
+                <dns_adapter_domain_suffix type="HostnameField"/>
                 <dns_servers type="NetworkField">
                     <NetMaskAllowed>N</NetMaskAllowed>
                     <AsList>Y</AsList>
