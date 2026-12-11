@@ -87,11 +87,21 @@
         $("#btn_start_new").SimpleActionButton({
             onPreAction: function() {
                 const dfObj = new $.Deferred();
-                let callb = function (data) {
+                let callb = async function (data) {
                     if (data.result && data.result === 'ok') {
-                        ajaxCall("/api/diagnostics/ping/start/" + data.uuid, {}, function(){
-                            $("#ping_jobs_tab").click();
-                        });
+                        const uuids = data.uuids;
+                        for (let i = 0; i < uuids.length; i += 40) {
+                            const batch = uuids.slice(i, i + 40);
+                            try {
+                                await $.ajax({
+                                    type: 'POST',
+                                    url: '/api/diagnostics/ping/start/' + batch.join(),
+                                });
+                            } catch (error) {
+                                console.error('Ping batch failed:', batch, error);
+                            }
+                        }
+                        $("#ping_jobs_tab").click();
                     }
                     dfObj.reject(); /* do not execute regular data_endpoint */
                 }
