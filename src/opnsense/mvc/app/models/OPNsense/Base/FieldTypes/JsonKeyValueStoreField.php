@@ -108,16 +108,6 @@ class JsonKeyValueStoreField extends BaseListField
     }
 
     /**
-     * @param string $value set TTL for config action
-     */
-    public function setConfigdPopulateTTL($value)
-    {
-        if (is_numeric($value)) {
-            $this->internalConfigdPopulateTTL = $value;
-        }
-    }
-
-    /**
      * populate selection data
      */
     protected function actionPostLoadingEvent()
