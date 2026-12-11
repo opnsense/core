@@ -180,10 +180,6 @@ class AliasController extends ApiMutableModelControllerBase
     public function getItemAction($uuid = null)
     {
         $response = $this->getBase("alias", "aliases.alias", $uuid);
-        // XXX: url is hidden from new GUI selections, existing aliases are still editable (deprecation)
-        if (empty($response['alias']['type']['url']['selected'])) {
-            unset($response['alias']['type']['url']);
-        }
         $selected_aliases = array_keys($response['alias']['content'] ?? []);
         foreach ($this->getModel()->aliasIterator() as $alias) {
             if (!in_array($alias['name'], $selected_aliases)) {

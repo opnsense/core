@@ -1,6 +1,6 @@
 <model>
     <mount>//OPNsense/Firewall/Alias</mount>
-    <version>1.0.1</version>
+    <version>1.0.2</version>
     <description>Firewall aliases</description>
     <items>
         <geoip>
@@ -28,7 +28,6 @@
                         <host>Host(s)</host>
                         <network>Network(s)</network>
                         <port>Port(s)</port>
-                        <url>URL (IPs)</url>  <!-- XXX: url is hidden from new GUI selections, existing aliases are still editable (deprecation) -->
                         <urltable>URL Table (IPs)</urltable>
                         <urljson>URL Table in JSON format (IPs)</urljson>
                         <geoip>GeoIP</geoip>

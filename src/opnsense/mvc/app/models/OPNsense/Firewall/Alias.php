@@ -53,11 +53,6 @@ class Alias extends BaseModel
     {
         $messages = parent::performValidation($validateFullModel);
 
-        $legacyUrlTypes = [];
-        foreach (Config::getInstance()->object()->xpath('//OPNsense/Firewall/Alias/aliases/alias[type="url"]') as $storedAlias) {
-            $legacyUrlTypes[(string)$storedAlias['uuid']] = true;
-        }
-
         foreach ($this->aliases->alias->iterateItems() as $alias) {
             if (!$validateFullModel && !$alias->isFieldChanged()) {
                 continue;
@@ -68,7 +63,7 @@ class Alias extends BaseModel
             // Match filter_tables.conf:
             // Configurable TTL: host, urltable, urljson
             // Fixed TTL: geoip, asn, mac, dynipv6host, authgroup
-            // No TTL: url, network, networkgroup, port, internal, external
+            // No TTL: network, networkgroup, port, internal, external
             if (
                 $alias->updatefreq->isSet() &&
                 !in_array($alias->type->getValue(), ['host', 'urltable', 'urljson'], true)
@@ -76,14 +71,6 @@ class Alias extends BaseModel
                 $messages->appendMessage(new Message(
                     gettext('Cache lifetime cannot be set for selected alias type.'),
                     $ref . '.updatefreq'
-                ));
-            }
-
-            // Only saved URL aliases may retain this legacy type
-            if ($alias->type->isEqual('url') && !isset($legacyUrlTypes[$alias->getAttribute('uuid')])) {
-                $messages->appendMessage(new Message(
-                    gettext('The "url" alias type is deprecated, use "urltable" instead.'),
-                    $ref . '.type'
                 ));
             }
 
