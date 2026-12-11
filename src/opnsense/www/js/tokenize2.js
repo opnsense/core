@@ -183,7 +183,7 @@
         this.container = $('<div class="tokenize" />').attr('id', this.id);
         this.container.append(this.tokensContainer).insertAfter(this.element);
         this.container.focusin($.proxy(function(e){
-            this.trigger('tokenize:select', [($(e.target)[0] === this.tokensContainer[0])]);
+            this.trigger('tokenize:select', [($(e.target)[0] === this.tokensContainer[0]), e]);
         }, this))
         .focusout($.proxy(function(){
             if(this.container.hasClass('focus')){
