@@ -398,7 +398,21 @@
         <label>Strict User/CN Matching</label>
         <type>dropdown</type>
         <style>selectpicker role role_server</style>
-        <help>When authenticating users, enforce a match between the Common Name of the client certificate and the username given at login.</help>
+        <help>When authenticating users, enforce a match between the Common Name of the client certificate (or the field selected in Strict User/CN field) and the username given at login.</help>
+        <grid_view>
+            <visible>false</visible>
+        </grid_view>
+    </field>
+    <field>
+        <id>instance.strictusercn_field</id>
+        <label>Strict User/CN field</label>
+        <type>dropdown</type>
+        <style>selectpicker role role_server</style>
+        <help>
+            Field of the client certificate subject that Strict User/CN Matching compares with the username given at login,
+            for example User ID (UID) when the Common Name of your client certificates holds a full name and the UID holds the
+            login name. Only this check uses the selected field; the Common Name remains the client's common name everywhere else.
+        </help>
         <grid_view>
             <visible>false</visible>
         </grid_view>

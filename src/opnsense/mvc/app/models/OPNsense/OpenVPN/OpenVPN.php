@@ -441,6 +441,7 @@ class OpenVPN extends BaseModel
                     'local_group' => $local_group,
                     'cso_login_matching' => (string)$node->username_as_common_name,
                     'strictusercn' => (string)$node->strictusercn,
+                    'strictusercn_field' => (string)$node->strictusercn_field,
                     'dev_mode' => (string)$node->dev_type,
                     'topology_subnet' => $node->topology == 'subnet' ? '1' : '0',
                     'local_port' =>  (string)$node->port,
