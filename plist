@@ -979,6 +979,7 @@
 /usr/local/opnsense/mvc/app/models/OPNsense/Trust/Cert.xml
 /usr/local/opnsense/mvc/app/models/OPNsense/Trust/FieldTypes/CAsField.php
 /usr/local/opnsense/mvc/app/models/OPNsense/Trust/FieldTypes/CertificatesField.php
+/usr/local/opnsense/mvc/app/models/OPNsense/Trust/FieldTypes/TLSGroupField.php
 /usr/local/opnsense/mvc/app/models/OPNsense/Trust/General.php
 /usr/local/opnsense/mvc/app/models/OPNsense/Trust/General.xml
 /usr/local/opnsense/mvc/app/models/OPNsense/Trust/Migrations/M1_0_0.php

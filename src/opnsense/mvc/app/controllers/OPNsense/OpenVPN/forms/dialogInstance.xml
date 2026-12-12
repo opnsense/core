@@ -321,6 +321,16 @@
         </grid_view>
     </field>
     <field>
+        <id>instance.tls-groups</id>
+        <label>TLS Key Exchange Groups</label>
+        <type>select_multiple</type>
+        <advanced>true</advanced>
+        <help>Restrict the groups allowed in the TLS control channel. Leave empty to use the default TLS groups. If only TLS 1.3 groups are selected, connections are restricted to peers using TLS 1.3.</help>
+        <grid_view>
+            <visible>false</visible>
+        </grid_view>
+    </field>
+    <field>
         <id>instance.auth</id>
         <label>Auth</label>
         <advanced>true</advanced>
