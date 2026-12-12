@@ -1046,12 +1046,24 @@ function interfaces_device_wait($device, $message = null, $timeout = 20, $flag =
 
 function interface_ppps_configure($interface)
 {
-    $ifcfg = config_read_array('interfaces', $interface, false);
-    $ppps = config_read_array('ppps', 'ppp', false);
-
-    if (!interface_ppps_capable($ifcfg, $ppps)) {
+    if (!interface_ppps_bound($interface)) {
         return true;
     }
+
+    $booting = product::getInstance()->booting();
+
+    if (!$booting && !empty(config_read_array('hasync', false)['disconnectppps'])) {
+        configdp_run('interface ppp configure', [$interface]);
+        return false;
+    }
+
+    return _interface_ppps_configure($interface, $booting);
+}
+
+function _interface_ppps_configure($interface, $booting = false)
+{
+    $ifcfg = config_read_array('interfaces', $interface, false);
+    $ppps = config_read_array('ppps', 'ppp', false);
 
     if (!isset($ifcfg['enable'])) {
         log_msg("PPP {$ifcfg['if']} is not enabled but attempted start.", LOG_ERR);
@@ -1078,11 +1090,6 @@ function interface_ppps_configure($interface)
             break;
         default:
             break;
-    }
-
-    if ($ipv4_mode != 'enable' && $ipv6_mode != 'enable') {
-        log_msg("PPP {$ifcfg['if']} found no supported IP configuration mode.", LOG_ERR);
-        return false;
     }
 
     $ppp = null;
@@ -1155,7 +1162,7 @@ function interface_ppps_configure($interface)
         }
     }
 
-    if (product::getInstance()->booting()) {
+    if ($booting) {
         log_msg("PPP start deferred during boot on '{$ifcfg['if']}'");
         file_put_contents('/tmp/pppconfigure_' . $interface, $interface);
         return false;

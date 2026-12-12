@@ -32,9 +32,49 @@ require_once("system.inc");
 require_once("config.inc");
 require_once("util.inc");
 
-# XXX at the moment the reconfiguration is for one device only
-# XXX with the script in place we can consider adding CARP glue
+function ppp_carp_defer($interface)
+{
+    if (empty(config_read_array('hasync', false)['disconnectppps'])) {
+        return false;
+    }
 
-interface_ppps_configure($argv[1] ?? '');
+    $ports = interface_ppps_hardware(get_real_interface($interface));
+
+    /* XXX this ignores MLPPP but also reduces complexity */
+    if (count($ports) != 1) {
+        return false;
+    }
+
+    $carp = legacy_interface_details($ports[0])['carp'] ?? [];
+    if (!empty($carp)) {
+        return !in_array('MASTER', array_column($carp, 'status'));
+    }
+
+    /* the parent interface may not be configured yet, so ask the configuration */
+    foreach (config_read_array('virtualip', 'vip', false) as $vip) {
+        if (($vip['mode'] ?? '') == 'carp' && get_real_interface($vip['interface']) == $ports[0]) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+exit_on_bootup();
+
+# XXX at the moment the reconfiguration is for one device only
+
+$interface = $argv[1] ?? '';
+
+if (!interface_ppps_bound($interface)) {
+    exit(0);
+}
+
+if (ppp_carp_defer($interface)) {
+    log_msg("PPP start skipped on '{$interface}', no parent device is CARP MASTER");
+    exit(0);
+}
+
+_interface_ppps_configure($interface);
 
 exit(0);

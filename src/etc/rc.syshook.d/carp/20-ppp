@@ -51,20 +51,16 @@ if (!in_array($type, ['BACKUP', 'INIT', 'MASTER'])) {
 
 list ($vhid, $iface) = explode('@', $subsystem);
 
-foreach (config_read_array('ppps', 'ppp', false) as $ppp) {
+foreach (config_read_array('interfaces', false) as $ifkey => $interface) {
     /* XXX this ignores MLPPP but also reduces complexity */
-    if ($ppp['ports'] != $iface) {
+    if (interface_ppps_hardware($interface['if']) != [$iface]) {
         continue;
     }
 
-    foreach (config_read_array('interfaces', false) as $ifkey => $interface) {
-        if ($ppp['if'] == $interface['if']) {
-            log_msg("{$iface} is connected to ppp interface {$ifkey} set new status {$type}");
-            if (in_array($type, ['BACKUP', 'INIT'])) {
-                interface_suspend($ifkey);
-            } else {
-                interface_ppps_configure($ifkey);
-            }
-        }
+    log_msg("{$iface} is connected to ppp interface {$ifkey} set new status {$type}");
+    if (in_array($type, ['BACKUP', 'INIT'])) {
+        interface_suspend($ifkey);
+    } elseif (interface_ppps_bound($ifkey)) {
+        _interface_ppps_configure($ifkey);
     }
 }
