@@ -361,15 +361,16 @@ class Filter extends BaseModel
 
         foreach ($this->npt->rule->iterateItems() as $rule) {
             if ($validateFullModel || $rule->isFieldChanged()) {
-                if (!empty((string)$rule->trackif)) {
-                    if (!empty((string)$rule->destination_net)) {
+                $ipaddrv6 = (string)$config->interfaces->{$rule->interface}->ipaddrv6;
+                if (!$rule->trackif->isEmpty()) {
+                    if (!$rule->destination_net->isEmpty()) {
                         $messages->appendMessage(new Message(
                             gettext('A track interface is only allowed without an external prefix.'),
                             $rule->trackif->__reference
                         ));
-                    } elseif ($config->interfaces->{$rule->interface}->ipaddrv6 != 'dhcp6') {
+                    } elseif ($ipaddrv6 != 'dhcp6') {
                         $messages->appendMessage(new Message(
-                            gettext('The rule interface is not in set to DHCPv6 mode.'),
+                            gettext('The rule interface must be in DHCPv6 mode.'),
                             $rule->trackif->__reference
                         ));
                     } elseif ($rule->trackif->isEqual($rule->interface) && !strlen($config->interfaces->{$rule->interface}->{'dhcp6-prefix-id'})) {
@@ -379,19 +380,24 @@ class Filter extends BaseModel
                         ));
                     } elseif (
                         !$rule->trackif->isEqual($rule->interface) && (empty($config->interfaces->{$rule->trackif}->{'track6-interface'}) ||
-                        $config->interfaces->{$rule->trackif}->{'track6-interface'} != (string)$rule->interface)
+                        !$rule->interface->isEqual($config->interfaces->{$rule->trackif}->{'track6-interface'}))
                     ) {
                         $messages->appendMessage(new Message(
                             gettext('This interface is not associated with the current rule interface.'),
                             $rule->trackif->__reference
                         ));
                     }
+                } elseif ($rule->destination_net->isEmpty() && $ipaddrv6 != 'slaac' && !Util::isIpv6Address($ipaddrv6)) {
+                    $messages->appendMessage(new Message(
+                        gettext('An external prefix or associated interface is required.'),
+                        $rule->destination_net->__reference
+                    ));
                 }
 
-                if (!empty((string)$rule->destination_net) && !empty((string)$rule->source_net)) {
+                if (!$rule->destination_net->isEmpty() && !$rule->source_net->isEmpty()) {
                     /* defaults to /128 */
-                    $dparts = explode('/', (string)$rule->destination_net . '/128');
-                    $sparts = explode('/', (string)$rule->source_net . '/128');
+                    $dparts = explode('/', $rule->destination_net->getValue() . '/128');
+                    $sparts = explode('/', $rule->source_net->getValue() . '/128');
                     if ($dparts[1] != $sparts[1]) {
                         $messages->appendMessage(new Message(
                             gettext("External subnet should match internal subnet."),
