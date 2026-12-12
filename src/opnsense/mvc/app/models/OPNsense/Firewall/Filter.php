@@ -367,6 +367,14 @@ class Filter extends BaseModel
                             gettext('A track interface is only allowed without an external prefix.'),
                             $rule->trackif->__reference
                         ));
+                    } elseif ($config->interfaces->{$rule->interface}->ipaddrv6 == 'slaac') {
+                        /* pf tracks the on-link prefix through the WAN's dynamic address. */
+                        if (!$rule->trackif->isEqual($rule->interface)) {
+                            $messages->appendMessage(new Message(
+                                gettext('An associated interface in SLAAC mode must be the same as the rule interface.'),
+                                $rule->trackif->__reference
+                            ));
+                        }
                     } elseif ($config->interfaces->{$rule->interface}->ipaddrv6 != 'dhcp6') {
                         $messages->appendMessage(new Message(
                             gettext('The rule interface is not in set to DHCPv6 mode.'),
