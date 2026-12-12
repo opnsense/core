@@ -78,15 +78,8 @@ class Alias(object):
                 tmp = subelem.text.strip()
                 if len(tmp.split('.')) <= 2 and tmp.replace('.', '').isdigit():
                     self._ttl = int(float(tmp))
-            elif subelem.tag in ('aliasurl', 'address', 'url') and subelem.text is None:
-                self._items = set()
-            elif subelem.tag == 'aliasurl':
-                self._items = set(sorted(subelem.text.split()))
-            elif subelem.tag == 'address' and len(self._items) == 0:
-                # special case, aliasurl fetched addresses in old implementation we don't want to use them
-                self._items = set(sorted(subelem.text.split()))
-            elif subelem.tag == 'url':
-                self._items = set(sorted(subelem.text.split()))
+            elif subelem.tag in ('address', 'url'):
+                self._items = set(sorted(subelem.text.split())) if subelem.text else set()
             else:
                 self._properties[subelem.tag] = subelem.text
 
@@ -249,7 +242,7 @@ class Alias(object):
         """
         if self._type in ['host', 'network', 'networkgroup']:
             return BaseContentParser(**self._properties)
-        elif self._type in ['url', 'urltable', 'urljson']:
+        elif self._type in ['urltable', 'urljson']:
             return UriParser(**self._properties)
         elif self._type == 'geoip':
             return GEOIP(**self._properties)
@@ -267,7 +260,7 @@ class Alias(object):
     def has_parser(self):
         # should match the list above (get_parser may thrown an IOError at setup)
         return self._type in [
-            'host', 'network', 'networkgroup', 'url', 'urltable', 'urljson',
+            'host', 'network', 'networkgroup', 'urltable', 'urljson',
             'geoip', 'dynipv6host', 'mac', 'asn', 'authgroup'
         ]
 
