@@ -63,8 +63,9 @@ function ppp_carp_defer($interface)
 exit_on_bootup();
 
 # XXX at the moment the reconfiguration is for one device only
-
 $interface = $argv[1] ?? '';
+
+interfaces_merge_pending();
 
 if (!interface_ppps_bound($interface)) {
     exit(0);
