@@ -371,7 +371,12 @@ class Dnsmasq extends BaseModel
                 );
             }
 
-            /* Dnsmasq refuses to start when an address list option holds anything else, an empty item included */
+            /*
+             * Dnsmasq refuses to start when an address list option holds anything else, an empty item included:
+             * https://github.com/imp/dnsmasq/blob/cf08eeee12b0f76a1259736c7795bfae82e08d2c/src/dhcp-common.c#L638-L722
+             * https://github.com/imp/dnsmasq/blob/cf08eeee12b0f76a1259736c7795bfae82e08d2c/src/option.c#L1650-L1660
+             * 4, 5, 8, 10 and 11 are address options in RFC 2132 that Dnsmasq does not check.
+             */
             if (
                 $option->value->isSet() &&
                 in_array($option->option->getValue(), [
@@ -399,6 +404,10 @@ class Dnsmasq extends BaseModel
                 }
             }
 
+            /*
+             * https://github.com/imp/dnsmasq/blob/cf08eeee12b0f76a1259736c7795bfae82e08d2c/src/dhcp-common.c#L725-L757
+             * 34 is an address option in RFC 4280 that Dnsmasq does not check.
+             */
             if (
                 $option->value->isSet() &&
                 in_array($option->option6->getValue(), ['22','23','27','28','31','34'])
