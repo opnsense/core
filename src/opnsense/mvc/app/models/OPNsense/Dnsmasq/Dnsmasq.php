@@ -414,6 +414,23 @@ class Dnsmasq extends BaseModel
                     }
                 }
             }
+
+            if (self::hasUnterminatedQuote($option->value->getValue())) {
+                $messages->appendMessage(new Message(gettext('Quotes (") must be closed.'), $key . ".value"));
+            }
+        }
+
+        foreach ($this->dhcp_boot->iterateItems() as $boot) {
+            if (!$validateFullModel && !$boot->isFieldChanged()) {
+                continue;
+            }
+            foreach (['filename', 'servername', 'address'] as $fieldname) {
+                if (self::hasUnterminatedQuote($boot->$fieldname->getValue())) {
+                    $messages->appendMessage(
+                        new Message(gettext('Quotes (") must be closed.'), $boot->__reference . '.' . $fieldname)
+                    );
+                }
+            }
         }
 
         if (
@@ -467,5 +484,24 @@ class Dnsmasq extends BaseModel
             }
         }
         return $result;
+    }
+
+    /**
+     * Dnsmasq refuses to start on an unterminated quote ("missing \""), inside quotes it reads
+     * a backslash followed by one of "tnebr\ as an escape sequence.
+     * @param string $value configuration value
+     * @return bool
+     */
+    private static function hasUnterminatedQuote(string $value): bool
+    {
+        $quoted = false;
+        for ($i = 0; $i < strlen($value); $i++) {
+            if ($value[$i] == '"') {
+                $quoted = !$quoted;
+            } elseif ($quoted && $value[$i] == '\\' && strpbrk($value[$i + 1] ?? '', "\"tnebr\\") !== false) {
+                $i++;
+            }
+        }
+        return $quoted;
     }
 }
