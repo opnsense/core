@@ -60,15 +60,15 @@ class Dnsmasq extends BaseModel
         $usedHostFqdns = [];
         $usedHostCnames = [];
         foreach ($this->hosts->iterateItems() as $host) {
-            if (!$host->hwaddr->isEmpty() || !$host->client_id->isEmpty()) {
+            if ($host->hwaddr->isSet() || $host->client_id->isSet()) {
                 foreach ($host->ip->getValues() as $ip) {
                     $usedDhcpIpAddresses[$ip] = isset($usedDhcpIpAddresses[$ip]) ? $usedDhcpIpAddresses[$ip] + 1 : 1;
                 }
             }
 
-            if (!$host->host->isEmpty()) {
+            if ($host->host->isSet()) {
                 $fqdn = (string)$host->host;
-                if (!$host->domain->isEmpty()) {
+                if ($host->domain->isSet()) {
                     $fqdn .= '.' . (string)$host->domain;
                 }
                 $usedHostFqdns[$fqdn] = true;
@@ -81,7 +81,7 @@ class Dnsmasq extends BaseModel
 
         $usedDhcpDomains = [];
         foreach ($this->dhcp_ranges->iterateItems() as $range) {
-            if ($range->domain->isEmpty()) {
+            if (!$range->domain->isSet()) {
                 continue;
             }
             $usedDhcpDomains[(string)$range->domain][] = (string)$range->domain_type;
@@ -92,7 +92,7 @@ class Dnsmasq extends BaseModel
                 continue;
             }
             $key = $host->__reference;
-            $is_dhcp = !$host->hwaddr->isEmpty() || !$host->client_id->isEmpty();
+            $is_dhcp = $host->hwaddr->isSet() || $host->client_id->isSet();
 
             // all dhcp-host IP addresses must be unique, host overrides can have duplicate IP addresses
             if ($is_dhcp) {
@@ -118,7 +118,7 @@ class Dnsmasq extends BaseModel
                     );
                 }
 
-                if ($host->host->isEmpty() && $host->ip->isEmpty()) {
+                if (!$host->host->isSet() && !$host->ip->isSet()) {
                     $messageText = gettext("At least a hostname or IP address must be provided for DHCP reservations.");
                     $messages->appendMessage(new Message($messageText, $key . ".host"));
                     $messages->appendMessage(new Message($messageText, $key . ".ip"));
@@ -130,7 +130,7 @@ class Dnsmasq extends BaseModel
                     );
                 }
             } else {
-                if ($host->host->isEmpty() || $host->ip->isEmpty()) {
+                if (!$host->host->isSet() || !$host->ip->isSet()) {
                     $messageText = gettext("Both hostname and IP address are required for host overrides.");
                     $messages->appendMessage(new Message($messageText, $key . ".host"));
                     $messages->appendMessage(new Message($messageText, $key . ".ip"));
@@ -164,7 +164,7 @@ class Dnsmasq extends BaseModel
             }
             $key = $domain->__reference;
 
-            if ($domain->domain == '*' && !$domain->ipset->isEmpty()) {
+            if ($domain->domain == '*' && $domain->ipset->isSet()) {
                 $messages->appendMessage(
                     new Message(gettext("Top level wildcard entries are not allowed for Ipset."), $key . ".domain")
                 );
@@ -178,8 +178,8 @@ class Dnsmasq extends BaseModel
             $start_inet = strpos($range->start_addr, ':') !== false ? 'inet6' : 'inet';
             $end_inet = strpos($range->end_addr, ':') !== false ? 'inet6' : 'inet';
             $key = $range->__reference;
-            if (!$range->domain->isEmpty()) {
-                if ((string)$range->domain_type === 'range' && $range->end_addr->isEmpty()) {
+            if ($range->domain->isSet()) {
+                if ((string)$range->domain_type === 'range' && !$range->end_addr->isSet()) {
                     $messages->appendMessage(
                         new Message(
                             gettext("Can only configure a domain of type 'Range' when a full range (including end) is specified."),
@@ -188,7 +188,7 @@ class Dnsmasq extends BaseModel
                     );
                 }
 
-                if ((string)$range->domain_type === 'interface' && $range->interface->isEmpty()) {
+                if ((string)$range->domain_type === 'interface' && !$range->interface->isSet()) {
                     $messages->appendMessage(
                         new Message(
                             gettext("A domain of type 'Interface' requires an interface to be selected."),
@@ -198,7 +198,7 @@ class Dnsmasq extends BaseModel
                 }
             }
 
-            if (!$range->domain->isEmpty() && isset($usedDhcpDomains[(string)$range->domain])) {
+            if ($range->domain->isSet() && isset($usedDhcpDomains[(string)$range->domain])) {
                 $typesUsed = array_unique($usedDhcpDomains[(string)$range->domain]);
 
                 if (in_array('interface', $typesUsed) && in_array('range', $typesUsed)) {
@@ -214,7 +214,7 @@ class Dnsmasq extends BaseModel
                 }
             }
 
-            if ($start_inet != $end_inet && !$range->end_addr->isEmpty()) {
+            if ($start_inet != $end_inet && $range->end_addr->isSet()) {
                 $messages->appendMessage(
                     new Message(
                         gettext("Protocol family doesn't match."),
@@ -223,7 +223,7 @@ class Dnsmasq extends BaseModel
                 );
             }
 
-            if (!$range->constructor->isEmpty()) {
+            if ($range->constructor->isSet()) {
                 if ($start_inet == 'inet') {
                     $messages->appendMessage(
                         new Message(
@@ -240,7 +240,7 @@ class Dnsmasq extends BaseModel
                         )
                     );
                 }
-                if (!$range->end_addr->isEmpty() && !str_starts_with($range->end_addr, '::')) {
+                if ($range->end_addr->isSet() && !str_starts_with($range->end_addr, '::')) {
                     $messages->appendMessage(
                         new Message(
                             gettext("A constructor expects a partial address (e.g. ::1)."),
@@ -250,7 +250,7 @@ class Dnsmasq extends BaseModel
                 }
             }
 
-            if (!$range->prefix_len->isEmpty() && $start_inet != 'inet6') {
+            if ($range->prefix_len->isSet() && $start_inet != 'inet6') {
                 $messages->appendMessage(
                     new Message(
                         gettext("Prefix length can only be used for IPv6."),
@@ -260,14 +260,14 @@ class Dnsmasq extends BaseModel
             }
 
             $is_static = in_array('static', $range->mode->getValues());
-            if (!$range->end_addr->isEmpty() && $is_static) {
+            if ($range->end_addr->isSet() && $is_static) {
                 $messages->appendMessage(
                     new Message(
                         gettext("Static only accepts a starting address."),
                         $key . ".end_addr"
                     )
                 );
-            } elseif ($range->end_addr->isEmpty() && !$is_static && $start_inet == 'inet') {
+            } elseif (!$range->end_addr->isSet() && !$is_static && $start_inet == 'inet') {
                 $messages->appendMessage(
                     new Message(
                         gettext("End address may only be left empty for static ipv4 ranges."),
@@ -276,7 +276,7 @@ class Dnsmasq extends BaseModel
                 );
             }
 
-            if (!$range->subnet_mask->isEmpty() && $is_static) {
+            if ($range->subnet_mask->isSet() && $is_static) {
                 $messages->appendMessage(
                     new Message(
                         gettext("Static only accepts a starting address."),
@@ -285,7 +285,7 @@ class Dnsmasq extends BaseModel
                 );
             }
 
-            if ($range->interface->isEmpty() && !$range->ra_mode->isEmpty()) {
+            if (!$range->interface->isSet() && $range->ra_mode->isSet()) {
                 $messages->appendMessage(
                     new Message(
                         gettext("Selecting an RA Mode requires an interface."),
@@ -294,7 +294,7 @@ class Dnsmasq extends BaseModel
                 );
             }
 
-            if (!$range->ra_mode->isEmpty() && (!$range->prefix_len->isEmpty() && $range->prefix_len->asFloat() < 64)) {
+            if ($range->ra_mode->isSet() && ($range->prefix_len->isSet() && $range->prefix_len->asFloat() < 64)) {
                 $messages->appendMessage(
                     new Message(
                         gettext("Prefix length must be at least 64 when router advertisements are used."),
@@ -344,7 +344,7 @@ class Dnsmasq extends BaseModel
             }
             $key = $option->__reference;
 
-            if (!$option->option->isEmpty() && !$option->option6->isEmpty()) {
+            if ($option->option->isSet() && $option->option6->isSet()) {
                 $messages->appendMessage(
                     new Message(
                         gettext("'Option' and 'Option6' cannot be selected at the same time."),
@@ -353,7 +353,7 @@ class Dnsmasq extends BaseModel
                 );
             }
 
-            if ($option->option->isEmpty() && $option->option6->isEmpty()) {
+            if (!$option->option->isSet() && !$option->option6->isSet()) {
                 $messages->appendMessage(
                     new Message(
                         gettext("Either 'Option' or 'Option6' is required."),
@@ -362,7 +362,7 @@ class Dnsmasq extends BaseModel
                 );
             }
 
-            if ($option->type == 'match' && $option->set_tag->isEmpty()) {
+            if ($option->type == 'match' && !$option->set_tag->isSet()) {
                 $messages->appendMessage(
                     new Message(
                         gettext("When type is 'Match', a tag must be set."),
@@ -449,7 +449,7 @@ class Dnsmasq extends BaseModel
             foreach ($this->dhcp->no_interface->getValues() as $item) {
                 $exclude[] = $item;
             }
-            if ($this->interface->isEmpty()) {
+            if (!$this->interface->isSet()) {
                 /* All -- use interfaces from ranges */
                 foreach ($this->dhcp_ranges->iterateItems() as $node) {
                     $item = $node->interface->getValue();
