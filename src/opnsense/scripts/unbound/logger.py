@@ -65,9 +65,13 @@ class DNSReader:
         socket.setdefaulttimeout(timeout)
         try:
             host = socket.gethostbyaddr(ip)[0]
+        except InterruptedError:
+            # raised by _sig(), the logger needs to close
+            raise
         except Exception:
             host = None
-        socket.setdefaulttimeout(old)
+        finally:
+            socket.setdefaulttimeout(old)
         return host
 
     def _setup_db(self):
