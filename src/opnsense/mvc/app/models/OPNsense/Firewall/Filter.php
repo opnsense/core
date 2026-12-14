@@ -361,37 +361,48 @@ class Filter extends BaseModel
 
         foreach ($this->npt->rule->iterateItems() as $rule) {
             if ($validateFullModel || $rule->isFieldChanged()) {
-                if (!$rule->trackif->isEmpty() || $rule->destination_net->isEmpty()) {
-                    /* An empty associated interface uses the rule interface, as in NptRule. */
-                    $trackif = $rule->trackif->isEmpty() ? $rule->interface : $rule->trackif;
-                    if (!$rule->destination_net->isEmpty()) {
+                /* DHCPv6 uses a delegated prefix assigned to the associated interface, which may be the rule interface itself. */
+                if ($config->interfaces->{$rule->interface}->ipaddrv6 == 'dhcp6') {
+                    if ($rule->trackif->isEmpty()) {
+                        if ($rule->destination_net->isEmpty()) {
+                            $messages->appendMessage(new Message(
+                                gettext('An associated interface is required when the external prefix is empty in DHCPv6 mode.'),
+                                $rule->trackif->__reference
+                            ));
+                        }
+                    } elseif (!$rule->destination_net->isEmpty()) {
                         $messages->appendMessage(new Message(
                             gettext('A track interface is only allowed without an external prefix.'),
                             $rule->trackif->__reference
                         ));
-                    /* SLAAC uses the on-link prefix and needs an NDP proxy to respond for translated addresses. */
-                    } elseif (!in_array((string)$config->interfaces->{$rule->interface}->ipaddrv6, ['dhcp6', 'slaac'])) {
-                        $messages->appendMessage(new Message(
-                            gettext('The rule interface must be in DHCPv6 or SLAAC mode.'),
-                            $rule->trackif->__reference
-                        ));
-                    } elseif (
-                        $config->interfaces->{$rule->interface}->ipaddrv6 == 'dhcp6' &&
-                        $trackif->isEqual($rule->interface) && !strlen($config->interfaces->{$rule->interface}->{'dhcp6-prefix-id'})
-                    ) {
+                    } elseif ($rule->trackif->isEqual($rule->interface) && !strlen($config->interfaces->{$rule->interface}->{'dhcp6-prefix-id'})) {
                         $messages->appendMessage(new Message(
                             gettext('The rule interface requires a prefix ID for association.'),
                             $rule->trackif->__reference
                         ));
                     } elseif (
-                        !$trackif->isEqual($rule->interface) && (empty($config->interfaces->{$trackif}->{'track6-interface'}) ||
-                        !$rule->interface->isEqual($config->interfaces->{$trackif}->{'track6-interface'}))
+                        !$rule->trackif->isEqual($rule->interface) && (empty($config->interfaces->{$rule->trackif}->{'track6-interface'}) ||
+                        !$rule->interface->isEqual($config->interfaces->{$rule->trackif}->{'track6-interface'}))
                     ) {
                         $messages->appendMessage(new Message(
                             gettext('This interface is not associated with the current rule interface.'),
                             $rule->trackif->__reference
                         ));
                     }
+                /* SLAAC uses the rule interface's on-link prefix and needs an NDP proxy for translated addresses. */
+                } elseif ($config->interfaces->{$rule->interface}->ipaddrv6 == 'slaac') {
+                    if (!$rule->trackif->isEmpty()) {
+                        $messages->appendMessage(new Message(
+                            gettext('An associated interface cannot be used in SLAAC mode.'),
+                            $rule->trackif->__reference
+                        ));
+                    }
+                /* XXX: Theoretically a static IPv6 configuration would also be valid branch here */
+                } elseif (!$rule->trackif->isEmpty() || $rule->destination_net->isEmpty()) {
+                    $messages->appendMessage(new Message(
+                        gettext('The rule interface must be in DHCPv6 or SLAAC mode.'),
+                        $rule->trackif->__reference
+                    ));
                 }
 
                 if (!$rule->destination_net->isEmpty() && !$rule->source_net->isEmpty()) {
