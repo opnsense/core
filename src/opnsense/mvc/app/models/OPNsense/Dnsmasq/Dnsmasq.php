@@ -344,7 +344,7 @@ class Dnsmasq extends BaseModel
             }
             $key = $option->__reference;
 
-            if (!$option->option->isEmpty() && !$option->option6->isEmpty()) {
+            if ($option->option->isSet() && $option->option6->isSet()) {
                 $messages->appendMessage(
                     new Message(
                         gettext("'Option' and 'Option6' cannot be selected at the same time."),
@@ -353,7 +353,7 @@ class Dnsmasq extends BaseModel
                 );
             }
 
-            if ($option->option->isEmpty() && $option->option6->isEmpty()) {
+            if (!$option->option->isSet() && !$option->option6->isSet()) {
                 $messages->appendMessage(
                     new Message(
                         gettext("Either 'Option' or 'Option6' is required."),

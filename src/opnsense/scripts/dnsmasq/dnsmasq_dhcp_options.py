@@ -60,7 +60,7 @@ with open('/usr/local/opnsense/contrib/' + option_src[args.mode], 'r') as csvfil
                 # Only track unassigned for DHCPv4 (256 total), not DHCPv6 (65535 total)
                 if args.mode == 'dhcp':
                     unassigned[key] = f"{name} [{code}]"
-            elif name not in ['pad', 'end']:
+            elif name not in ['pad', 'end', 'reserved']:
                 cleaned_name = name.replace('\n', ' ')
                 assigned[key] = f"{cleaned_name} [{code}]"
 
