@@ -88,7 +88,7 @@
         <id>rule.destination_net</id>
         <label>External IPv6 Prefix</label>
         <type>text</type>
-        <help>Enter the external IPv6 prefix (target) for this network prefix translation. Leave empty to auto-detect the prefix address using the specified tracking interface instead. The prefix size specified for the internal prefix will also be applied to the external prefix.</help>
+        <help>Enter the external IPv6 prefix (target) for this network prefix translation. Leave empty to auto-detect the prefix address using the associated interface, or the rule interface if both fields are empty. The prefix size specified for the internal prefix will also be applied to the external prefix.</help>
         <grid_view>
             <sequence>50</sequence>
             <min-width>100</min-width>
