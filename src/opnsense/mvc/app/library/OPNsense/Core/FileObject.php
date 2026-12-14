@@ -67,7 +67,6 @@ class FileObject
             }
             fclose($this->fhandle);
             $this->fhandle = null;
-            throw new \Exception('Unable to open file in requested mode.');
         }
     }
 
