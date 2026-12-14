@@ -15,6 +15,7 @@
         <label>Disconnect dialup interfaces</label>
         <type>checkbox</type>
         <help>When this device is configured as CARP backup it will disconnect all PPP type interfaces and try to reconnect them when becoming master again.</help>
+        <advanced>true</advanced>
     </field>
     <field>
         <id>hasync.pfsyncinterface</id>
