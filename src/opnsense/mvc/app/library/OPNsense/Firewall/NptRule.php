@@ -79,11 +79,11 @@ class NptRule extends Rule
                 /* can be empty on /128 due to legacy pconfig_to_address() behaviour */
                 $frommask = explode('/', $rule['from'])[1] ?? '128';
 
-                /*
-                 * pf's :0 selects the first non-link-local IPv6 address, including deprecated addresses.
-                 * During SLAAC renumbering, translation may keep using the old prefix until that address
-                 * is removed. It does not automatically select the preferred advertised prefix.
-                 */
+               /*
+                * pf :0 selects the first non-link-local IPv6 address regardless
+                * of its address flags.  During renumbering this may retain the old
+                * translation prefix until the deprecated address is removed.
+                */
                 $rule['to'] = $this->parseInterface($toif, '(', ':0)/' . $frommask);
             }
             yield $rule;
