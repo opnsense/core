@@ -395,6 +395,7 @@
                 </client_id>
                 <hostname type="HostnameField">
                     <IsDNSName>Y</IsDNSName>
+                    <AbsoluteNameAllowed>N</AbsoluteNameAllowed>
                 </hostname>
                 <description type="DescriptionField"/>
                 <next_server type="NetworkField">
