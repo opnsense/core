@@ -34,8 +34,13 @@ use OPNsense\Base\Validators\CallbackValidator;
 /**
  * Text written to the Dnsmasq configuration file, which Dnsmasq refuses to load when a quote is not closed.
  */
-class QuotedTextField extends TextField
+class StrictTextField extends TextField
 {
+    /**
+     * @var bool allow spaces and tabs
+     */
+    protected $internalAllowSpaces = false;
+
     /**
      * @var bool allow newlines, Dnsmasq reads one option per line and a newline would start a new one
      */
@@ -45,6 +50,19 @@ class QuotedTextField extends TextField
      * @var bool allow special control characters
      */
     protected $internalAllowSpecial = false;
+
+    /**
+     * @var bool allow quotes that are not closed
+     */
+    protected $internalAllowUnclosedQuotes = false;
+
+    /**
+     * @param string $value Y/N
+     */
+    public function setAllowUnclosedQuotes($value): void
+    {
+        $this->internalAllowUnclosedQuotes = strtoupper(trim($value)) === 'Y';
+    }
 
     /**
      * Dnsmasq only reads a backslash as an escape inside quotes, and never reads the character after a
@@ -57,13 +75,15 @@ class QuotedTextField extends TextField
     {
         $validators = parent::getValidators();
 
-        $validators[] = new CallbackValidator(["callback" => function ($value) {
-            /* remove each quoted string and the character after it, a quote left over is not closed */
-            if (str_contains(preg_replace('/"(?:\\\\.|[^"\\\\])*".?/s', '', (string)$value), '"')) {
-                return [gettext('Quotes (") must be closed.')];
-            }
-            return [];
-        }]);
+        if (!$this->internalAllowUnclosedQuotes) {
+            $validators[] = new CallbackValidator(["callback" => function ($value) {
+                /* remove each quoted string and the character after it, a quote left over is not closed */
+                if (str_contains(preg_replace('/"(?:\\\\.|[^"\\\\])*".?/s', '', (string)$value), '"')) {
+                    return [gettext('Quotes (") must be closed.')];
+                }
+                return [];
+            }]);
+        }
 
         return $validators;
     }
