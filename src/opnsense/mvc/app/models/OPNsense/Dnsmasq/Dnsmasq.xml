@@ -324,9 +324,7 @@
                     </tag>
                 </Model>
             </set_tag>
-            <value type=".\QuotedTextField">
-                <AllowSpaces>Y</AllowSpaces>
-            </value>
+            <value type=".\QuotedTextField"/>
             <force type="BooleanField"/>
             <description type="DescriptionField"/>
         </dhcp_options>
@@ -351,9 +349,14 @@
             </tag>
             <filename type=".\QuotedTextField">
                 <Required>Y</Required>
+                <AllowSpaces>N</AllowSpaces>
             </filename>
-            <servername type=".\QuotedTextField"/>
-            <address type=".\QuotedTextField"/>
+            <servername type=".\QuotedTextField">
+                <AllowSpaces>N</AllowSpaces>
+            </servername>
+            <address type=".\QuotedTextField">
+                <AllowSpaces>N</AllowSpaces>
+            </address>
             <description type="DescriptionField"/>
         </dhcp_boot>
     </items>

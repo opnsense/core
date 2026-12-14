@@ -28,14 +28,24 @@
 
 namespace OPNsense\Dnsmasq\FieldTypes;
 
-use OPNsense\Base\FieldTypes\StrictTextField;
+use OPNsense\Base\FieldTypes\TextField;
 use OPNsense\Base\Validators\CallbackValidator;
 
 /**
  * Text written to the Dnsmasq configuration file, which Dnsmasq refuses to load when a quote is not closed.
  */
-class QuotedTextField extends StrictTextField
+class QuotedTextField extends TextField
 {
+    /**
+     * @var bool allow newlines, Dnsmasq reads one option per line and a newline would start a new one
+     */
+    protected $internalAllowNewlines = false;
+
+    /**
+     * @var bool allow special control characters
+     */
+    protected $internalAllowSpecial = false;
+
     /**
      * Dnsmasq only reads a backslash as an escape inside quotes, and never reads the character after a
      * closing quote as a quote:
