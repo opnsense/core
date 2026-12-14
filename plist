@@ -914,6 +914,7 @@
 /usr/local/opnsense/mvc/app/models/OPNsense/Interfaces/Wlan.php
 /usr/local/opnsense/mvc/app/models/OPNsense/Interfaces/Wlan.xml
 /usr/local/opnsense/mvc/app/models/OPNsense/Kea/ACL/ACL.xml
+/usr/local/opnsense/mvc/app/models/OPNsense/Kea/FieldTypes/KeaAddressSuffixField.php
 /usr/local/opnsense/mvc/app/models/OPNsense/Kea/FieldTypes/KeaClasslessStaticRouteField.php
 /usr/local/opnsense/mvc/app/models/OPNsense/Kea/FieldTypes/KeaOptionDataField.php
 /usr/local/opnsense/mvc/app/models/OPNsense/Kea/FieldTypes/KeaPoolsField.php
@@ -1195,6 +1196,7 @@
 /usr/local/opnsense/mvc/tests/app/models/OPNsense/Firewall/FieldTypes/ScheduleListFieldTest.php
 /usr/local/opnsense/mvc/tests/app/models/OPNsense/Interfaces/NetworkInterfaceTest.php
 /usr/local/opnsense/mvc/tests/app/models/OPNsense/Interfaces/config/config.xml
+/usr/local/opnsense/mvc/tests/app/models/OPNsense/Kea/FieldTypes/KeaAddressSuffixFieldTest.php
 /usr/local/opnsense/mvc/tests/app/models/OPNsense/Kea/FieldTypes/KeaOptionDataFieldTest.php
 /usr/local/opnsense/mvc/tests/phpunit.xml
 /usr/local/opnsense/mvc/tests/setup.php
