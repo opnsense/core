@@ -24,6 +24,7 @@
 # SUCH DAMAGE.
 
 CORE_ABIS?=	25.7
+CORE_FREEBSD?=	14.3
 CORE_ADDITIONS?=#empty
 CORE_MESSAGE?=	Some will win, some will lose, some are born to sing the blues
 CORE_NAME?=	opnsense
