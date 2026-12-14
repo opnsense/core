@@ -24,6 +24,7 @@
 # SUCH DAMAGE.
 
 CORE_ABIS?=	26.7
+CORE_FREEBSD?=	*
 CORE_ADDITIONS?=#empty
 CORE_MESSAGE?=	Carry on my wayward son
 CORE_NAME?=	opnsense-devel
