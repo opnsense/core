@@ -371,11 +371,20 @@ class Dnsmasq extends BaseModel
                 );
             }
 
+            /*
+             * Dnsmasq refuses to start when an address list option holds anything else, an empty item included:
+             * https://github.com/imp/dnsmasq/blob/cf08eeee12b0f76a1259736c7795bfae82e08d2c/src/dhcp-common.c#L638-L722
+             * https://github.com/imp/dnsmasq/blob/cf08eeee12b0f76a1259736c7795bfae82e08d2c/src/option.c#L1650-L1660
+             * 4, 5, 8, 10 and 11 are address options in RFC 2132 that Dnsmasq does not check.
+             */
             if (
-                !$option->value->isEmpty() &&
-                in_array($option->option->getValue(), ['3','4','5','6','7','8','9','10','11'])
+                $option->value->isSet() &&
+                in_array($option->option->getValue(), [
+                    '1','3','4','5','6','7','8','9','10','11','16','21','28','32','33','41','42','44','45','48',
+                    '49','50','54','65','68','69','70','71','74','92','150','255'
+                ])
             ) {
-                $values = preg_split('/\s*,\s*/', trim($option->value->getValue()), -1, PREG_SPLIT_NO_EMPTY);
+                $values = preg_split('/\s*,\s*/', trim($option->value->getValue()));
                 foreach ($values as $value) {
                     if (!Util::isIpv4Address($value)) {
                         $messages->appendMessage(
@@ -387,13 +396,23 @@ class Dnsmasq extends BaseModel
                         break;
                     }
                 }
+                /* policy filter (21) and static route (33) hold address pairs (RFC 2132), Dnsmasq does not check */
+                if (in_array($option->option->getValue(), ['21', '33']) && count($values) % 2 != 0) {
+                    $messages->appendMessage(
+                        new Message(gettext("This option takes pairs of IPv4 addresses."), $key . ".value")
+                    );
+                }
             }
 
+            /*
+             * https://github.com/imp/dnsmasq/blob/cf08eeee12b0f76a1259736c7795bfae82e08d2c/src/dhcp-common.c#L725-L757
+             * 34 is an address option in RFC 4280 that Dnsmasq does not check.
+             */
             if (
-                !$option->value->isEmpty() &&
-                in_array($option->option6->getValue(), ['22','23','31','34'])
+                $option->value->isSet() &&
+                in_array($option->option6->getValue(), ['22','23','27','28','31','34'])
             ) {
-                $values = preg_split('/\s*,\s*/', trim($option->value->getValue()), -1, PREG_SPLIT_NO_EMPTY);
+                $values = preg_split('/\s*,\s*/', trim($option->value->getValue()));
                 foreach ($values as $value) {
                     if (!Util::isIpv6Address(trim($value, '[]'))) {
                         $messages->appendMessage(
