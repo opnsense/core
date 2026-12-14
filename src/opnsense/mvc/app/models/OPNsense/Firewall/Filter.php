@@ -394,10 +394,10 @@ class Filter extends BaseModel
                     }
                 }
 
-                if (!empty((string)$rule->destination_net) && !empty((string)$rule->source_net)) {
+                if (!$rule->destination_net->isEmpty() && !$rule->source_net->isEmpty()) {
                     /* defaults to /128 */
-                    $dparts = explode('/', (string)$rule->destination_net . '/128');
-                    $sparts = explode('/', (string)$rule->source_net . '/128');
+                    $dparts = explode('/', $rule->destination_net->getValue() . '/128');
+                    $sparts = explode('/', $rule->source_net->getValue() . '/128');
                     if ($dparts[1] != $sparts[1]) {
                         $messages->appendMessage(new Message(
                             gettext("External subnet should match internal subnet."),
