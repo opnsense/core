@@ -1,5 +1,5 @@
 """
-    Copyright (c) 2015-2018 Ad Schellevis <ad@opnsense.org>
+    Copyright (c) 2015-2026 Ad Schellevis <ad@opnsense.org>
     All rights reserved.
 
     Redistribution and use in source and binary forms, with or without
@@ -38,6 +38,7 @@ import json
 import hashlib
 import os
 import re
+import urllib3
 
 
 class Downloader(object):
@@ -69,7 +70,7 @@ class Downloader(object):
                 tf = tarfile.open(fileobj=src)
                 for tf_file in tf.getmembers():
                     # extract partial or all (*.rules) from archive
-                    if filename is not None and tf_file.name == filename:
+                    if filename is not None and tf_file.name == filename and tf_file.isfile():
                         rule_content.append(tf.extractfile(tf_file).read())
                     elif filename is None and tf_file.isfile() and tf_file.name.lower().endswith('.rules'):
                         rule_content.append(tf.extractfile(tf_file).read())
@@ -79,7 +80,7 @@ class Downloader(object):
             elif unpack_type == 'zip':
                 with zipfile.ZipFile(src, mode='r', compression=zipfile.ZIP_DEFLATED) as zf:
                     for item in zf.infolist():
-                        if filename is not None and item.filename == filename:
+                        if filename is not None and item.filename == filename and not item.is_dir():
                             rule_content.append(zf.open(item).read())
                         elif filename is None and item.file_size > 0 and item.filename.lower().endswith('.rules'):
                             rule_content.append(zf.open(item).read())
@@ -101,7 +102,8 @@ class Downloader(object):
             if frm_url not in self._download_cache:
                 req_opts = {
                     'url': frm_url,
-                    'stream': True
+                    'stream': True,
+                    'timeout': 120
                 }
 
                 if auth is not None:
@@ -110,27 +112,27 @@ class Downloader(object):
                     req_opts['headers'] = headers
                 try:
                     req = requests.get(**req_opts)
-                except requests.exceptions.RequestException as e:
+                    if 'content-disposition' not in req.headers \
+                            or req.headers['content-disposition'].find('filename=') == -1:
+                        filename = url.strip().lower().split('?')[0]
+                    else:
+                        filename = re.findall('filename=(.+)', req.headers['content-disposition'])[0].strip('"')
+
+                    if req.status_code == 200:
+                        req.raw.decode_content = True
+                        src = tempfile.NamedTemporaryFile('wb+', 10240)
+                        while True:
+                            data = req.raw.read(10240)
+                            if not data:
+                                break
+                            else:
+                                src.write(data)
+                        self._download_cache[frm_url] = {'handle': src, 'filename': filename, 'cached': False}
+                    else:
+                        syslog.syslog(syslog.LOG_ERR, 'download failed for %s (http_code: %d)' % (url, req.status_code))
+                except (requests.exceptions.RequestException, urllib3.exceptions.HTTPError) as e:
                     syslog.syslog(syslog.LOG_ERR, 'download failed for %s (%s)' % (url, e))
                     return None
-                if 'content-disposition' not in req.headers \
-                        or req.headers['content-disposition'].find('filename=') == -1:
-                    filename = url.strip().lower().split('?')[0]
-                else:
-                    filename = re.findall('filename=(.+)', req.headers['content-disposition'])[0].strip('"')
-
-                if req.status_code == 200:
-                    req.raw.decode_content = True
-                    src = tempfile.NamedTemporaryFile('wb+', 10240)
-                    while True:
-                        data = req.raw.read(10240)
-                        if not data:
-                            break
-                        else:
-                            src.write(data)
-                    self._download_cache[frm_url] = {'handle': src, 'filename': filename, 'cached': False}
-                else:
-                    syslog.syslog(syslog.LOG_ERR, 'download failed for %s (http_code: %d)' % (url, req.status_code))
             else:
                 self._download_cache[frm_url]['cached'] = True
         else:
@@ -169,7 +171,7 @@ class Downloader(object):
         target_filename = '%s/%s' % (self._target_dir, filename)
         if os.path.isfile(target_filename):
             with open(target_filename, 'r') as f_in:
-                line = f_in.readline()
+                line = f_in.readline(1024)
                 if line.find("#@opnsense_download_hash:") == 0:
                     return line.split(':')[1].strip()
         return None

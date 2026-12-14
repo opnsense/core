@@ -8,75 +8,96 @@
 #
 # Lastly, run preflight PHP configuration checks.
 
-CORE=$(opnsense-version -n)
-PKG="/usr/local/sbin/pkg-static"
-PRODUCT="OPNsense"
+COREPKG=$(opnsense-version -n)
 VERSION=$(opnsense-update -v)
 
-# XXX
-#
-# We need to add this to a log, but syslog isn't running yet.
-# One possibility is to use the boot log /var/log/boot.log which
-# isn't operated by syslog and extract data for the notification
-# system from there.
+DEPS="lighttpd openssl openssh-portable opnsense-update pkg"
+PKG="/usr/local/sbin/pkg-static"
+LOG="/var/log/boot.log"
+PRODUCT="OPNsense"
+
+# Since syslog is not running yet put this on the
+# console and the boot log for later consumption.
+# Match the boot.log format and print a shorter
+# version for the console in the established form.
+
+log_msg()
+{
+	DATE=$(date +'%Y-%m-%dT%H:%M:%S%z' | sed 's/..$/:&/')
+
+	printf "%s selftest[%s] %s\n" "${DATE}" "${$}" "${1}" >> ${LOG}
+	printf "Selftest: %s\n" "${1}"
+}
 
 # package manager based checks
 
-if [ -z "${CORE}" ]; then
-	echo "Selftest: could not determine core package name."
+if [ -z "${COREPKG}" ]; then
+	log_msg "Could not determine core package name."
+fi
+
+if [ -z "${VERSION}" ]; then
+	log_msg "Could not determine installed system version."
 fi
 
 if [ ! -f "${PKG}" ]; then
-	echo "Selftest: no package manager is installed to perform upgrades."
+	log_msg "No package manager is installed to perform upgrades."
 fi
 
-if [ -z "$(${PKG} query %n ${CORE})" ]; then
-	echo "Selftest: core package \"${CORE}\" not known to package database."
+if [ -z "${COREPKG}" -o ! -f "${PKG}" ]; then
+	# no point continuing the checks
+	exit 0
 fi
 
-if [ "$(${PKG} query %R pkg)" != "OPNsense" ]; then
-	echo "Selftest: the package manager \"pkg\" is from an untrusted source."
+if [ -z "$(${PKG} query %n ${COREPKG})" ]; then
+	log_msg "Core package \"${COREPKG}\" not known to package database."
 fi
 
-if [ "$(${PKG} query %R ${CORE})" != "OPNsense" ]; then
-	echo "Selftest: the core package is from an untrusted source."
+if [ "$(${PKG} query %R pkg)" != "${PRODUCT}" ]; then
+	log_msg "The package manager \"pkg\" is from an untrusted source."
 fi
 
-if ! pkg check -danq; then
-	echo "Selftest: missing package dependencies detected."
+if [ "$(${PKG} query %R ${COREPKG})" != "${PRODUCT}" ]; then
+	log_msg "The core package is from an untrusted source."
+fi
+
+if ! ${PKG} check -danq; then
+	log_msg "Missing package dependencies detected."
 fi
 
 # base / kernel integrity checks
 
 for SET in base kernel; do
 	SETVER=$(opnsense-version -v ${SET})
+	UPDVER=$(opnsense-update -v ${SET})
 
-	if [ -z "${SETVER}" -o -z "${VERSION}" ]; then
-		echo "Selftest: ${SET} failed to determine version info"
-	elif [ "${SETVER}" != "${VERSION}" ]; then
-		echo "Selftest: ${SET} version ${SETVER} is incorrect, expected: ${VERSION}"
+	if [ -z "${SETVER}" ]; then
+		log_msg "Could not determine ${SET} version info."
+	elif [ -z "${UPDVER}" ]; then
+		log_msg "Could not determine ${SET} target version info."
+	elif [ "${SETVER}" != "${UPDVER}" ]; then
+		log_msg "The ${SET} version ${SETVER} is incorrect, expected: ${UPDVER}"
 	fi
 
 	FILE=/usr/local/opnsense/version/${SET}.mtree
 
 	if [ ! -f ${FILE} ]; then
-		echo "Selftest: cannot verify ${SET}: missing ${FILE}"
+		log_msg "Cannot verify ${SET}: missing ${FILE}"
 		continue
 	fi
 
 	if [ ! -f ${FILE}.sig ]; then
-		echo "Selftest: unverified consistency check for ${SET}: missing ${FILE}.sig"
+		log_msg "Unverified consistency check for ${SET}: missing ${FILE}.sig"
 	elif ! opnsense-verify -q ${FILE}; then
-		echo "Selftest: Unverified consistency check for ${SET}: invalid ${FILE}.sig"
+		log_msg "Unverified consistency check for ${SET}: invalid ${FILE}.sig"
 	fi
 done
 
-# more pacakges consistency
+# additional package consistency checks
 
-pkg check -qs lighttpd openssl35 openssh-portable opnsense-update
+${PKG} check -qs ${DEPS} 2>&1 | while read -r LINE; do log_msg "${LINE}"; done
 
 # PHP operation and configuration check
 
-if [ "$(pluginctl -g OPNsense | jq -e 'type == "object"')" != "true" ]; then
-	echo "Selftest: no valid configuration object returned."
+if [ "$(pluginctl -g "${PRODUCT}" | jq -e 'type == "object"')" != "true" ]; then
+	log_msg "No valid configuration object returned."
 fi

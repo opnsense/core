@@ -93,7 +93,7 @@ function waitforpid($pidfile, $timeout = -1)
     return trim(file_get_contents($pidfile));
 }
 
-function waitfordad($grace_period = 1)
+function waitfordad($grace_period = 2)
 {
     $dad_delay = (int)get_single_sysctl('net.inet6.ip6.dad_count');
     if ($dad_delay) {
@@ -983,6 +983,13 @@ function mwexecfb($format, $args = [], $opts = [])
     array_unshift($format, '/usr/sbin/daemon -f');
 
     return OPNsense\Core\Shell::run_safe($format, $args);
+}
+
+/* read a line from open file stream */
+function read_fp($fp, $case = true)
+{
+    $line = rtrim((string)fgets($fp), "\n");
+    return $case ? $line : strtolower($line);
 }
 
 /* check if an alias exists */

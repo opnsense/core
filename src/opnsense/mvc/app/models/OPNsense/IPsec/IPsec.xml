@@ -118,7 +118,9 @@
                     </split-include>
                     <!-- UNITY_DEF_DOMAIN -->
                     <x_28674 type="StrictTextField"/>
-                    <x_28675 type="StrictTextField"/>
+                    <x_28675 type="StrictTextField">
+                        <AllowSpaces>Y</AllowSpaces>
+                    </x_28675>
                     <x_28672 type="StrictTextField"/>
                     <x_28673 type="BooleanField"/>
                     <x_28679 type="OptionField">
@@ -219,7 +221,9 @@
                     <Mask>/^([a-zA-Z0-9@\.\:\-_]*)/u</Mask>
                     <ValidationMessage>The identifier contains invalid characters.</ValidationMessage>
                     <Constraints>
-                        <reference>ident.check001</reference>
+                        <check001>
+                            <reference>ident.check001</reference>
+                        </check001>
                     </Constraints>
                 </remote_ident>
                 <keyType type="OptionField">

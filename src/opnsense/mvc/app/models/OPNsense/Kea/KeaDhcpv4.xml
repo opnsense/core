@@ -1,6 +1,6 @@
 <model>
     <mount>//OPNsense/Kea/dhcp4</mount>
-    <version>1.0.7</version>
+    <version>1.0.8</version>
     <description>Kea DHCPv4 configuration</description>
     <items>
         <general>
@@ -85,6 +85,62 @@
         </ha>
         <subnets>
             <subnet4 type="ArrayField">
+                <interface type="InterfaceField"/>
+                <match_code type="JsonKeyValueStoreField">
+                    <ConfigdPopulateAct>kea list dhcp_options</ConfigdPopulateAct>
+                    <OptionValues>
+                        <!-- mock option groups returned by JSON -->
+                        <optgroup1>Assigned</optgroup1>
+                        <optgroup2>Unassigned</optgroup2>
+                    </OptionValues>
+                    <Constraints>
+                        <check001>
+                            <ValidationMessage>Match code is required when an interface or match data is set.</ValidationMessage>
+                            <type>DependConstraint</type>
+                            <addFields>
+                                <field1>match_data</field1>
+                                <field2>interface</field2>
+                            </addFields>
+                        </check001>
+                    </Constraints>
+                </match_code>
+                <match_encoding type="OptionField">
+                    <OptionValues>
+                        <hex>Hex</hex>
+                        <ipv4-address>IPv4 address</ipv4-address>
+                        <ipv6-address>IPv6 address</ipv6-address>
+                        <uint8>Uint8</uint8>
+                        <uint16>Uint16</uint16>
+                        <uint32>Uint32</uint32>
+                        <int32>Int32</int32>
+                        <boolean>Boolean</boolean>
+                        <string>String</string>
+                        <fqdn>FQDN</fqdn>
+                    </OptionValues>
+                    <Constraints>
+                        <check001>
+                            <ValidationMessage>Field is required when match data is set.</ValidationMessage>
+                            <type>DependConstraint</type>
+                            <addFields>
+                                <field1>match_data</field1>
+                            </addFields>
+                        </check001>
+                    </Constraints>
+                </match_encoding>
+                <match_data type=".\KeaOptionDataField">
+                    <CodeSource>match_code</CodeSource>
+                    <EncodingSource>match_encoding</EncodingSource>
+                    <OptionSpace>dhcp4</OptionSpace>
+                    <Constraints>
+                        <check001>
+                            <ValidationMessage>Match code and match data must either both be set or left empty.</ValidationMessage>
+                            <type>SetConstraint</type>
+                            <addFields>
+                                <field1>match_code</field1>
+                            </addFields>
+                        </check001>
+                    </Constraints>
+                </match_data>
                 <subnet_id type="AutoNumberField">
                     <Required>Y</Required>
                     <MinimumValue>1</MinimumValue>
@@ -114,8 +170,16 @@
                     <NetMaskAllowed>N</NetMaskAllowed>
                     <AddressFamily>ipv4</AddressFamily>
                 </next_server>
+                <server_hostname type="StrictTextField">
+                    <Mask>/^[^"]{0,63}$/D</Mask>
+                    <ValidationMessage>Specify a server hostname of at most 63 bytes without quotes.</ValidationMessage>
+                </server_hostname>
+                <boot_file_name type="StrictTextField">
+                    <Mask>/^[^"]{0,127}$/D</Mask>
+                    <ValidationMessage>Specify a boot filename of at most 127 bytes without quotes.</ValidationMessage>
+                </boot_file_name>
                 <option_data_autocollect type="BooleanField">
-                    <Default>1</Default>
+                    <Default>0</Default>
                     <Required>Y</Required>
                 </option_data_autocollect>
                 <option_data>
@@ -337,6 +401,14 @@
                     <NetMaskAllowed>N</NetMaskAllowed>
                     <AddressFamily>ipv4</AddressFamily>
                 </next_server>
+                <server_hostname type="StrictTextField">
+                    <Mask>/^[^"]{0,63}$/D</Mask>
+                    <ValidationMessage>Specify a server hostname of at most 63 bytes without quotes.</ValidationMessage>
+                </server_hostname>
+                <boot_file_name type="StrictTextField">
+                    <Mask>/^[^"]{0,127}$/D</Mask>
+                    <ValidationMessage>Specify a boot filename of at most 127 bytes without quotes.</ValidationMessage>
+                </boot_file_name>
                 <option_data>
                     <domain_name_servers type="NetworkField">
                         <NetMaskAllowed>N</NetMaskAllowed>

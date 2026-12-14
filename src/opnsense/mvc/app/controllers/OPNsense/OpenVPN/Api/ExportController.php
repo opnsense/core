@@ -274,9 +274,9 @@ class ExportController extends ApiControllerBase
     {
         $result = array("result" => "failed");
         if ($this->request->isPost()) {
-            $this->throwReadOnly();
             $result = $this->validatePresetsAction($vpnid);
             if ($result['result'] == 'ok' && $result['changed']) {
+                $this->throwReadOnly();
                 $this->getModel()->serializeToConfig();
                 Config::getInstance()->save();
             }

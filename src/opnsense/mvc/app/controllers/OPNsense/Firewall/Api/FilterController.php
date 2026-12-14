@@ -84,7 +84,8 @@ class FilterController extends FilterBaseController
     public function searchRuleAction()
     {
         $categories = $this->request->get('category');
-        $show_all = !empty($this->request->get('show_all'));
+        $show_all = !empty($this->request->get('show_all')); /* XXX: Kept for API backwards compatibility, could be removed */
+        $inspect = !empty($this->request->get('inspect'));
         $search_phrase = trim((string)$this->request->getPost('searchPhrase', null, ''));
         if (!$this->request->has('interface')) {
             // ALL rules
@@ -108,8 +109,8 @@ class FilterController extends FilterBaseController
             $allrules[] = array_merge(['uuid' => $key], $node->getNodeContent());
         }
 
+        /* XXX: Kept for API backwards compatibility, could be removed, grid does not use rule_stats anymore */
         if ($show_all) {
-            /* only query stats when fill info is requested */
             $rule_stats = json_decode((new Backend())->configdRun('filter rule stats'), true) ?? [];
         } else {
             $rule_stats = [];
@@ -204,8 +205,7 @@ class FilterController extends FilterBaseController
         $search_clauses = [];
         $backend = new Backend();
         foreach (preg_split('/\s+/', $search_phrase, -1, PREG_SPLIT_NO_EMPTY) as $token) {
-            // XXX: ideally this should get its own parameter and not reuse show_all
-            if ($show_all && Util::isIpAddress($token)) {
+            if (($show_all || $inspect) && Util::isIpAddress($token)) {
                 $tmp = json_decode($backend->configdpRun('filter find_table_references', [$token]), true) ?? [];
                 $aliases = [$token];
                 if (is_array($tmp) && !empty($tmp['matches'])) {

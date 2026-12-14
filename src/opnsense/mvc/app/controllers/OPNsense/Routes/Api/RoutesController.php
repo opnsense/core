@@ -53,6 +53,19 @@ class RoutesController extends ApiMutableModelControllerBase
     }
 
     /**
+     * @return array status [on, off, failed]
+     */
+    public function ecmpEnabledAction()
+    {
+        $bckresult = json_decode(((new Backend())->configdRun('system sysctl values net.route.multipath')), true);
+        if (is_array($bckresult) && !empty($bckresult['net.route.multipath'])) {
+            return ['status' => $bckresult['net.route.multipath'] == 1 ? 'on' : 'off'];
+        } else {
+            return ['status' => 'failed'];
+        }
+    }
+
+    /**
      * Update route with given properties
      * @param string $uuid internal id
      * @return array save result + validation output
@@ -132,7 +145,16 @@ class RoutesController extends ApiMutableModelControllerBase
      */
     public function togglerouteAction($uuid, $enabled = null)
     {
-        return $this->toggleBase("route", $uuid, $enabled);
+        if (!$this->request->isPost()) {
+            return ['status' => 'failed'];
+        }
+        Config::getInstance()->lock();
+        $node = $this->getModel()->getNodeByReference('route.' . $uuid);
+        $response = $this->toggleBase("route", $uuid, $enabled);
+        if (!empty($response['result']) && $response['result'] != 'failed') {
+            StaticRoute::claim((string)$node->network);
+        }
+        return $response;
     }
 
     /**

@@ -542,6 +542,32 @@ class Util
     }
 
     /**
+     * Return the prefixes remaining after reserving (excluding) the first subnet of an IPv6 prefix.
+     *
+     * @param string $prefix IPv6 CIDR prefix
+     * @param int $reserved_prefix_len prefix length of the first subnet to reserve
+     * @return array non-overlapping CIDR prefixes, largest first, or empty array
+     */
+    public static function excludeIPv6Subnet($prefix, int $reserved_prefix_len): array
+    {
+        if ($reserved_prefix_len < 1 || $reserved_prefix_len > 128) {
+            return [];
+        }
+
+        $prefixes = [];
+        while ($children = self::splitIPv6Prefix($prefix)) {
+            $child_prefix_len = (int)explode('/', $children[1], 2)[1];
+            if ($child_prefix_len > $reserved_prefix_len) {
+                break;
+            }
+            $prefixes[] = $children[1];
+            $prefix = $children[0];
+        }
+
+        return $prefixes;
+    }
+
+    /**
      * convert ipv4 cidr to netmask e.g. 24 --> 255.255.255.0
      * @param int $bits ipv4 bits
      * @return string netmask
@@ -664,51 +690,6 @@ class Util
                 }
             }
         }
-    }
-
-    /**
-     * query anti lockout interface and ports using only our config object
-     * @return array [if => [ports]]
-     */
-    public static function getAntiLockout()
-    {
-        $cfg = Config::getInstance()->object();
-        if (isset($cfg->system->webgui->noantilockout)) {
-            return [];
-        }
-
-        /*  "priority" list to identify primary local interface: lan, optX or wan */
-        $iflist = array_keys((array)$cfg->interfaces->children());
-        natsort($iflist);
-        foreach ($iflist as $if) {
-            if (preg_match('/^(lan|opt[0-9]+|wan)$/', $if)) {
-                $lockout_if = $if;
-                break;
-            }
-        }
-        if (empty($lockout_if)) {
-            return [];
-        }
-        $lockout_ports = [];
-        if (empty($cfg->system->webgui->port)) {
-            $lockout_ports[] = $cfg->system->webgui->protocol == 'https' ? '443' : '80';
-        } else {
-            $lockout_ports[] = (string)$cfg->system->webgui->port;
-        }
-        if ($cfg->system->webgui->protocol == 'https' && !isset($cfg->system->webgui->disablehttpredirect)) {
-            $lockout_ports[] = '80';
-        }
-        if (isset($cfg->system->ssh->enabled)) {
-            /**
-             * filter_core_get_antilockout() checked for install media as well,
-             * which looks like an overkill and is expensive to check
-             **/
-            $lockout_ports[] = empty($cfg->system->ssh->port) ? '22' : (string)$cfg->system->ssh->port;
-        }
-        sort($lockout_ports);
-
-        /* return a convenient one-entry array to iterate over for our callers */
-        return [$lockout_if => $lockout_ports];
     }
 
     /**

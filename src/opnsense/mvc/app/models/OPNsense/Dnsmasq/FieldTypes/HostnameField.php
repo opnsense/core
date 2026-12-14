@@ -67,7 +67,7 @@ class HostnameField extends BaseSetField
     /**
      * @param string $value Y/N
      */
-    public function setLegacyXML($value): void
+    public function setIsLegacyXML($value): void
     {
         $this->internalIsLegacyXML = strtoupper(trim($value)) === 'Y';
     }

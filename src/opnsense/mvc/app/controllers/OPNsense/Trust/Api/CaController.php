@@ -121,7 +121,7 @@ class CaController extends ApiMutableModelControllerBase
                         $error = gettext('Invalid private key provided');
                     } else {
                         $matches = CertStore::splitCerts((string)$node->prv_payload);
-                        if (count($matches) != 1) {
+                        if (count($matches) > 1) {
                             $error = sprintf(
                                 gettext('Only a single private key is allowed (found %d sections)'),
                                 count($matches)
@@ -183,9 +183,24 @@ class CaController extends ApiMutableModelControllerBase
         return $response;
     }
 
-    public function delAction($uuid)
+    public function delAction($uuids)
     {
-        $response = $this->delBase('ca', $uuid);
+        if (!$this->request->isPost()) {
+            return ['result' => 'failed'];
+        }
+        Config::getInstance()->lock();
+        $refs = [];
+        $exclude = [];
+        foreach (!empty($uuids) ? explode(',', $uuids) : [] as $uuid) {
+            $node = $this->getModel()->getNodeByReference('ca.' . $uuid);
+            if ($node === null || $node->refid->isEmpty()) {
+                continue;
+            }
+            $refs[] = $node->refid->getValue();
+            $exclude[] = 'ca.' . $uuid; /* exclude exact references to the targeted nodes */
+        }
+        $this->checkAndThrowValueInUse(implode(',', $refs), false, false, $exclude, gettext('CA in use'));
+        $response = $this->delBase('ca', $uuids);
         (new Backend())->configdRun('system trust configure', true);
         return $response;
     }

@@ -41,7 +41,7 @@ The firewall will shut down directly after completion.
 Do you want to proceed? {$yes_no_prompt}
 EOD;
 
-if (strcasecmp(chop(fgets($fp)), 'y') == 0) {
+if (str_starts_with(read_fp($fp, false), 'y')) {
     reset_factory_defaults();
 }
 

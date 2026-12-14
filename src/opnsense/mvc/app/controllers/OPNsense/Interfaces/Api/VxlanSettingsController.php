@@ -30,6 +30,8 @@ namespace OPNsense\Interfaces\Api;
 
 use OPNsense\Core\Backend;
 use OPNsense\Base\ApiMutableModelControllerBase;
+use OPNsense\Base\UserException;
+use OPNsense\Core\Config;
 
 class VxlanSettingsController extends ApiMutableModelControllerBase
 {
@@ -56,9 +58,31 @@ class VxlanSettingsController extends ApiMutableModelControllerBase
         return $this->getBase("vxlan", "vxlan", $uuid);
     }
 
-    public function delItemAction($uuid)
+    public function delItemAction($uuids)
     {
-        return $this->delBase("vxlan", $uuid);
+        if (!$this->request->isPost()) {
+            return ['result' => 'failed'];
+        }
+        Config::getInstance()->lock();
+        foreach (!empty($uuids) ? explode(",", $uuids) : [] as $uuid) {
+            $node = $this->getModel()->getNodeByReference('vxlan.' . $uuid);
+            if ($node != null) {
+                $cfg = Config::getInstance()->object();
+                foreach ($cfg->interfaces->children() as $key => $value) {
+                    if ((string)$value->if == "vxlan" . $node->deviceId->getValue()) {
+                        throw new UserException(
+                            sprintf(
+                                gettext("Cannot delete VXLAN. Currently in use by [%s] %s"),
+                                $key,
+                                !empty((string)$value->descr) ? (string)$value->descr : $key
+                            ),
+                            gettext('VXLAN in use')
+                        );
+                    }
+                }
+            }
+        }
+        return $this->delBase("vxlan", $uuids);
     }
 
     public function reconfigureAction()

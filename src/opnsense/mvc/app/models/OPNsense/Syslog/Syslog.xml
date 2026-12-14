@@ -1,6 +1,6 @@
 <model>
     <mount>//OPNsense/Syslog</mount>
-    <version>1.0.2</version>
+    <version>1.0.3</version>
     <description>System logging settings</description>
     <items>
         <general>
@@ -40,7 +40,7 @@
                     <Multiple>Y</Multiple>
                     <ConfigdPopulateAct>syslog list applications</ConfigdPopulateAct>
                     <SortByValue>Y</SortByValue>
-                    <ValidationMessage>Specify valid source applications.</ValidationMessage>
+                    <ValidationMessage>Invalid source application.</ValidationMessage>
                 </program>
                 <level type="OptionField">
                     <Multiple>Y</Multiple>
@@ -95,6 +95,10 @@
                     <Default>0</Default>
                     <Required>Y</Required>
                 </rfc5424>
+                <suppress type="BooleanField">
+                    <Default>0</Default>
+                    <Required>Y</Required>
+                </suppress>
                 <description type="DescriptionField"/>
             </destination>
         </destinations>

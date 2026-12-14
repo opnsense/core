@@ -92,6 +92,10 @@ if __name__ == '__main__':
                     if part.find("=") > 0:
                         sad_entry[part.split("=")[0]] = part.split("=")[1].strip()
 
+        if not sad_entry['spi']:
+            # not a security association (e.g. "No SAD entries.")
+            continue
+
         # unique id
         sad_entry['id'] = hashlib.md5(
             ("%(src)s-%(dst)s-%(satype)s-%(spi)s" % sad_entry).encode()

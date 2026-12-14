@@ -46,6 +46,26 @@ class Filter extends BaseModel
         $port_protos = ['TCP', 'UDP', 'TCP/UDP'];
         // standard model validations
         $messages = parent::performValidation($validateFullModel);
+        $settings = $this->settings;
+        if ($settings->filter->syncookies->isEqual('adaptive')) {
+            if (
+                $settings->filter->syncookies_adaptive_start->isEmpty() ||
+                $settings->filter->syncookies_adaptive_end->isEmpty()
+            ) {
+                $messages->appendMessage(new Message(
+                    gettext("Syncookies adaptive values must be set together."),
+                    $settings->filter->syncookies_adaptive_start->__reference
+                ));
+            } elseif (
+                $settings->filter->syncookies_adaptive_start->asInt() <
+                $settings->filter->syncookies_adaptive_end->asInt()
+            ) {
+                $messages->appendMessage(new Message(
+                    gettext("Syncookies adaptive start must be higher than adaptive end."),
+                    $settings->filter->syncookies_adaptive_start->__reference
+                ));
+            }
+        }
         foreach ([$this->rules->rule, $this->snatrules->rule] as $rules) {
             foreach ($rules->iterateItems() as $rule) {
                 if ($validateFullModel || $rule->isFieldChanged()) {
@@ -115,7 +135,7 @@ class Filter extends BaseModel
                     if (strpos($rule->destination_net, ',') !== false && $rule->destination_not == '1') {
                         $messages->appendMessage(new Message(
                             gettext("Inverting destinations is only allowed for single targets to avoid mis-interpretations"),
-                            $rule->destination_net->__reference
+                            $rule->destination_not->__reference
                         ));
                     }
 
@@ -217,8 +237,8 @@ class Filter extends BaseModel
                         }
                         if (empty((string)$rule->max) && ($rule->adaptivestart == '0' || $rule->adaptiveend == '0')) {
                             $messages->appendMessage(new Message(
-                                gettext('Disabling adaptive timeouts is only supported in ".
-                                    "combination with a configured maximum number of states for the same rule.'),
+                                gettext("Disabling adaptive timeouts is only supported in " .
+                                    "combination with a configured maximum number of states for the same rule."),
                                 $rule->max->__reference
                             ));
                         } elseif ($rule->adaptivestart == '0' xor $rule->adaptiveend == '0') {
@@ -228,7 +248,7 @@ class Filter extends BaseModel
                             ));
                         } elseif (!empty((string)$rule->adaptivestart) xor !empty((string)$rule->adaptiveend)) {
                             $messages->appendMessage(new Message(
-                                gettext("The adaptive timouts values must be set together."),
+                                gettext("The adaptive timeouts values must be set together."),
                                 $rule->adaptivestart->__reference
                             ));
                         } elseif (
@@ -321,6 +341,17 @@ class Filter extends BaseModel
                             $messages->appendMessage(new Message(
                                 gettext('You can not assign a reply-to destination to a rule that uses a gateway.'),
                                 $rule->replyto->__reference
+                            ));
+                        } elseif (!$rule->replyto->isEmpty() && $rule->direction->isEqual('any')) {
+                            $messages->appendMessage(new Message(
+                                gettext('Direction must be explicit with rules that specify routing.'),
+                                $rule->replyto->__reference
+                            ));
+                        }
+                        if (!$rule->gateway->isEmpty() && $rule->direction->isEqual('any')) {
+                            $messages->appendMessage(new Message(
+                                gettext('Direction must be explicit with rules that specify routing.'),
+                                $rule->gateway->__reference
                             ));
                         }
                     }

@@ -131,7 +131,7 @@ class RuleCache(object):
         policies = dict()
         policy_config_fn = ('%s../rule-policies.config' % rule_source_directory)
         if os.path.exists(policy_config_fn):
-            cnf = ConfigParser()
+            cnf = ConfigParser(interpolation=None)
             cnf.read(policy_config_fn)
             for section in cnf.sections():
                 if cnf.get(section, 'enabled') == '1':
@@ -377,7 +377,7 @@ class RuleCache(object):
                         if searchcontent.find('*') == -1:
                             prop_values.append("property = :%s and value like :%s " % (pfieldnm, vfieldnm))
                         else:
-                            prop_values.append("property = :%s and value like  '%'|| :%s  || '%'" % (pfieldnm, vfieldnm))
+                            prop_values.append("property = :%s and value like  '%%'|| :%s  || '%%'" % (pfieldnm, vfieldnm))
                         sql_parameters[pfieldnm] = fieldname
                         sql_parameters[vfieldnm] = searchcontent.replace('*', '')
 

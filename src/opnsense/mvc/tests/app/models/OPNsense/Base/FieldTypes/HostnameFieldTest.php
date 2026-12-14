@@ -131,6 +131,16 @@ class HostnameFieldTest extends Field_Framework_TestCase
         $this->assertIsArray($field->getNodeData());
     }
 
+    public function testAsListRejectsInvalidHostnameAfterValidHostname()
+    {
+        $field = new HostnameField();
+        $field->setAsList("Y");
+        $field->setValue("test.opnsense.org,invalid host");
+        $field->eventPostLoading();
+
+        $this->assertSame(['CallbackValidator'], $this->validate($field));
+    }
+
     public function testInValidValues()
     {
         $field = new HostnameField();

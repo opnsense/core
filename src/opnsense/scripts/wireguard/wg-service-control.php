@@ -135,11 +135,12 @@ function wg_start($server, $fhandle, $ifcfgflag = 'up', $reload = false)
         mwexecf('/sbin/route -q -n add %s %s -iface %s', [$ipprefix, $server->gateway, $server->interface]);
     }
 
+    /* before the interface is configured: the routes its gateways add need the device up */
+    mwexecf('/sbin/ifconfig %s %s', [$server->interface, $ifcfgflag]);
+
     if ($reload) {
         interfaces_restart_by_device(false, [(string)$server->interface]);
     }
-
-    mwexecf('/sbin/ifconfig %s %s', [$server->interface, $ifcfgflag]);
 
     // flush checksum to ease change detection
     fseek($fhandle, 0);
@@ -147,6 +148,7 @@ function wg_start($server, $fhandle, $ifcfgflag = 'up', $reload = false)
     fwrite($fhandle, @md5_file($server->cnfFilename) . "|" . wg_reconfigure_hash($server));
 
     syslog(LOG_NOTICE, "wireguard instance {$server->name} ({$server->interface}) started");
+    return $reload;
 }
 
 /**
@@ -218,6 +220,7 @@ if (isset($opts['h']) || empty($args) || !in_array($args[0], ['start', 'stop', '
     $action = $args[0];
 
     $server_devs = [];
+    $fw_reload = false;
     if (!(new OPNsense\Wireguard\General())->enabled->isEmpty()) {
         $vhids = get_vhid_status();
         foreach ((new OPNsense\Wireguard\Server())->servers->server->iterateItems() as $key => $node) {
@@ -248,11 +251,11 @@ if (isset($opts['h']) || empty($args) || !in_array($args[0], ['start', 'stop', '
                         wg_stop($node);
                         break;
                     case 'start':
-                        wg_start($node, $statHandle, $carp_if_flag);
+                        $fw_reload = wg_start($node, $statHandle, $carp_if_flag) || $fw_reload;
                         break;
                     case 'restart':
                         wg_stop($node);
-                        wg_start($node, $statHandle, $carp_if_flag);
+                        $fw_reload = wg_start($node, $statHandle, $carp_if_flag) || $fw_reload;
                         break;
                     case 'configure':
                         $ifstatus = '-';
@@ -299,7 +302,7 @@ if (isset($opts['h']) || empty($args) || !in_array($args[0], ['start', 'stop', '
                                 $reload = true;
                             }
 
-                            wg_start($node, $statHandle, $carp_if_flag, $reload);
+                            $fw_reload = wg_start($node, $statHandle, $carp_if_flag, $reload) || $fw_reload;
                         /* when triggered via a CARP event, check our interface status [UP|DOWN] */
                         } elseif ($ifstatus != $carp_if_flag) {
                             syslog(
@@ -333,8 +336,11 @@ if (isset($opts['h']) || empty($args) || !in_array($args[0], ['start', 'stop', '
         }
     }
 
-    if (count($server_devs) && $action == 'restart') {
-        /* XXX required for filter/NAT rules, as interface was recreated, rules might not match anymore */
+    if ($fw_reload) {
+        /*
+         * XXX required for filter/NAT rules and interface groups (ifgroup_setup()),
+         * as interface was recreated, rules might not match anymore
+         */
         configd_run('filter reload');
     }
 }

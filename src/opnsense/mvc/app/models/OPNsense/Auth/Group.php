@@ -29,6 +29,7 @@
 namespace OPNsense\Auth;
 
 use OPNsense\Base\BaseModel;
+use OPNsense\Base\Messages\Message;
 
 /**
  * Class Group
@@ -43,12 +44,43 @@ class Group extends BaseModel
     {
         $messages = parent::performValidation($validateFullModel);
 
+        $system_group_exists = static function (string $name): bool {
+            static $system_groups = null;
+            if ($system_groups === null) {
+                $groups = [];
+                try {
+                    $group_file = new \SplFileObject('/etc/group', 'r');
+                    $group_file->setFlags(
+                        \SplFileObject::DROP_NEW_LINE | \SplFileObject::SKIP_EMPTY | \SplFileObject::READ_AHEAD
+                    );
+                    foreach ($group_file as $record) {
+                        if (str_starts_with(ltrim($record), '#')) {
+                            continue;  // skip comments
+                        }
+                        $fields = explode(':', $record);
+                        if (count($fields) >= 3) {
+                            $groups[$fields[0]] = true;
+                        }
+                    }
+                } catch (\RuntimeException $exception) {
+                    error_log('Unable to read system groups (/etc/group).');
+                    return true;  // assume all groups are reserved as failsafe
+                }
+                $system_groups = $groups;
+            }
+            return isset($system_groups[$name]);
+        };
+
         foreach ($this->group->iterateItems() as $node) {
             if (!$validateFullModel && !$node->isFieldChanged()) {
                 continue;
             }
             $key = $node->__reference;
-            /* XXX: validate reserved groups? (/etc/groups)*/
+            if ($node->name->isFieldChanged() && $system_group_exists((string)$node->name)) {
+                $messages->appendMessage(
+                    new Message(gettext('This group name is reserved for system use.'), $key . '.name')
+                );
+            }
         }
         return $messages;
     }

@@ -28,6 +28,8 @@
 
 namespace OPNsense\Firewall;
 
+use OPNsense\Base\FieldTypes\PortField;
+
 /**
  * Class SNatRule, outbound / source nat rules
  * @package OPNsense\Firewall
@@ -92,12 +94,16 @@ class SNatRule extends Rule
                     $this->log('SNAT / pool type not round-robin');
                     $rule['disabled'] = true;
                 }
-            } elseif (preg_match("/^(wan|lan|opt[0-9]+)ip$/", $rule['target'], $matches)) {
+            } elseif (preg_match("/^(wan|lan|opt[0-9]+)(ip)?$/", $rule['target'], $matches)) {
                 if (empty($this->interfaceMapping["{$matches[1]}"])) {
                     $this->log("SNAT / target missing");
                     $rule['disabled'] = true;
-                } else {
+                } elseif (count($matches) == 3) {
+                    // interface was suffixed by "ip", use its primary address
                     $rule['target'] = "({$this->interfaceMapping["{$matches[1]}"]['if']}:0)";
+                } else {
+                    // network is possible here also, but only without aliases
+                    $rule['target'] = "({$this->interfaceMapping["{$matches[1]}"]['if']}:network:0)";
                 }
             }
             foreach (array("sourceport", "dstport", "natport") as $fieldname) {
@@ -125,7 +131,13 @@ class SNatRule extends Rule
                     }
                 }
                 if (!empty($rule[$fieldname]) && !str_starts_with((string)$rule[$fieldname], '$')) {
-                    $rule[$fieldname] = str_replace('-', ':', $rule[$fieldname]); // range interpretation
+                    $known = PortField::getWellKnown($rule[$fieldname]);
+                    $port = str_replace('-', ':', $rule[$fieldname]); // range interpretation
+                    if (!empty($known)) {
+                        $rule[$fieldname] = array_shift($known);
+                    } elseif (Util::isPort($port, true)) {
+                        $rule[$fieldname] = $port;
+                    }
                 }
             }
             if (empty($rule['poolopts']) || $rule['poolopts'] != "source-hash") {

@@ -109,7 +109,7 @@
                     interface_reload: {
                         filter: (cell) => {
                             const data = cell.getData();
-                            return 'link_type' in data && ["dhcp", "ppp", "pppoe"].includes(data.link_type);
+                            return 'link_type' in data && ["dhcp", "pppoe", "l2tp", "ppp"].includes(data.link_type);
                         },
                         method: (event, cell) => {
                             const data = cell.getData();
@@ -240,6 +240,7 @@
                             let status = row.status;
                             if (!row.enabled) {
                                 status += ' (disabled)';
+                                connected = '';
                             }
 
                             return '<i class="fa fa-plug ' + connected + '" title="' + status + '" data-toggle="tooltip"></i>';

@@ -63,16 +63,16 @@ class WirelessSettingsController extends ApiMutableModelControllerBase
 
     public function setItemAction($uuid)
     {
-        if (isset($_POST['cloneif'])) {
-            unset($_POST['cloneif']);
+        if (isset($_POST['wireless']['cloneif'])) {
+            unset($_POST['wireless']['cloneif']);
         }
         return $this->setBase('wireless', 'clone', $uuid);
     }
 
     public function addItemAction()
     {
-        if (isset($_POST['cloneif'])) {
-            unset($_POST['cloneif']);
+        if (isset($_POST['wireless']['cloneif'])) {
+            unset($_POST['wireless']['cloneif']);
         }
         return $this->addBase('wireless', 'clone');
     }

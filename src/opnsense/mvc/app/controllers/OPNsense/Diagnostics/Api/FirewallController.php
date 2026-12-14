@@ -233,7 +233,7 @@ class FirewallController extends ApiControllerBase
                 } elseif (Util::isSubnet($item)) {
                     $networks[] = $item;
                 } elseif (Util::isIpAddress($item)) {
-                    $networks[] = $item . "/" . (strpos($item, ':') ? '128' : '32');
+                    $networks[] = $item . "/" . (strpos($item, ':') !== false ? '128' : '32');
                 } else {
                     $clauses[] = $item;
                 }
@@ -274,6 +274,38 @@ class FirewallController extends ApiControllerBase
                 $clauses
             );
         }
+    }
+
+    /**
+     * Aggregate pftop counters
+     */
+    public function queryPfTopSummaryAction()
+    {
+        if (!$this->request->isPost()) {
+            return ['status' => 'error'];
+        }
+
+        $statistics = [];
+
+        $pftop = json_decode((new Backend())->configdpRun('filter diag top'), true) ?? [];
+        foreach ($pftop['details'] ?? [] as $record) {
+            $recordAddresses = array_unique([
+                $record['src_addr'] ?? null,
+                $record['dst_addr'] ?? null,
+                $record['gw_addr'] ?? null
+            ]);
+            foreach ($recordAddresses as $address) {
+                if ($address !== null && Util::isIpAddress($address)) {
+                    $statistics[$address] ??= ['bytes' => 0, 'states' => 0];
+                }
+                if ($address !== null && isset($statistics[$address])) {
+                    $statistics[$address]['bytes'] += (int)($record['bytes'] ?? 0);
+                    $statistics[$address]['states']++;
+                }
+            }
+        }
+
+        return ['items' => $statistics];
     }
 
     /**

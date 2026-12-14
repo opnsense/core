@@ -31,6 +31,7 @@ namespace OPNsense\Interfaces;
 use OPNsense\Base\BaseModel;
 use OPNsense\Base\FieldTypes\BooleanField;
 use OPNsense\Base\Messages\Message;
+use OPNsense\Base\UserException;
 use OPNsense\Core\Backend;
 use OPNsense\Core\Config;
 use OPNsense\Core\FileObject;
@@ -38,14 +39,30 @@ use OPNsense\Routing\Gateways;
 
 class NetworkInterface extends BaseModel
 {
-    var $todo_file = '/tmp/.interfaces.todo';
+    private static $todo_filename = '/var/lib/php/tmp/interfaces.todo';
+
+    /**
+     * @param string $filename change target filename to ease testability
+     */
+    public static function setTodoFilename($filename)
+    {
+        self::$todo_filename = $filename;
+    }
+
+    /**
+     * @return filename used for pending interface changes
+     */
+    public static function getTodoFilename()
+    {
+        return self::$todo_filename;
+    }
 
     /**
      * @param array $payload data to store
      */
     private function store_if_todo($id, $payload)
     {
-        $fobj = new FileObject($this->todo_file, 'a+', 0600, LOCK_EX);
+        $fobj = new FileObject(self::$todo_filename, 'a+', 0600, LOCK_EX);
         $data = $fobj->readJson() ?? [];
         $data[$id] = array_merge($data[$id] ?? [], $payload);
         $fobj->truncate(0)->writeJson($data);
@@ -70,8 +87,8 @@ class NetworkInterface extends BaseModel
      */
     public function get_if_todo()
     {
-        if (is_file($this->todo_file)) {
-            return (new FileObject($this->todo_file, 'r'))->readJson() ?? [];
+        if (is_file(self::$todo_filename)) {
+            return (new FileObject(self::$todo_filename, 'r'))->readJson() ?? [];
         } else {
             return [];
         }
@@ -82,8 +99,8 @@ class NetworkInterface extends BaseModel
      */
     public function flush_todo()
     {
-        if (is_file($this->todo_file)) {
-            unlink($this->todo_file);
+        if (is_file(self::$todo_filename)) {
+            unlink(self::$todo_filename);
         }
     }
 
@@ -139,10 +156,12 @@ class NetworkInterface extends BaseModel
 
             /* compare config on an unsanitized copy to figure out actual changes */
             foreach ($this->interface->$key->toLegacy(false) as $prop => $value) {
-                if ($prop === 'dhcp6_norequest_dns' && !isset($intf->$prop)) {
-                    $curval = '0'; /* actually stored as dhcp6_request_dns in our model */
-                } elseif ($prop === 'disablevlanhwfilter' && !isset($intf->$prop)) {
-                    $curval = '0'; /* legacy omits writing '0' due to empty() */
+                if (
+                    in_array($prop, ['dhcp6-ia-pd-len', 'dhcp6_norequest_dns', 'disablevlanhwfilter']) &&
+                    !isset($intf->$prop)
+                ) {
+                    /* legacy keys which are omitted when set to '0' */
+                    $curval = '0';
                 } elseif (!isset($intf->$prop)) {
                     $curval = ($this->interface->$key->$prop instanceof BooleanField) ? '0' : '';
                 } else {
@@ -166,19 +185,29 @@ class NetworkInterface extends BaseModel
             $existing_ifnames[] = $key;
         }
 
-        $next_if = 1;
-        while (in_array('opt' . $next_if, $existing_ifnames)) {
-            $next_if++;
-        }
-
         foreach ($interfaces as $key => $intf) {
-            $newIdentifier = 'opt' . $next_if;
             if (!isset(Config::getInstance()->object()->interfaces->$key)) {
+                $newIdentifier = $intf['identifier'];
+                if (empty($newIdentifier)) {
+                    $next_if = 1;
+                    do {
+                        if ($next_if > 99999) {
+                            throw new UserException(gettext('Interface cant be added, as the max amount of interfaces has been reached.'));
+                        }
+                        $newIdentifier = 'opt' . $next_if;
+                        $next_if++;
+                    } while (in_array($newIdentifier, $existing_ifnames));
+                } elseif (!preg_match('/^opt[1-9][0-9]{0,4}$/', $newIdentifier)) {
+                    throw new UserException(sprintf(gettext('Specified interface identifier "%s" is invalid.'), $newIdentifier));
+                } elseif (in_array($newIdentifier, $existing_ifnames)) {
+                    throw new UserException(sprintf(gettext('Specified interface identifier "%s" is not unique.'), $newIdentifier));
+                }
+                $existing_ifnames[] = $newIdentifier;
+
                 /* register anchor with description, the rest of the data is stored in pending */
                 $newif = Config::getInstance()->object()->interfaces->addChild($newIdentifier);
                 $newif->if = $intf['if'];
                 $newif->descr = $intf['descr'];
-                $next_if++;
 
                 $node = $this->interface->$key;
                 if ($node !== null) {
@@ -238,7 +267,7 @@ class NetworkInterface extends BaseModel
                     sprintf(gettext('This device only supports "%s" as its type.'), $if->pppType()),
                     $key . ".type4"
                 ));
-            } elseif (empty($if->pppType()) && in_array($if->type4->getValue(), ['ppp', 'pppoe'])) {
+            } elseif (empty($if->pppType()) && in_array($if->type4->getValue(), ['ppp', 'pppoe', 'l2tp'])) {
                 $messages->appendMessage(new Message(
                     gettext('A point-to-point type only works with a matching device.'),
                     $key . ".type4"

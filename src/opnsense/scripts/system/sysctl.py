@@ -1,7 +1,7 @@
 #!/usr/local/bin/python3
 
 """
-    Copyright (c) 2021-2022 Franco Fichtner <franco@opnsense.org>
+    Copyright (c) 2021-2026 Franco Fichtner <franco@opnsense.org>
     All rights reserved.
 
     Redistribution and use in source and binary forms, with or without
@@ -43,25 +43,26 @@ if __name__ == '__main__':
     parser.add_argument('--values', help='comma-separated list of sysctl values to fetch')
     inputargs = parser.parse_args()
 
-    _cache_filename = "/tmp/sysctl_map.cache"
+    output = "Nothing to do."
+    result = {}
 
     if inputargs.values:
-        result = {}
+        binary_oids = {'kern.boot_id'}
         params = inputargs.values.split(',')
-        sp = subprocess.run(['/sbin/sysctl', '-i'] + params, capture_output=True, text=True)
-        for line in sp.stdout.split("\n"):
-            # include original oid in output so caller can match back
-            parts = line.strip().split(": ", 1)
-            if len(parts) > 1:
-                result[parts[0]] = parts[1].strip()
+        text_params = [p for p in params if p not in binary_oids]
+        if text_params:
+            sp = subprocess.run(['/sbin/sysctl', '-i'] + text_params, capture_output=True, text=True)
+            for line in sp.stdout.split("\n"):
+                # include original oid in output so caller can match back
+                parts = line.strip().split(": ", 1)
+                if len(parts) > 1:
+                    result[parts[0]] = parts[1].strip()
+        for param in binary_oids.intersection(params):
+            sp = subprocess.run(['/sbin/sysctl', '-b', param], capture_output=True)
+            if sp.returncode == 0 and sp.stdout:
+                result[param] = sp.stdout.hex()
         output = ujson.dumps(result)
     elif inputargs.gather:
-        if os.path.exists(_cache_filename):
-            f = open(_cache_filename, "r")
-            print(f.read())
-            sys.exit(0)
-
-        result = {}
         sp = subprocess.run(['/sbin/sysctl', '-a'], capture_output=True, text=True)
         for line in sp.stdout.split("\n"):
             parts = line.strip().split(": ", 1)
@@ -88,11 +89,6 @@ if __name__ == '__main__':
             part = line.strip()
             if part in result:
                 result[part].update({'type': 'w'})
-
         output = ujson.dumps(result)
-
-        f = open(_cache_filename, "w")
-        f.write(output)
-        f.close()
 
     print (output)

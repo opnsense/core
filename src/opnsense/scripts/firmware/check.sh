@@ -28,14 +28,27 @@
 # This script generates a json structured file with the following content:
 #
 # connection: error|unauthenticated|misconfigured|unresolved|ok
+#
 # repository: error|untrusted|unsigned|revoked|incomplete|forbidden|ok
+#
 # last_check: <date_time_stamp>
+#
 # download_size: <size_of_total_downloads>[,<size_of_total_downloads>]
-# new_packages: array with { name: <package_name>, version: <package_version> }
-# reinstall_packages: array with { name: <package_name>, version: <package_version> }
-# remove_packages: array with { name: <package_name>, version: <package_version> }
-# downgrade_packages: array with { name: <package_name>, current_version: <current_version>, new_version: <new_version> }
-# upgrade_packages: array with { name: <package_name>, current_version: <current_version>, new_version: <new_version> }
+#
+# new_packages: array
+# { name: <name>, version: <version>, repository: <repo_name> }
+#
+# reinstall_packages: array
+# { name: <name>, version: <version>, repository: <repo_name>[, size: <bytes>] }
+#
+# remove_packages: array
+# { name: <name>, version: <version>, repository: <repo_name> }
+#
+# downgrade_packages: array
+# { name: <name>, current_version: <current_version>, new_version: <new_version>, repository: <repo_name>[, size: <bytes>] }
+#
+# upgrade_packages: array
+# { name: <name>, current_version: <current_version>, new_version: <new_version>, repository: <repo_name>[, size: <bytes>] }
 
 # clear the file before we may wait for other init glue below
 JSONFILE="/tmp/pkg_upgrade.json"
@@ -54,18 +67,58 @@ base_to_reboot=
 connection="error"
 download_size=
 force_all=
-itemcount=0
 kernel_to_reboot=
 last_check="unknown"
-linecount=0
 needs_reboot="0"
 packages_downgraded=
 packages_new=
 packages_upgraded=
-product_repo="OPNsense"
+product_repo=${PRODUCT}
 repository="error"
 sets_upgraded=
 upgrade_needs_reboot="0"
+
+parse_update()
+{
+    local LINE=${1}
+    shift
+
+    read -r "$@" << EOF
+${LINE}
+EOF
+}
+
+append_update()
+{
+    local NAME=${1} OLD=${2} NEW=${3} SIZE=${4} REPO=${5} REASON=${6}
+
+    local ENTRY="{\"name\":\"${NAME}\",\"repository\":\"${REPO}\""
+    local VERSIONS=",\"current_version\":\"${OLD}\",\"new_version\":\"${NEW}\"}"
+
+    if [ -n "${SIZE}" ]; then
+        ENTRY="${ENTRY},\"size\":\"${SIZE}\""
+    fi
+
+    REASON=${REASON:-$(${PKG} version -t "${NEW}" "${OLD}")}
+
+    case "${REASON}" in
+        '>')
+            packages_upgraded="${packages_upgraded:+${packages_upgraded},}${ENTRY}${VERSIONS}"
+            ;;
+        '<')
+            packages_downgraded="${packages_downgraded:+${packages_downgraded},}${ENTRY}${VERSIONS}"
+            ;;
+        '+')
+            packages_new="${packages_new:+${packages_new},}${ENTRY},\"version\":\"${NEW}\"}"
+            ;;
+        '-')
+            packages_removed="${packages_removed:+${packages_removed},}${ENTRY},\"version\":\"${OLD}\"}"
+            ;;
+        *)
+            packages_reinstall="${packages_reinstall:+${packages_reinstall},}${ENTRY},\"version\":\"${NEW}\"}"
+            ;;
+    esac
+}
 
 product_reboot=$(/usr/local/sbin/pluginctl -g system.firmware.reboot)
 if [ "${product_reboot}" = "1" ]; then
@@ -90,7 +143,7 @@ if [ -n "${product_xabi}" -a "${product_abi}" != "${product_xabi}" ]; then
 fi
 
 # business subscriptions come with additional license metadata
-if [ -n "$(opnsense-update -x)" ]; then
+if [ -n "$(opnsense-update -Y)" ]; then
     output_txt -n "Fetching subscription information, please wait... "
     if output_cmd fetch -qT 30 -o "${LICENSEFILE}" "$(opnsense-update -M)/subscription"; then
         output_txt "done"
@@ -109,7 +162,7 @@ fi
 output_cmd -o ${OUTFILE} ${PKG} update -f
 
 PKG_LOCAL=$(${PKG} query %v pkg)
-PKG_REMOTE=$(${PKG} rquery -r "${product_repo}" %v pkg)
+PKG_REMOTE=$(${PKG} rquery -Ur "${product_repo}" %v pkg)
 
 # always update when the remote package manager
 # version mismatches or seems unfetchable
@@ -161,7 +214,7 @@ else
         output_cmd -o ${OUTFILE} ${PKG} install -fUn "${CUSTOMPKG}"
     elif [ "${product_id}" != "${product_target}" ]; then
         output_cmd -o ${OUTFILE} ${PKG} install -r "${product_repo}" -fUn "${product_target}"
-    elif [ -z "$(${PKG} rquery %n ${product_id})" ]; then
+    elif [ -z "$(${PKG} rquery -Ur "${product_repo}" %n ${product_id})" ]; then
         # although this should say "to update matching" we emulate for
         # check below as the package manager does not catch this
         output_txt -o ${OUTFILE} "self: No packages available to install matching '${product_id}'"
@@ -178,187 +231,109 @@ else
         # Repository can be used for updates
         repository="ok"
 
+        TAB=$(printf '\t')
         MODE=
 
-        while read LINE; do
-            REPO=$(echo "${LINE}" | grep -o '\[.*\]' | tr -d '[]')
-            if [ -z "${REPO}" ]; then
-                REPO=${product_repo}
+        while IFS= read -r LINE; do
+            [ -z "${LINE}" ] && continue
+
+            case "${LINE}" in
+            'Installed packages to be DOWNGRADED:')
+                MODE='<'
+                continue
+                ;;
+            'New packages to be INSTALLED:')
+                MODE='+'
+                continue
+                ;;
+            'Installed packages to be REINSTALLED:')
+                MODE='='
+                continue
+                ;;
+            'Installed packages to be REMOVED:')
+                MODE='-'
+                continue
+                ;;
+            'Installed packages to be UPGRADED:')
+                MODE='>'
+                continue
+                ;;
+            "${TAB}"*)
+                [ -n "${MODE}" ] || continue
+                ;;
+            *)
+                MODE=
+                continue
+                ;;
+            esac
+
+            ARROW='->'
+            CURR=
+            EXTRA=
+            NAME=
+            NEXT=
+            REPO=${product_repo}
+
+            case ${MODE} in
+            '<'|'>')
+                parse_update "${LINE}" NAME CURR ARROW NEXT EXTRA
+                NAME=${NAME%:}
+                ;;
+            '+'|'-')
+                parse_update "${LINE}" NAME CURR EXTRA
+                NAME=${NAME%:}
+                NEXT=${CURR}
+                ;;
+            '=')
+                parse_update "${LINE}" NAME_VERSION EXTRA
+                NAME=${NAME_VERSION%-*}
+                CURR=${NAME_VERSION##*-}
+                NEXT=${CURR}
+
+                [ "${NAME}" != "${NAME_VERSION}" ] || continue
+                ;;
+            *)
+                # skip append on unknown MODE
+                ;;
+            esac
+
+            if [ -z "${NAME}" -o -z "${CURR}" -o "${ARROW}" != '->' -o -z "${NEXT}" ]; then
+                # make sure all readings are good
+                continue
             fi
 
-            for i in $(echo "${LINE}" | tr '[' '(' | cut -d '(' -f1); do
-                case ${MODE} in
-                DOWNGRADED:)
-                    if [ "$(expr $linecount + 4)" -eq "$itemcount" ]; then
-                        if [ "${i%:*}" = "${i}" ]; then
-                            itemcount=0 # This is not a valid item so reset item count
-                            MODE=
-                        else
-                            i=$(echo $i | tr -d :)
-                            if [ -n "$packages_downgraded" ]; then
-                                packages_downgraded=$packages_downgraded","
-                            fi
-                            packages_downgraded=$packages_downgraded"{\"name\":\"$i\",\"repository\":\"${REPO}\","
-                        fi
-                    fi
-                    if [ "$(expr $linecount + 3)" -eq "$itemcount" ]; then
-                        packages_downgraded=$packages_downgraded"\"current_version\":\"$i\","
-                    fi
-                    if [ "$(expr $linecount + 1)" -eq "$itemcount" ]; then
-                        packages_downgraded=$packages_downgraded"\"new_version\":\"$i\"}"
-                        itemcount=$(expr $itemcount + 4) # get ready for next item
-                    fi
-                    ;;
-                INSTALLED:)
-                    if [ "$(expr $linecount + 2)" -eq "$itemcount" ]; then
-                        if [ "${i%:*}" = "${i}" ]; then
-                            itemcount=0 # This is not a valid item so reset item count
-                            MODE=
-                        else
-                            i=$(echo $i | tr -d :)
-                            if [ -n "$packages_new" ]; then
-                                packages_new=$packages_new","
-                            fi
-                            packages_new=$packages_new"{\"name\":\"$i\",\"repository\":\"${REPO}\","
-                        fi
-                    fi
-                    if [ "$(expr $linecount + 1)" -eq "$itemcount" ]; then
-                        packages_new=$packages_new"\"version\":\"$i\"}"
-                        itemcount=$(expr $itemcount + 2) # get ready for next item
-                    fi
-                    ;;
-                REINSTALLED:)
-                    if [ "$(expr $linecount + 1)" -eq "$itemcount" ]; then
-                        if [ "${i%-*}" = "${i}" ]; then
-                            itemcount=0 # This is not a valid item so reset item count
-                            MODE=
-                        else
-                            name=${i%-*}
-                            version=${i##*-}
-                            itemcount="$(expr $itemcount + 1)" # get ready for next item
-                            if [ -n "$packages_reinstall" ]; then
-                                packages_reinstall=$packages_reinstall"," # separator for next item
-                            fi
-                            packages_reinstall=$packages_reinstall"{\"name\":\"$name\",\"version\":\"$version\",\"repository\":\"${REPO}\"}"
-                        fi
-                    fi
-                    ;;
-                REMOVED:)
-                    if [ "$(expr $linecount + 2)" -eq "$itemcount" ]; then
-                        if [ "${i%:*}" = "${i}" ]; then
-                            itemcount=0 # This is not a valid item so reset item count
-                            MODE=
-                        else
-                            i=$(echo $i | tr -d :)
-                            if [ -n "$packages_removed" ]; then
-                                packages_removed=$packages_removed","
-                            fi
-                            packages_removed=$packages_removed"{\"name\":\"$i\",\"repository\":\"$(${PKG} query %R ${i})\","
-                        fi
-                    fi
-                    if [ "$(expr $linecount + 1)" -eq "$itemcount" ]; then
-                        packages_removed=$packages_removed"\"version\":\"$i\"}"
-                        itemcount=$(expr $itemcount + 2) # get ready for next item
-                    fi
-                    ;;
-                UPGRADED:)
-                    if [ "$(expr $linecount + 4)" -eq "$itemcount" ]; then
-                        if [ "${i%:*}" = "${i}" ]; then
-                            itemcount=0 # This is not a valid item so reset item count
-                            MODE=
-                        else
-                            i=$(echo $i | tr -d :)
-                            if [ -n "$packages_upgraded" ]; then
-                                packages_upgraded=$packages_upgraded","
-                            fi
-                            packages_upgraded=$packages_upgraded"{\"name\":\"$i\",\"repository\":\"${REPO}\","
-                        fi
-                    fi
-                    if [ "$(expr $linecount + 3)" -eq "$itemcount" ]; then
-                        packages_upgraded=$packages_upgraded"\"current_version\":\"$i\","
-                    fi
-                    if [ "$(expr $linecount + 1)" -eq "$itemcount" ]; then
-                        packages_upgraded=$packages_upgraded"\"new_version\":\"$i\"}"
-                        itemcount=$(expr $itemcount + 4) # get ready for next item
-                    fi
-                    ;;
-                esac
+            if [ "${MODE}" = "-" ]; then
+                REPO=$(${PKG} query %R "${NAME}")
+            elif [ "${EXTRA#\[}" != "${EXTRA}" ]; then
+                 REPO=${EXTRA#\[}
+                 REPO=${REPO%%\]*}
+            fi
 
-                linecount=$(expr $linecount + 1)
-
-                case $i in
-                INSTALLED:|REMOVED:)
-                    itemcount=$(expr $linecount + 2)
-                    MODE=$i
-                    ;;
-                REINSTALLED:)
-                    itemcount=$(expr $linecount + 1)
-                    MODE=$i
-                    ;;
-                DOWNGRADED:|UPGRADED:)
-                    itemcount=$(expr $linecount + 4)
-                    MODE=$i
-                    ;;
-                esac
-            done
+            append_update "${NAME}" "${CURR}" "${NEXT}" "" "${REPO}" "${MODE}"
         done < ${OUTFILE}
 
         # if we run twice give values as CSV for later processing
         download_size=$(grep 'to be downloaded' ${OUTFILE} | awk -F '[ ]' '{print $1$2}' | tr '\n' ',' | sed 's/,$//')
 
-        # see if packages indicate a new version (not revision) of base / kernel
-        LQUERY=$(${PKG} query %v opnsense-update)
-        LQUERY=${LQUERY%%_*}
-        RQUERY=$(${PKG} rquery %v opnsense-update)
-        RQUERY=${RQUERY%%_*}
-
-        if [ -n "${force_all}" -o "$(${PKG} version -t ${LQUERY} ${RQUERY})" = "<" ]; then
-            kernel_to_reboot="${RQUERY}"
-            base_to_reboot="${RQUERY}"
+        if update_candidate ${force_all} opnsense-update; then
+            kernel_to_reboot=$(update_remote kernel)
+            base_to_reboot=$(update_remote base)
         fi
 
-        if [ -z "${base_to_reboot}" ]; then
-            if opnsense-update -cbf; then
-                base_to_reboot="$(opnsense-update -v)"
-            fi
+        base_to_reboot="${base_to_reboot:-$(opnsense-update -v base)}"
+        base_to_delete="$(opnsense-update -I base)"
+        base_is_size="$(opnsense-update -bfSr "${base_to_reboot}")"
+        if [ "${base_to_reboot}${force_all}" != "${base_to_delete}" -a -n "${base_is_size}" ]; then
+            append_update base "${base_to_delete}" "${base_to_reboot}" "${base_is_size}" "${product_repo}"
+            needs_reboot="1"
         fi
 
-        if [ -n "${base_to_reboot}" ]; then
-            base_to_delete="$(opnsense-update -vb)"
-            base_is_size="$(opnsense-update -bfSr ${base_to_reboot})"
-            if [ "${base_to_reboot}${force_all}" != "${base_to_delete}" -a -n "${base_is_size}" ]; then
-                # XXX this could be a downgrade or reinstall
-                if [ -n "${packages_upgraded}" ]; then
-                    packages_upgraded=${packages_upgraded}","
-                fi
-                packages_upgraded=${packages_upgraded}"{\"name\":\"base\",\"size\":\"${base_is_size}\","
-                packages_upgraded=${packages_upgraded}"\"repository\":\"${product_repo}\","
-                packages_upgraded=${packages_upgraded}"\"current_version\":\"${base_to_delete}\","
-                packages_upgraded=${packages_upgraded}"\"new_version\":\"${base_to_reboot}\"}"
-                needs_reboot="1"
-            fi
-        fi
-
-        if [ -z "${kernel_to_reboot}" ]; then
-            if opnsense-update -cfk; then
-                kernel_to_reboot="$(opnsense-update -v)"
-            fi
-        fi
-
-        if [ -n "${kernel_to_reboot}" ]; then
-            kernel_to_delete="$(opnsense-update -vk)"
-            kernel_is_size="$(opnsense-update -fkSr ${kernel_to_reboot})"
-            if [ "${kernel_to_reboot}${force_all}" != "${kernel_to_delete}" -a -n "${kernel_is_size}" ]; then
-                # XXX this could be a downgrade or reinstall
-                if [ -n "${packages_upgraded}" ]; then
-                    packages_upgraded=${packages_upgraded}","
-                fi
-                packages_upgraded=${packages_upgraded}"{\"name\":\"kernel\",\"size\":\"${kernel_is_size}\","
-                packages_upgraded=${packages_upgraded}"\"repository\":\"${product_repo}\","
-                packages_upgraded=${packages_upgraded}"\"current_version\":\"${kernel_to_delete}\","
-                packages_upgraded=${packages_upgraded}"\"new_version\":\"${kernel_to_reboot}\"}"
-                needs_reboot="1"
-            fi
+        kernel_to_reboot="${kernel_to_reboot:-$(opnsense-update -v kernel)}"
+        kernel_to_delete="$(opnsense-update -I kernel)"
+        kernel_is_size="$(opnsense-update -fkSr "${kernel_to_reboot}")"
+        if [ "${kernel_to_reboot}${force_all}" != "${kernel_to_delete}" -a -n "${kernel_is_size}" ]; then
+            append_update kernel "${kernel_to_delete}" "${kernel_to_reboot}" "${kernel_is_size}" "${product_repo}"
+            needs_reboot="1"
         fi
     fi
 fi
@@ -369,13 +344,13 @@ if [ -n "${packages_is_size}" ]; then
 
     upgrade_major_message=$(sed -e 's/"/\\&/g' -e "s/%%UPGRADE_RELEASE%%/${upgrade_major_version}/g" /usr/local/opnsense/data/firmware/upgrade.html 2> /dev/null | tr '\n' ' ')
 
-    packages_to_delete="$(opnsense-update -vp)"
+    packages_to_delete="$(opnsense-update -I packages)"
     if [ "${packages_to_delete}" != "${upgrade_major_version}" ]; then
         sets_upgraded="{\"name\":\"packages\",\"size\":\"${packages_is_size}\",\"current_version\":\"${packages_to_delete}\",\"new_version\":\"${upgrade_major_version}\",\"repository\":\"${product_repo}\"}"
         upgrade_needs_reboot="1"
     fi
 
-    kernel_to_delete="$(opnsense-update -vk)"
+    kernel_to_delete="$(opnsense-update -I kernel)"
     if [ "${kernel_to_delete}" != "${upgrade_major_version}" ]; then
         kernel_is_size="$(opnsense-update -SRk)"
         if [ -n "${kernel_is_size}" ]; then
@@ -387,7 +362,7 @@ if [ -n "${packages_is_size}" ]; then
         fi
     fi
 
-    base_to_delete="$(opnsense-update -vb)"
+    base_to_delete="$(opnsense-update -I base)"
     if [ "${base_to_delete}" != "${upgrade_major_version}" ]; then
         base_is_size="$(opnsense-update -SRb)"
         if [ -n "${base_is_size}" ]; then

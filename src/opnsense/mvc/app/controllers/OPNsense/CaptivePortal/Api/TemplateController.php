@@ -38,6 +38,7 @@ class TemplateController extends ApiMutableModelControllerBase
 {
     protected static $internalModelName = 'template';
     protected static $internalModelClass = '\OPNsense\CaptivePortal\CaptivePortal';
+    protected static $internalModelUseSafeDelete = true;
 
     public function searchTemplatesAction()
     {

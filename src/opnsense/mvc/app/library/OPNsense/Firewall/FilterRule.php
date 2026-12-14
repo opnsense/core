@@ -219,7 +219,6 @@ class FilterRule extends Rule
                 !empty($rule['gateway']) &&
                   !empty($this->gatewayMapping[$rule['gateway']]) &&
                   !empty($rule['ipprotocol']) &&
-                  !empty($this->gatewayMapping[$rule['gateway']]['proto']) &&
                   $this->gatewayMapping[$rule['gateway']]['proto'] != $rule['ipprotocol']
             ) {
                 $rule['disabled'] = true;
@@ -275,6 +274,10 @@ class FilterRule extends Rule
                 if ($rule['statetype'] != 'none') {
                     if (!empty($rule['nopfsync'])) {
                         $rule['state']['options'][] = "no-sync ";
+                    }
+                    // max-src-states needs explicit per rule tracking, the other max-src-* imply this behavior
+                    if (!empty($rule['max-src-states'])) {
+                        $rule['state']['options'][] = "source-track rule";
                     }
                     foreach (array('max', 'max-src-nodes', 'max-src-conn', 'max-src-states') as $state_tag) {
                         if (!empty($rule[$state_tag])) {
