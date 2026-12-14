@@ -418,14 +418,11 @@ EOD;
 
         if (empty($config['system']['webgui']['ssl-ciphers'])) {
             /* harden TLS for PCI conformance */
-            $lighty_config .= <<<EOD
-ssl.openssl.ssl-conf-cmd = (
-    "MinProtocol" => "TLSv1.2",
-    "Options" => "-ServerPreference,-KTLS",
-    "CipherString" => "EECDH+AESGCM:AES256+EECDH:CHACHA20:!SHA1:!SHA256:!SHA384"
-)
-
-EOD;
+            $ssl_conf = [
+                'MinProtocol' => 'TLSv1.2',
+                'Options' => '-ServerPreference,-KTLS',
+                'CipherString' => 'EECDH+AESGCM:AES256+EECDH:CHACHA20:!SHA1:!SHA256:!SHA384',
+            ];
         } else {
             // use the same supported ciphers source as system_advanced_admin.php page do (its not a full list. but its openssl defaults)
             $sys_ciphers = json_decode(configd_run("system ssl ciphers"), true);
@@ -435,17 +432,31 @@ EOD;
             $suites_selected = explode(":", $config['system']['webgui']['ssl-ciphers']);
             $tls_suites_selected = array_diff($suites_selected, $tls13_suites);
             $tls13_suites_selected = array_intersect($tls13_suites, $suites_selected);
-            $tlsminproto = empty($tls_suites_selected) ? 'TLSv1.3' : 'TLSv1';
-            $lighty_config .= "ssl.openssl.ssl-conf-cmd = (\n";
-            $lighty_config .= "    \"MinProtocol\" => \"{$tlsminproto}\"";
+            $ssl_conf = ['MinProtocol' => empty($tls_suites_selected) ? 'TLSv1.3' : 'TLSv1'];
             if ($tls13_suites_selected) {
-                $lighty_config .= ",\n    \"Ciphersuites\" => \"" . implode(":", $tls13_suites_selected) . "\"";
+                $ssl_conf['Ciphersuites'] = implode(':', $tls13_suites_selected);
             }
             if ($tls_suites_selected) {
-                $lighty_config .= ",\n    \"CipherString\" => \"" . implode(":", $tls_suites_selected) . "\"";
+                $ssl_conf['CipherString'] = implode(':', $tls_suites_selected);
             }
-            $lighty_config .= "\n)\n";
         }
+
+        $configured_groups = $config['system']['webgui']['ssl-groups'] ?? '';
+        if (strlen($configured_groups) > 0) {
+            $available_groups = json_decode(configd_run('system tls groups-versions'), true) ?? [];
+            $selected_groups = array_intersect(explode(':', $configured_groups), array_keys($available_groups));
+            if ($selected_groups) {
+                $ssl_conf['Groups'] = implode(':', $selected_groups);
+                $group_versions = array_intersect_key($available_groups, array_flip($selected_groups));
+                $ssl_conf['MinProtocol'] = in_array('TLSv1.2', $group_versions) ? $ssl_conf['MinProtocol'] : 'TLSv1.3';
+            }
+        }
+
+        $ssl_conf_lines = [];
+        foreach ($ssl_conf as $command => $value) {
+            $ssl_conf_lines[] = "    \"{$command}\" => \"{$value}\"";
+        }
+        $lighty_config .= "ssl.openssl.ssl-conf-cmd = (\n" . implode(",\n", $ssl_conf_lines) . "\n)\n";
 
         if (!empty($config['system']['webgui']['ssl-hsts'])) {
             $lighty_config .= "\$HTTP[\"scheme\"] == \"https\" {\n";

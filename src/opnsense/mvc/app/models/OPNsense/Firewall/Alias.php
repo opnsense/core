@@ -60,6 +60,20 @@ class Alias extends BaseModel
 
             $ref = $alias->__reference;
 
+            // Match filter_tables.conf:
+            // Configurable TTL: host, urltable, urljson
+            // Fixed TTL: geoip, asn, mac, dynipv6host, authgroup
+            // No TTL: url, network, networkgroup, port, internal, external
+            if (
+                $alias->updatefreq->isSet() &&
+                !in_array($alias->type->getValue(), ['host', 'urltable', 'urljson'], true)
+            ) {
+                $messages->appendMessage(new Message(
+                    gettext('Cache lifetime cannot be set for selected alias type.'),
+                    $ref . '.updatefreq'
+                ));
+            }
+
             $username = (string)$alias->username;
             $password = (string)$alias->password;
 

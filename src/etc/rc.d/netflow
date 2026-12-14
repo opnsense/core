@@ -186,7 +186,7 @@ netflow_stop()
 # netflow status
 netflow_status()
 {
-    flows=$(/usr/sbin/ngctl list | grep netflow_ | wc -l | /usr/bin/awk '{print $1}')
+    flows=$(/usr/sbin/ngctl list | grep "Type: netflow" | wc -l | /usr/bin/awk '{print $1}')
     if [ $flows -eq 0 ]; then
         echo "netflow is not active"
     else

@@ -46,10 +46,10 @@ function list_devices()
             'value' => $key . ' (' . $item['mac'] . ')',
             'optgroup' => gettext('Hardware'),
         ];
-        $is_up = !empty($ifdetails[$key]['status'])
+        $is_active = !empty($ifdetails[$key]['status'])
             ? in_array($ifdetails[$key]['status'], ['active', 'running'], true)
             : in_array('up', $ifdetails[$key]['flags'] ?? [], true);
-        $interfaces[$key]['data'] = ['icon' => 'fa fa-plug ' . ($is_up ? 'text-success' : 'text-danger')];
+        $interfaces[$key]['data'] = ['icon' => 'fa fa-plug ' . ($is_active ? 'text-success' : 'text-danger')];
     }
 
     /* add virtual network interfaces */
