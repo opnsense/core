@@ -361,33 +361,31 @@ class Filter extends BaseModel
 
         foreach ($this->npt->rule->iterateItems() as $rule) {
             if ($validateFullModel || $rule->isFieldChanged()) {
-                if (!empty((string)$rule->trackif)) {
-                    if (!empty((string)$rule->destination_net)) {
+                if (!$rule->trackif->isEmpty() || $rule->destination_net->isEmpty()) {
+                    /* An empty associated interface uses the rule interface, as in NptRule. */
+                    $trackif = $rule->trackif->isEmpty() ? $rule->interface : $rule->trackif;
+                    if (!$rule->destination_net->isEmpty()) {
                         $messages->appendMessage(new Message(
                             gettext('A track interface is only allowed without an external prefix.'),
                             $rule->trackif->__reference
                         ));
-                    } elseif ($config->interfaces->{$rule->interface}->ipaddrv6 == 'slaac') {
-                        /* pf tracks the on-link prefix through the WAN's dynamic address. */
-                        if (!$rule->trackif->isEqual($rule->interface)) {
-                            $messages->appendMessage(new Message(
-                                gettext('An associated interface in SLAAC mode must be the same as the rule interface.'),
-                                $rule->trackif->__reference
-                            ));
-                        }
-                    } elseif ($config->interfaces->{$rule->interface}->ipaddrv6 != 'dhcp6') {
+                    /* SLAAC uses the on-link prefix and needs an NDP proxy to respond for translated addresses. */
+                    } elseif (!in_array((string)$config->interfaces->{$rule->interface}->ipaddrv6, ['dhcp6', 'slaac'])) {
                         $messages->appendMessage(new Message(
-                            gettext('The rule interface is not in set to DHCPv6 mode.'),
+                            gettext('The rule interface must be in DHCPv6 or SLAAC mode.'),
                             $rule->trackif->__reference
                         ));
-                    } elseif ($rule->trackif->isEqual($rule->interface) && !strlen($config->interfaces->{$rule->interface}->{'dhcp6-prefix-id'})) {
+                    } elseif (
+                        $config->interfaces->{$rule->interface}->ipaddrv6 == 'dhcp6' &&
+                        $trackif->isEqual($rule->interface) && !strlen($config->interfaces->{$rule->interface}->{'dhcp6-prefix-id'})
+                    ) {
                         $messages->appendMessage(new Message(
                             gettext('The rule interface requires a prefix ID for association.'),
                             $rule->trackif->__reference
                         ));
                     } elseif (
-                        !$rule->trackif->isEqual($rule->interface) && (empty($config->interfaces->{$rule->trackif}->{'track6-interface'}) ||
-                        $config->interfaces->{$rule->trackif}->{'track6-interface'} != (string)$rule->interface)
+                        !$trackif->isEqual($rule->interface) && (empty($config->interfaces->{$trackif}->{'track6-interface'}) ||
+                        !$rule->interface->isEqual($config->interfaces->{$trackif}->{'track6-interface'}))
                     ) {
                         $messages->appendMessage(new Message(
                             gettext('This interface is not associated with the current rule interface.'),
