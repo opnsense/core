@@ -37,7 +37,7 @@
                 const batch = ids.slice(i, i + 40);
                 try {
                     await $.ajax({
-                        type: 'POST',
+                    type: 'POST',
                         url: endpoint + batch.join(),
                     });
                 } catch (error) {
@@ -86,7 +86,7 @@
                                         .then(() => grid_jobs.bootgrid('reload'));
                                 },
                                 title: "{{ lang._('Start Selected') }}",
-                                classname: 'fa fa-fw fa-check-square-o',
+                                classname: 'fa fa-fw fa-play',
                                 sequence: 100,
                                 footer: true,
                                 primary: true,
@@ -102,7 +102,7 @@
                                         .then(() => grid_jobs.bootgrid('reload'));
                                 },
                                 title: "{{ lang._('Stop Selected') }}",
-                                classname: 'fa fa-fw fa-square-o',
+                                classname: 'fa fa-fw fa-stop',
                                 sequence: 200,
                                 footer: true,
                                 primary: true,
