@@ -24,6 +24,7 @@
 # SUCH DAMAGE.
 
 CORE_ABIS?=	26.1
+CORE_FREEBSD?=	14.3
 CORE_ADDITIONS?=#empty
 CORE_MESSAGE?=	One step ahead, one step behind it, now you gotta run to get even
 CORE_NAME?=	opnsense
