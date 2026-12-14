@@ -24,6 +24,7 @@
 # SUCH DAMAGE.
 
 CORE_ABIS?=	26.7
+CORE_FREEBSD?=	15.1
 CORE_ADDITIONS?=#empty
 CORE_MESSAGE?=	Just a dream and the wind to carry me
 CORE_NAME?=	opnsense
