@@ -1,0 +1,2 @@
+# include custom rc.subr.d scripts for OPNsense
+vdot /usr/local/etc/opnsense.subr.d/*.sh
