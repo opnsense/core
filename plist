@@ -896,6 +896,7 @@
 /usr/local/opnsense/mvc/app/models/OPNsense/Interfaces/Wlan.php
 /usr/local/opnsense/mvc/app/models/OPNsense/Interfaces/Wlan.xml
 /usr/local/opnsense/mvc/app/models/OPNsense/Kea/ACL/ACL.xml
+/usr/local/opnsense/mvc/app/models/OPNsense/Kea/FieldTypes/KeaAddressSuffixField.php
 /usr/local/opnsense/mvc/app/models/OPNsense/Kea/FieldTypes/KeaClasslessStaticRouteField.php
 /usr/local/opnsense/mvc/app/models/OPNsense/Kea/FieldTypes/KeaOptionDataField.php
 /usr/local/opnsense/mvc/app/models/OPNsense/Kea/FieldTypes/KeaPoolsField.php

@@ -164,22 +164,31 @@
             }
         });
 
-        // Since dynamic pd_pools relate to their dynamic subnet, map them first
-        $("#pd_pool\\.subnet").change(function(){
-            const subnet_uuid = $(this).val();
-            if (subnet_uuid === '') {
-                $(".static_prefix").closest('tr').show();
+        // PD pools and reservations both depend on their related subnet's prefix mode.
+        $("#pd_pool\\.subnet, #reservation\\.subnet").change(function(){
+            const subnet_field = $(this);
+            const subnet_uuid = subnet_field.val();
+
+            function updateFields(is_dynamic) {
+                if (subnet_field.attr('id') === 'reservation.subnet') {
+                    $("#reservation\\.ip_address, #reservation\\.prefix").closest('tr').toggle(!is_dynamic);
+                    $("#reservation\\.ip_address_suffix").closest('tr').toggle(is_dynamic);
+                } else {
+                    $("#pd_pool\\.prefix, #pd_pool\\.prefix_len").closest('tr').toggle(!is_dynamic);
+                }
+            }
+
+            updateFields(false);
+            if (!subnet_uuid) {
                 return;
             }
-            ajaxGet("/api/kea/dhcpv6/search_subnet", {}, function(data) {
-                const subnet = (data.rows || []).find(row => row.uuid === subnet_uuid);
-                const is_dynamic = subnet !== undefined &&
-                    (subnet.dynamic_prefix === '1' || subnet.dynamic_prefix === true);
-                if (is_dynamic) {
-                    $(".static_prefix").closest('tr').hide();
-                } else {
-                    $(".static_prefix").closest('tr').show();
+
+            ajaxGet("/api/kea/dhcpv6/get_subnet/" + subnet_uuid, {}, function(data) {
+                if (subnet_field.val() !== subnet_uuid || !data.subnet6) {
+                    return;
                 }
+                const is_dynamic = data.subnet6.dynamic_prefix === '1' || data.subnet6.dynamic_prefix === true;
+                updateFields(is_dynamic);
             });
         });
 
@@ -225,9 +234,11 @@
                         if (params.get('subnet_uuid')) $('#reservation\\.subnet').selectpicker('val', params.get('subnet_uuid'));
                         if (params.has('hostname')) $('#reservation\\.hostname').val(params.get('hostname'));
                         if (params.has('ip_address')) $('#reservation\\.ip_address').val(params.get('ip_address'));
+                        if (params.has('ip_address_suffix')) $('#reservation\\.ip_address_suffix').val(params.get('ip_address_suffix'));
                         if (params.has('prefix')) $('#reservation\\.prefix').val(params.get('prefix'));
                         if (params.has('duid')) $('#reservation\\.duid').val(params.get('duid'));
                         if (params.has('hw_address')) $('#reservation\\.hw_address').val(params.get('hw_address'));
+                        $('#reservation\\.subnet').trigger('change');
                         history.replaceState(null, null, window.location.pathname + '#reservations');
                     });
                     $(this).find('.command-add').trigger('click');
