@@ -92,6 +92,7 @@ class KeaDhcpv6 extends BaseModel
                 continue;
             }
             $key = $subnet->__reference;
+            // Changing prefix mode can invalidate attached reservations and PD pools, so require a new subnet instead.
             if (!$subnet->dynamic_prefix->isEqual($subnet->dynamic_prefix->getInitialValue())) {
                 $messages->appendMessage(new Message(
                     gettext('The prefix mode of an existing subnet cannot be changed.'),
