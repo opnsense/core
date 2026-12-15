@@ -1,5 +1,6 @@
 /boot/lua/brand-opnsense.lua
 /boot/lua/logo-hourglass.lua
+/etc/local.rc.subr
 /usr/local/bin/python3
 /usr/local/etc/devd/carp.conf
 /usr/local/etc/devd/ifnet.conf
@@ -59,6 +60,7 @@
 /usr/local/etc/opnsense-beep.d/start
 /usr/local/etc/opnsense-beep.d/stop
 /usr/local/etc/opnsense-update.conf
+/usr/local/etc/opnsense.subr.d/README
 /usr/local/etc/pkg/fingerprints/OPNsense/revoked/pkg.opnsense.org.20150402
 /usr/local/etc/pkg/fingerprints/OPNsense/revoked/pkg.opnsense.org.20160104
 /usr/local/etc/pkg/fingerprints/OPNsense/revoked/pkg.opnsense.org.20160630

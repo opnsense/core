@@ -1,0 +1,3 @@
+OPNsense specific extensions of /etc/rc.subr via /etc/local.rc.subr live here.
+Since the hook file is claimed we offer this pluggable directory instead.
+Only trusted *.sh files are sourced; avoid side effects during inclusion.
