@@ -333,6 +333,7 @@
                 </hw_address>
                 <hostname type="HostnameField">
                     <IsDNSName>Y</IsDNSName>
+                    <AbsoluteNameAllowed>N</AbsoluteNameAllowed>
                 </hostname>
                 <domain_search type="HostnameField">
                     <IpAllowed>N</IpAllowed>
