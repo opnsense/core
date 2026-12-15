@@ -119,9 +119,8 @@ if __name__ == '__main__':
                     # read before write, only save when the contents have changed
                     open(alias_filename, 'w').write(alias_content_str)
 
-            # use  current alias content when not trying to update a targetted list
             cnt_alias_content = len(alias_content)
-            cnt_alias_pf_content = alias.get_pf_addr_count() if to_update is None else cnt_alias_content
+            cnt_alias_pf_content = alias.get_pf_addr_count()
 
             if (cnt_alias_content != cnt_alias_pf_content or alias_changed_or_expired):
                 # if the alias is changed, expired or the one in memory has a different number of items, load table
