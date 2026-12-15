@@ -147,7 +147,9 @@
 
                         let reservationBtns;
 
-                        if (row.is_reserved.length > 0) {
+                        if (row.dynamic_prefix) {
+                            reservationBtns = [];
+                        } else if (row.is_reserved.length > 0) {
                             reservationBtns = [$(`
                                 <button type="button" class="btn btn-xs" data-toggle="tooltip"
                                     title="{{ lang._('Find Reservation') }}">
