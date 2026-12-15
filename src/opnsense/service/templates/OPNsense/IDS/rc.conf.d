@@ -1,9 +1,7 @@
 {% if not helpers.empty('OPNsense.IDS.general.enabled') %}
 suricata_setup="/usr/local/opnsense/scripts/suricata/setup.sh"
 suricata_enable="YES"
-rc_supervise -S USR2
-# Keep this non-empty to prevent the rc script from restoring its -D default.
-suricata_flags=" "
+suricata_flags=" " # prevent -D default in rc.d script
 {% if not helpers.empty('OPNsense.IDS.general.verbosity') %}
 suricata_flags="${suricata_flags} -{{OPNsense.IDS.general.verbosity}}"
 {% endif %}
