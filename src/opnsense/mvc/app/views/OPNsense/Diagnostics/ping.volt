@@ -162,7 +162,7 @@
       </div>
     </div>
      <div id="ping_jobs" class="tab-pane fade in">
-       <table id="grid-jobs" class="table table-condensed table-hover table-striped table-responsive" data-editDialog="DialogAlias">
+       <table id="grid-jobs" class="table table-condensed table-hover table-striped table-responsive">
            <thead>
              <tr>
                  <th data-column-id="status" data-width="2em"  data-sortable="false" data-formatter="status">&nbsp;</th>
