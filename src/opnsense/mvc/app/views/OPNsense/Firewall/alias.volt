@@ -406,7 +406,7 @@
         $("#alias\\.authtype").change(function() {
             $("#row_alias\\.username").hide();
             $("#row_alias\\.password").hide();
-            if (!['urljson', 'urltable', 'url'].includes($("#alias\\.type").val())) {
+            if (!['urljson', 'urltable'].includes($("#alias\\.type").val())) {
                 return;
             }
             switch ($(this).val()) {
@@ -465,11 +465,6 @@
                 case 'dynipv6host':
                     $("#row_alias\\.interface").show();
                     $("#row_alias\\.content").show();
-                    break;
-                case 'url':  // XXX: Equivalent to urltable without a TTL; consider removing this type.
-                    $("#row_alias\\.content").show();
-                    $("#row_alias\\.authtype").show();
-                    $("#alias\\.authtype").change();
                     break;
                 case 'urljson':
                     $("#row_alias\\.content").show();
@@ -625,7 +620,6 @@
                                 <option value="host">{{ lang._('Host(s)') }}</option>
                                 <option value="network">{{ lang._('Network(s)') }}</option>
                                 <option value="port">{{ lang._('Port(s)') }}</option>
-                                <option value="url">{{ lang._('URL (IPs)') }}</option>
                                 <option value="urltable">{{ lang._('URL Table (IPs)') }}</option>
                                 <option value="urljson">{{ lang._('URL Table in JSON format (IPs)') }}</option>
                                 <option value="geoip">{{ lang._('GeoIP') }}</option>
