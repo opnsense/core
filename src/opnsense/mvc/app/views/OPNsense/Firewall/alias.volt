@@ -406,7 +406,7 @@
         $("#alias\\.authtype").change(function() {
             $("#row_alias\\.username").hide();
             $("#row_alias\\.password").hide();
-            if (!['urljson', 'urltable', 'host', 'url'].includes($("#alias\\.type").val())) {
+            if (!['urljson', 'urltable', 'url'].includes($("#alias\\.type").val())) {
                 return;
             }
             switch ($(this).val()) {
@@ -439,7 +439,7 @@
             }
             $("#row_alias\\.content, #row_network_content, #row_authgroup_content, #row_geoip_content").hide();
             $("#row_alias\\.proto").hide();
-            $("#row_alias\\.updatefreq").hide();
+            $("#row_alias\\.cachelifetime").hide();
             $("#row_alias\\.authtype, #row_alias\\.username, #row_alias\\.password").hide();
             $("#row_alias\\.interface").hide();
             $("#row_alias\\.path_expression").hide();
@@ -466,18 +466,43 @@
                     $("#row_alias\\.interface").show();
                     $("#row_alias\\.content").show();
                     break;
-                case 'urljson':
-                    $("#row_alias\\.path_expression").show();
-                    /* FALLTHROUGH */
-                case 'urltable':
-                case 'host':
-                    $("#row_alias\\.updatefreq").show();
-                    /* FALLTHROUGH */
-                case 'url':
+                case 'url':  // XXX: Equivalent to urltable without a TTL; consider removing this type.
+                    $("#row_alias\\.content").show();
                     $("#row_alias\\.authtype").show();
-
                     $("#alias\\.authtype").change();
-                    /* FALLTHROUGH */
+                    break;
+                case 'urljson':
+                    $("#row_alias\\.content").show();
+                    $("#row_alias\\.path_expression").show();
+                    $("#row_alias\\.authtype").show();
+                    $("#alias\\.authtype").change();
+                    $("#row_alias\\.cachelifetime").show();
+                    $("#alias\\.cachelifetime").attr('placeholder', '∞');
+                    break;
+                case 'urltable':
+                    $("#row_alias\\.content").show();
+                    $("#row_alias\\.authtype").show();
+                    $("#alias\\.authtype").change();
+                    $("#row_alias\\.cachelifetime").show();
+                    $("#alias\\.cachelifetime").attr('placeholder', '∞');
+                    break;
+                case 'host':
+                    $("#row_alias\\.content").show();
+                    $("#row_alias\\.cachelifetime").show();
+                    $("#alias\\.cachelifetime").attr('placeholder', '{{ hostResolveInterval }}');
+                    break;
+                case 'network':
+                    $("#row_alias\\.content").show();
+                    break;
+                case 'mac':
+                    $("#row_alias\\.content").show();
+                    break;
+                case 'port':
+                    $("#row_alias\\.content").show();
+                    break;
+                case 'internal':
+                    $("#row_alias\\.content").show();
+                    break;
                 default:
                     $("#row_alias\\.content").show();
                     break;

@@ -214,7 +214,7 @@ function openssh_configure_do($verbose = false, $interface_map = null)
     $supported = null;
     $advanced = [
         [ 'config' => 'Ciphers', 'node' => 'ciphers', 'key' => 'cipher'],
-        [ 'config' => 'HostKeyAlgorithms', 'node' => 'keys', 'key' => 'key'],
+        [ 'config' => 'HostKeyAlgorithms', 'node' => 'keys', 'key' => 'key-sig'],
         [ 'config' => 'KexAlgorithms', 'node' => 'kex', 'key' => 'kex'],
         [ 'config' => 'MACs', 'node' => 'macs', 'key' => 'mac'],
         [ 'config' => 'PubkeyAcceptedAlgorithms', 'node' => 'keysig', 'key' => 'key-sig'],

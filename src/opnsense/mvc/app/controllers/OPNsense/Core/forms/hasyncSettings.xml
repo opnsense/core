@@ -4,19 +4,6 @@
         <label>General Settings</label>
     </field>
     <field>
-        <id>hasync.disablepreempt</id>
-        <label>Disable preempt</label>
-        <type>checkbox</type>
-        <help>When this device is configured as CARP master it will try to switch to master when powering up, this option will keep this one slave if there already is a master on the network. A reboot is required to take effect.</help>
-        <advanced>true</advanced>
-    </field>
-    <field>
-        <id>hasync.disconnectppps</id>
-        <label>Disconnect dialup interfaces</label>
-        <type>checkbox</type>
-        <help>When this device is configured as CARP backup it will disconnect all PPP type interfaces and try to reconnect them when becoming master again.</help>
-    </field>
-    <field>
         <id>hasync.pfsyncinterface</id>
         <label>Synchronize all states via</label>
         <type>dropdown</type>
@@ -44,6 +31,20 @@
         <type>checkbox</type>
         <advanced>true</advanced>
         <help>Defer transmission of the first packet in a state until a peer has acknowledged that the associated state has been inserted. This adds small delays but allows traffic to flow when more than one firewall might actively handle packets ("active/active")</help>
+    </field>
+    <field>
+        <id>hasync.disablepreempt</id>
+        <label>Disable preempt</label>
+        <type>checkbox</type>
+        <help>When this device is configured as CARP master it will try to switch to master when powering up, this option will keep this one slave if there already is a master on the network. A reboot is required to take effect.</help>
+        <advanced>true</advanced>
+    </field>
+    <field>
+        <id>hasync.disconnectppps</id>
+        <label>Disconnect dialup interfaces</label>
+        <type>checkbox</type>
+        <help>When this device is configured as CARP backup it will disconnect all PPP type interfaces and try to reconnect them when becoming master again.</help>
+        <advanced>true</advanced>
     </field>
     <field>
         <type>header</type>

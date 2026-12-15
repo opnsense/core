@@ -127,7 +127,7 @@
   @include responsive-invisibility('.hidden-sm');
 }
 
-@media (max-width: 768px), (max-height: 669px) {
+@media (max-width: 768px) {
   .toggle-sidebar {
     display: none !important;
   }

@@ -37,11 +37,18 @@ class FileObject
      * @param string $filename Path to the file where to write the data.
      * @param string $mode type of access you require to the stream.
      * @param int $permissions permissions to set, see chmod for usage
-     * @param bool $operation flock operation mode when set
+     * @param int|null $operation flock operation mode when set
      * @param string $chown username to chown to
+     * @param int|null $would_block set to 1 when LOCK_NB leaves the file unlocked
      */
-    public function __construct($filename, $mode, $permissions = null, $operation = null, ?string $chown = null)
-    {
+    public function __construct(
+        $filename,
+        $mode,
+        $permissions = null,
+        $operation = null,
+        ?string $chown = null,
+        ?int &$would_block = null
+    ) {
         $this->fhandle = fopen($filename, $mode . 'e');   /* always add close-on-exec flag to prevent fork inherit */
 
         if ($permissions != null) {
@@ -54,12 +61,13 @@ class FileObject
                 @chgrp($filename, $parts[1]);
             }
         }
-        if ($operation != null) {
-            if (!flock($this->fhandle, $operation)) {
-                fclose($this->fhandle);
-                $this->fhandle = null;
-                throw new \Exception('Unable to open file in requested mode.');
+        if ($operation != null && !flock($this->fhandle, $operation, $would_block)) {
+            if (($operation & LOCK_NB) !== 0 && $would_block === 1) {
+                return;
             }
+            fclose($this->fhandle);
+            $this->fhandle = null;
+            throw new \Exception('Unable to open file in requested mode.');
         }
     }
 

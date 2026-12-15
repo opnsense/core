@@ -77,7 +77,7 @@
         <id>rule.interface</id>
         <label>Interface</label>
         <type>dropdown</type>
-        <help>Select the egress interface through which packets leave the firewall.</help>
+        <help>Select the outgoing interface through which packets leave the firewall.</help>
         <grid_view>
             <formatter>interfaces</formatter>
             <sequence>25</sequence>
