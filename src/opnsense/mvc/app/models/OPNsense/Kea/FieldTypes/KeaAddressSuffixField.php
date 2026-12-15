@@ -28,33 +28,33 @@
 
 namespace OPNsense\Kea\FieldTypes;
 
-use OPNsense\Base\FieldTypes\NetworkField;
+use OPNsense\Base\FieldTypes\BaseField;
+use OPNsense\Base\Validators\CallbackValidator;
+use OPNsense\Firewall\Util;
 
 /**
  * A host suffix for the first /64 of a dynamic subnet, never a complete static address.
  */
-class KeaAddressSuffixField extends NetworkField
+class KeaAddressSuffixField extends BaseField
 {
-    protected $internalAddressFamily = 'ipv6';
-    protected $internalNetMaskAllowed = false;
-    protected $internalWildcardEnabled = false;
+    protected $internalIsContainer = false;
 
-    public function setValue($value)
+    public function getValidators()
     {
-        parent::setValue($value);
-        if (!$this->isEmpty() && $this->isValidInput($this->internalValue)) {
-            // UniqueConstraint compares strings, so equivalent suffixes must have the same spelling.
-            $canonical = inet_ntop(inet_pton($this->internalValue));
-            // Keep an explicit host hextet for the zero suffix, as required by the suffix notation.
-            parent::setValue($canonical === '::' ? '::0' : $canonical);
+        $validators = parent::getValidators();
+        if (!$this->isEmpty()) {
+            $validators[] = new CallbackValidator(["callback" => function ($value) {
+                // Only the lower 64 bits may be specified, using up to four groups after ::.
+                if (
+                    !Util::isIpv6Address($value) ||
+                    preg_match('/^::(?:[0-9a-f]{1,4}:){0,3}[0-9a-f]{1,4}$/Di', $value) !== 1
+                ) {
+                    return [$this->getValidationMessage()];
+                }
+                return [];
+            }]);
         }
-    }
-
-    protected function isValidInput($input)
-    {
-        // At most four explicit hextets after :: keeps every host bit within the lower 64 bits.
-        return parent::isValidInput($input) &&
-            preg_match('/^::(?:[0-9a-f]{1,4}:){0,3}[0-9a-f]{1,4}$/D', $input) === 1;
+        return $validators;
     }
 
     protected function defaultValidationMessage()
