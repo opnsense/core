@@ -27,6 +27,8 @@ suricata_flags="${suricata_flags} {{ addFlags|join(' ') }}"
 {%   endfor %}
 suricata_interface="{{ addFlags|join(' ') }}"
 {% endif %}
+
+rc_supervise -S USR2
 {% else %}
 suricata_enable="NO"
 {% endif %}
