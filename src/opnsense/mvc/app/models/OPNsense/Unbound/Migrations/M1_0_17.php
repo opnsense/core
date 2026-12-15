@@ -32,13 +32,32 @@ use OPNsense\Base\BaseModelMigration;
 
 class M1_0_17 extends BaseModelMigration
 {
-    private const OLD_DEFAULT = '0.0.0.0/8,10.0.0.0/8,100.64.0.0/10,169.254.0.0/16,172.16.0.0/12,' .
-        '192.0.2.0/24,192.168.0.0/16,198.18.0.0/15,198.51.100.0/24,203.0.113.0/24,233.252.0.0/24,' .
-        '::1/128,2001:db8::/32,fc00::/8,fd00::/8,fe80::/10';
+    private const OLD_DEFAULT = [
+        '0.0.0.0/8',
+        '10.0.0.0/8',
+        '100.64.0.0/10',
+        '169.254.0.0/16',
+        '172.16.0.0/12',
+        '192.0.2.0/24',
+        '192.168.0.0/16',
+        '198.18.0.0/15',
+        '198.51.100.0/24',
+        '203.0.113.0/24',
+        '233.252.0.0/24',
+        '::1/128',
+        '2001:db8::/32',
+        'fc00::/8',
+        'fd00::/8',
+        'fe80::/10',
+    ];
 
     public function run($model)
     {
-        if ((string)$model->advanced->privateaddress === self::OLD_DEFAULT) {
+        $current = $model->advanced->privateaddress->getValues();
+        $expected = self::OLD_DEFAULT;
+        sort($current, SORT_STRING);
+        sort($expected, SORT_STRING);
+        if ($current === $expected) {
             $model->advanced->privateaddress->applyDefault();
         }
     }
