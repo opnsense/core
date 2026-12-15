@@ -61,6 +61,20 @@ class HostnameField extends BaseSetField
     protected $internalIsDNSName = false;
 
     /**
+     * @var bool absolute DNS names (ending in a dot) allowed
+     */
+    protected $internalAbsoluteNameAllowed = true;
+
+    /**
+     * absolute DNS names allowed
+     * @param string $value Y/N
+     */
+    public function setAbsoluteNameAllowed($value)
+    {
+        $this->internalAbsoluteNameAllowed = trim(strtoupper($value)) == "Y";
+    }
+
+    /**
      * is dns name as defined by RFC2181
      * @param string $value Y/N
      */
@@ -147,7 +161,9 @@ class HostnameField extends BaseSetField
                         $value = substr($value, 2);
                     }
 
-                    if ($sender->internalZoneRootAllowed && $value == '@') {
+                    if (!$sender->internalAbsoluteNameAllowed && str_ends_with($value, '.')) {
+                        $result = false;
+                    } elseif ($sender->internalZoneRootAllowed && $value == '@') {
                         $result = true;
                     } elseif ($sender->internalHostWildcardAllowed && $value == '*') {
                         $result = true;
