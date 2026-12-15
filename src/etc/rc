@@ -176,7 +176,7 @@ else
 fi
 
 # regenerate groups and users for base
-/usr/local/etc/rc.subr.d/recover base > /dev/null
+/usr/local/etc/rc.boot.d/recover base > /dev/null
 
 # generate hostid and save it permanently
 /etc/rc.d/hostid start
@@ -189,17 +189,17 @@ fi
 /usr/local/etc/rc.syshook import
 
 # all sorts of maintenance tasks for /var
-/usr/local/etc/rc.subr.d/var
+/usr/local/etc/rc.boot.d/var
 
 # write /var/run/dmesg.boot
 /etc/rc.d/dmesg onestart
 
 # all sorts of maintenance tasks for /tmp
-/usr/local/etc/rc.subr.d/tmp
+/usr/local/etc/rc.boot.d/tmp
 
 # set up and recover a crash dump before activating swap
-/usr/local/etc/rc.subr.d/crashdump
-/usr/local/etc/rc.subr.d/swapon
+/usr/local/etc/rc.boot.d/crashdump
+/usr/local/etc/rc.boot.d/swapon
 
 echo -n "."
 /sbin/ldconfig -elf /usr/lib /usr/local/lib /lib
@@ -216,7 +216,7 @@ fi
 echo "done."
 
 # Regenerate groups and users for packages
-/usr/local/etc/rc.subr.d/recover pkg > /dev/null 2> /dev/null
+/usr/local/etc/rc.boot.d/recover pkg > /dev/null 2> /dev/null
 
 # Recreate capabilities DB
 /usr/bin/cap_mkdb /etc/login.conf
@@ -226,7 +226,7 @@ BOOTLOCK="/var/run/booting"
 touch ${BOOTLOCK}
 chmod 660 ${BOOTLOCK}
 
-/usr/local/etc/rc.subr.d/php
+/usr/local/etc/rc.boot.d/php
 
 # Execute the early syshook / plugin commands
 /usr/local/etc/rc.syshook early
@@ -247,6 +247,6 @@ mount | awk '$3 == "/" { print $1 }'
 date
 
 /usr/local/sbin/opnsense-shell banner
-/usr/local/etc/rc.subr.d/livemode
+/usr/local/etc/rc.boot.d/livemode
 
 exit 0

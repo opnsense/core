@@ -83,6 +83,13 @@
 /usr/local/etc/pkg/fingerprints/OPNsense/revoked/pkg.opnsense.org.20260120
 /usr/local/etc/pkg/fingerprints/OPNsense/trusted/pkg.opnsense.org.20260608
 /usr/local/etc/rc
+/usr/local/etc/rc.boot.d/crashdump
+/usr/local/etc/rc.boot.d/livemode
+/usr/local/etc/rc.boot.d/php
+/usr/local/etc/rc.boot.d/recover
+/usr/local/etc/rc.boot.d/swapon
+/usr/local/etc/rc.boot.d/tmp
+/usr/local/etc/rc.boot.d/var
 /usr/local/etc/rc.bootup
 /usr/local/etc/rc.carp_service_status.d/.placeholder
 /usr/local/etc/rc.configure_firmware
@@ -114,13 +121,6 @@
 /usr/local/etc/rc.routing_configure
 /usr/local/etc/rc.shutdown
 /usr/local/etc/rc.sshd
-/usr/local/etc/rc.subr.d/crashdump
-/usr/local/etc/rc.subr.d/livemode
-/usr/local/etc/rc.subr.d/php
-/usr/local/etc/rc.subr.d/recover
-/usr/local/etc/rc.subr.d/swapon
-/usr/local/etc/rc.subr.d/tmp
-/usr/local/etc/rc.subr.d/var
 /usr/local/etc/rc.syshook
 /usr/local/etc/rc.syshook.d/carp/20-dhcrelay
 /usr/local/etc/rc.syshook.d/carp/20-openvpn-instances
