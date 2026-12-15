@@ -33,17 +33,8 @@
         });
 
         const batchApiCalls = async (ids, endpoint) => {
-            for (let i = 0; i < ids.length; i += 40) {
-                const batch = ids.slice(i, i + 40);
-                try {
-                    await $.ajax({
-                    type: 'POST',
-                        url: endpoint + batch.join(),
-                    });
-                } catch (error) {
-                    console.error('Ping batch failed:', batch, error);
-                }
-            }
+            const batches = Array.from({ length: Math.ceil(ids.length / 40) }, (_, i) => ids.slice(i * 40, (i + 1) * 40));
+            $.when.apply(null, batches.map(b => ajaxCall(`${endpoint}${b.join(",")}`, {}, null)))
         };
 
         $('a[data-toggle="tab"]').on('shown.bs.tab', function (e) {
@@ -82,8 +73,9 @@
                                     const rows = bootgrid.table.getSelectedData();
                                     if (!rows.length) return;
                                     const ids = rows.map(row => row.id);
-                                    batchApiCalls(ids, '/api/diagnostics/ping/start/')
-                                        .then(() => grid_jobs.bootgrid('reload'));
+                                    Promise.all([
+                                        batchApiCalls(ids, '/api/diagnostics/ping/start/')
+                                    ]).then(() => grid_jobs.bootgrid('reload'));
                                 },
                                 title: "{{ lang._('Start Selected') }}",
                                 classname: 'fa fa-fw fa-play',
@@ -98,8 +90,9 @@
                                     const rows = bootgrid.table.getSelectedData();
                                     if (!rows.length) return;
                                     const ids = rows.map(row => row.id);
-                                    batchApiCalls(ids, '/api/diagnostics/ping/stop/')
-                                        .then(() => grid_jobs.bootgrid('reload'));
+                                    Promise.all([
+                                        batchApiCalls(ids, '/api/diagnostics/ping/stop/')
+                                    ]).then(() => grid_jobs.bootgrid('reload'));
                                 },
                                 title: "{{ lang._('Stop Selected') }}",
                                 classname: 'fa fa-fw fa-stop',
@@ -141,9 +134,10 @@
                 let callb = async function (data) {
                     if (data.result && data.result === 'ok') {
                         const uuids = data.uuids;
-                        const requests = batchApiCalls(uuids, '/api/diagnostics/ping/start/');
                         $("#ping_jobs_tab").click();
-                        requests.then(() => $("#grid-jobs").bootgrid('reload'));
+                        Promise.all([
+                            batchApiCalls(uuids, '/api/diagnostics/ping/start/')
+                        ]).then(() => $("#grid-jobs").bootgrid('reload'));
                     }
                     dfObj.reject(); /* do not execute regular data_endpoint */
                 }
