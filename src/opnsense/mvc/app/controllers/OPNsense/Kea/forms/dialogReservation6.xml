@@ -12,6 +12,12 @@
         <help>IP address to offer to the client</help>
     </field>
     <field>
+        <id>reservation.ip_address_suffix</id>
+        <label>IP address suffix</label>
+        <type>text</type>
+        <help>Specify a suffix within ::/64 (e.g., ::1 or ::1234:5678:9abc:def0), which is combined with the current /64 prefix of this subnet. Static DNS registration in local DNS servers is skipped for dynamic reservations.</help>
+    </field>
+    <field>
         <id>reservation.prefix</id>
         <label>Prefix</label>
         <type>text</type>

@@ -255,6 +255,11 @@
                     </Model>
                     <DisableCache>Y</DisableCache>
                     <ValidationMessage>Related subnet not found.</ValidationMessage>
+                    <!--
+                        DUIDs, MAC addresses and IP address suffixes must each be unique within one (dynamic) subnet,
+                        but the same combinations may be reused in other (dynamic) subnets.
+                        Complete IP addresses and prefixes must be unique across all (static) subnets.
+                    -->
                     <Constraints>
                         <check001>
                             <reference>duid.check001</reference>
@@ -262,6 +267,9 @@
                         <check002>
                             <reference>hw_address.check001</reference>
                         </check002>
+                        <check003>
+                            <reference>ip_address_suffix.check001</reference>
+                        </check003>
                     </Constraints>
                     <Required>Y</Required>
                 </subnet>
@@ -275,6 +283,18 @@
                         </check001>
                     </Constraints>
                 </ip_address>
+                <!-- Never consume ip_address_suffix with static DNS collectors. -->
+                <ip_address_suffix type=".\KeaAddressSuffixField">
+                    <Constraints>
+                        <check001>
+                            <ValidationMessage>Duplicate entry exists.</ValidationMessage>
+                            <type>UniqueConstraint</type>
+                            <addFields>
+                                <field1>subnet</field1>
+                            </addFields>
+                        </check001>
+                    </Constraints>
+                </ip_address_suffix>
                 <prefix type="NetworkField">
                     <AddressFamily>ipv6</AddressFamily>
                     <NetMaskRequired>Y</NetMaskRequired>

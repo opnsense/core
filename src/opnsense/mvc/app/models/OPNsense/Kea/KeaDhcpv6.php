@@ -46,28 +46,32 @@ class KeaDhcpv6 extends BaseModel
         $messages = parent::performValidation($validateFullModel);
         // validate changed reservations
         foreach ($this->reservations->reservation->iterateItems() as $reservation) {
-            if (!$validateFullModel && !$reservation->isFieldChanged()) {
+            $subnet_node = $this->getNodeByReference("subnets.subnet6.{$reservation->subnet}");
+            if (!$validateFullModel && !$reservation->isFieldChanged() && !($subnet_node && $subnet_node->isFieldChanged())) {
                 continue;
             }
             $key = $reservation->__reference;
             $subnet = "";
-            $subnet_node = $this->getNodeByReference("subnets.subnet6.{$reservation->subnet}");
+            $dynamic = $subnet_node && !$subnet_node->dynamic_prefix->isEmpty();
             if ($subnet_node) {
-                if (!$subnet_node->dynamic_prefix->isEmpty()) {
-                    $messages->appendMessage(
-                        new Message(gettext("Reservations cannot be assigned to dynamic prefix subnets."), $key . ".subnet")
-                    );
-                    continue;
-                }
                 $subnet = $subnet_node->subnet->getValue();
             }
-            if (!Util::isIPInCIDR($reservation->ip_address->getValue(), $subnet) && !$reservation->ip_address->isEmpty()) {
+            if ($dynamic && !$reservation->ip_address->isEmpty()) {
+                $messages->appendMessage(new Message(gettext("IP address must be empty for dynamic prefix subnets."), $key . ".ip_address"));
+            } elseif (!$dynamic && !Util::isIPInCIDR($reservation->ip_address->getValue(), $subnet) && !$reservation->ip_address->isEmpty()) {
                 $messages->appendMessage(new Message(gettext("Address not in specified subnet"), $key . ".ip_address"));
             }
-            if (!Util::isIPv6PrefixInPrefix($reservation->prefix->getValue(), $subnet) && !$reservation->prefix->isEmpty()) {
+            if ($dynamic && $reservation->ip_address_suffix->isEmpty()) {
+                $messages->appendMessage(new Message(gettext("An IP address suffix is required for dynamic prefix subnets."), $key . ".ip_address_suffix"));
+            } elseif (!$dynamic && !$reservation->ip_address_suffix->isEmpty()) {
+                $messages->appendMessage(new Message(gettext("IP address suffixes require a dynamic prefix subnet."), $key . ".ip_address_suffix"));
+            }
+            if ($dynamic && !$reservation->prefix->isEmpty()) {
+                $messages->appendMessage(new Message(gettext("Prefix reservations are not supported on dynamic prefix subnets."), $key . ".prefix"));
+            } elseif (!Util::isIPv6PrefixInPrefix($reservation->prefix->getValue(), $subnet) && !$reservation->prefix->isEmpty()) {
                 $messages->appendMessage(new Message(gettext("Prefix not in specified subnet"), $key . ".prefix"));
             }
-            if ($reservation->ip_address->isEmpty() && $reservation->prefix->isEmpty()) {
+            if (!$dynamic && $reservation->ip_address->isEmpty() && $reservation->prefix->isEmpty()) {
                 $messages->appendMessage(new Message(gettext("Either an IP address or a Prefix should be specified."), $key . ".ip_address"));
             }
             if (!$reservation->duid->isEmpty() && !$reservation->hw_address->isEmpty()) {
@@ -88,6 +92,13 @@ class KeaDhcpv6 extends BaseModel
                 continue;
             }
             $key = $subnet->__reference;
+            // Changing prefix mode can invalidate attached reservations and PD pools, so require a new subnet instead.
+            if (!$subnet->dynamic_prefix->isEqual($subnet->dynamic_prefix->getInitialValue())) {
+                $messages->appendMessage(new Message(
+                    gettext('The prefix mode of an existing subnet cannot be changed.'),
+                    $key . '.dynamic_prefix'
+                ));
+            }
             if (!in_array($subnet->interface->getValue(), $this_interfaces)) {
                 $messages->appendMessage(
                     new Message(gettext('Interface is not selected in the general settings.'), $key . ".interface")
@@ -486,7 +497,13 @@ class KeaDhcpv6 extends BaseModel
                         $res[str_replace('_', '-', $key)] = $reservation->$key->getValue();
                     }
                 }
-                if (!$reservation->ip_address->isEmpty()) {
+                if (!$subnet->dynamic_prefix->isEmpty() && !$reservation->ip_address_suffix->isEmpty()) {
+                    // construct dynamic reservations
+                    $res['ip-addresses'] = [inet_ntop(
+                        substr(inet_pton(explode('/', $subnet_value)[0]), 0, 8) .
+                        substr(inet_pton($reservation->ip_address_suffix->getValue()), 8)
+                    )];
+                } elseif ($subnet->dynamic_prefix->isEmpty() && !$reservation->ip_address->isEmpty()) {
                     $res['ip-addresses'] = $reservation->ip_address->getValues();
                 }
                 if (!$reservation->prefix->isEmpty()) {
