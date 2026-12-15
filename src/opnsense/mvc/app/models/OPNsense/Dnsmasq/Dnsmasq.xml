@@ -324,7 +324,7 @@
                     </tag>
                 </Model>
             </set_tag>
-            <value type="StrictTextField">
+            <value type=".\StrictTextField">
                 <AllowSpaces>Y</AllowSpaces>
             </value>
             <force type="BooleanField"/>
@@ -349,11 +349,11 @@
                 </Model>
                 <Multiple>Y</Multiple>
             </tag>
-            <filename type="StrictTextField">
+            <filename type=".\StrictTextField">
                 <Required>Y</Required>
             </filename>
-            <servername type="StrictTextField"/>
-            <address type="StrictTextField"/>
+            <servername type=".\StrictTextField"/>
+            <address type=".\StrictTextField"/>
             <description type="DescriptionField"/>
         </dhcp_boot>
     </items>
