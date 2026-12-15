@@ -1,7 +1,7 @@
 {% if not helpers.empty('OPNsense.IDS.general.enabled') %}
 suricata_setup="/usr/local/opnsense/scripts/suricata/setup.sh"
 suricata_enable="YES"
-suricata_flags="-D"
+suricata_flags=" " # prevent -D default in rc.d script
 {% if not helpers.empty('OPNsense.IDS.general.verbosity') %}
 suricata_flags="${suricata_flags} -{{OPNsense.IDS.general.verbosity}}"
 {% endif %}
@@ -27,6 +27,8 @@ suricata_flags="${suricata_flags} {{ addFlags|join(' ') }}"
 {%   endfor %}
 suricata_interface="{{ addFlags|join(' ') }}"
 {% endif %}
+
+rc_supervise -S USR2
 {% else %}
 suricata_enable="NO"
 {% endif %}
