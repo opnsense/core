@@ -142,6 +142,10 @@ if __name__ == '__main__':
     for lease in leases:
         address = lease.get("ip-address")
         subnet_context = subnet_contexts.get(lease.get("subnet-id"), {})
+        address_suffix = ''
+        if inputargs.proto == 'inet6' and subnet_context.get('dynamic_prefix') and address and lease.get('type') != 'IA_PD':
+            # Keep the lower 64 host bits and replace the prefix with zeros.
+            address_suffix = str(ipaddress.IPv6Address(b'\x00' * 8 + ipaddress.IPv6Address(address).packed[8:]))
         lease_if = None
         is_reserved = []
 
@@ -171,6 +175,7 @@ if __name__ == '__main__':
             "if_descr": "",
             "subnet_uuid": subnet_context.get('uuid', ''),
             "dynamic_prefix": subnet_context.get('dynamic_prefix', False),
+            "ip_address_suffix": address_suffix,
             "is_reserved": is_reserved
         })
 

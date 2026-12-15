@@ -124,7 +124,8 @@
                         const searchUrl = `${baseUrl}&search=${encodeURIComponent(searchValue)}`;
                         const addUrlParams = {
                             subnet_uuid: row.subnet_uuid || '',
-                            ip_address: isPrefix ? '' : address,
+                            ip_address: isPrefix || row.dynamic_prefix ? '' : address,
+                            ip_address_suffix: row.ip_address_suffix || '',
                             prefix: isPrefix ? `${address}/${prefixLen}` : '',
                             hostname: row.hostname || ''
                         };
@@ -145,11 +146,9 @@
                             }
                         ].filter((identifier) => identifier.value);
 
-                        let reservationBtns;
+                        let reservationBtns = [];
 
-                        if (row.dynamic_prefix) {
-                            reservationBtns = [];
-                        } else if (row.is_reserved.length > 0) {
+                        if (row.is_reserved.length > 0) {
                             reservationBtns = [$(`
                                 <button type="button" class="btn btn-xs" data-toggle="tooltip"
                                     title="{{ lang._('Find Reservation') }}">
@@ -158,7 +157,8 @@
                             `).on('click', function () {
                                 window.location.href = searchUrl;
                             })];
-                        } else {
+                        } else if (!row.dynamic_prefix || !isPrefix) {
+                            // Dynamic subnets support address reservations, but not prefix reservations.
                             reservationBtns = addIdentifiers.map(function (identifier) {
                                 const addUrl = `${baseUrl}?${new URLSearchParams({
                                     ...addUrlParams,
