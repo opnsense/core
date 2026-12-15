@@ -92,6 +92,12 @@ class KeaDhcpv6 extends BaseModel
                 continue;
             }
             $key = $subnet->__reference;
+            if (!$subnet->dynamic_prefix->isEqual($subnet->dynamic_prefix->getInitialValue())) {
+                $messages->appendMessage(new Message(
+                    gettext('The prefix mode of an existing subnet cannot be changed.'),
+                    $key . '.dynamic_prefix'
+                ));
+            }
             if (!in_array($subnet->interface->getValue(), $this_interfaces)) {
                 $messages->appendMessage(
                     new Message(gettext('Interface is not selected in the general settings.'), $key . ".interface")
