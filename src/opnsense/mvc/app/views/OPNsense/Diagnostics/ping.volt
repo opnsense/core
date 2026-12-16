@@ -37,11 +37,11 @@
                 { length: Math.ceil(ids.length / 40) },
                 (_, i) => ids.slice(i * 40, (i + 1) * 40)
             );
-            return Promise.all([
+            return Promise.allSettled(
                 batches.map(b => 
                     ajaxCall(`${endpoint}${b.join(",")}`, {}, null)
                 )
-            ]);
+            );
         };
 
         $('a[data-toggle="tab"]').on('shown.bs.tab', function (e) {
