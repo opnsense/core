@@ -407,30 +407,23 @@ class StaticRoute
         $current = $this->installedRoutes($family);
 
         foreach ($planned as $net => $routes) {
+            $filter_interfaces = !empty($interface_map);
+            if (count($routes) == 1 && $routes[0]['type'] == 'default') {
+                /* Keep the existing default route if the selected interface is not ready or outside the requested scope. */
+                $filter_interfaces = $filter_interfaces && !$this->gwSwitchEnabled();
+                if (
+                    !$this->interfaceHasAddress($routes[0]['device'], $routes[0]['ipproto']) ||
+                    ($filter_interfaces && !in_array($routes[0]['interface'], $interface_map))
+                ) {
+                    continue;
+                }
+            }
             $gwips = [];
             foreach ($routes as $route) {
                 $gwips[] = empty($route['fargw']) ? $route['gatewayip'] : $route['device'];
             }
             if (isset($current[$net])) {
                 foreach ($current[$net] as $iroute) {
-                    if (count($routes) == 1 && $routes[0]['type'] == 'default') {
-                        /**
-                         * We only "own" the default gateway for configured interfaces, without configuration,
-                         * the default is excluded, which logically means (when no other route is overlapping)
-                         * the existing value will be kept.
-                         */
-                        if (!$this->interfaceHasAddress($routes[0]['device'], $routes[0]['ipproto'])) {
-                            unset($planned[$net]);
-                            continue;
-                        } elseif (
-                            !$this->gwSwitchEnabled() &&
-                            !empty($interface_map) &&
-                            !in_array($route['interface'], $interface_map)
-                        ) {
-                            unset($planned[$net]);
-                            continue; /* specific interface requested, but not this one */
-                        }
-                    }
                     if (!in_array($iroute[0], $gwips)) {
                         /* destination found, but not requested */
                         $syslog->info(sprintf("delete unconfigured route %s via %s", $net, $iroute[0]));
@@ -446,7 +439,7 @@ class StaticRoute
             }
             $cgateways = array_column($current[$net] ?? [], 0);
             foreach ($routes as $route) {
-                if (!empty($interface_map) && !in_array($route['interface'], $interface_map)) {
+                if ($filter_interfaces && !in_array($route['interface'], $interface_map)) {
                     continue; /* not requested */
                 } elseif (
                     in_array($route['gatewayip'], $cgateways) ||
