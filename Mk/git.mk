@@ -23,7 +23,7 @@
 # OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
 # SUCH DAMAGE.
 
-ARGS=	diff feed mfc mlog slog tag vim
+ARGS=	diff feed mfc mlog plog slog tag vim
 VIM!=	which vim || which vi || echo false
 
 # handle argument expansion for required targets
@@ -44,10 +44,9 @@ ${_TARGET}_ARG=		${${_TARGET}_ARGS:[0]}
 GIT_DIFF=	GIT_PAGER="less -p '$$(printf '\013')^---'" ${GIT} diff --stat -p
 GIT_LOG=	GIT_PAGER="less -p '$$(printf '\013')^commit'" ${GIT} log --stat -p
 
-diff_ARGS?=	${.CURDIR}
-mlog_ARGS?=	${.CURDIR}
-slog_ARGS?=	${.CURDIR}
-wiff_ARGS?=	${.CURDIR}
+.for TARGET in diff mlog plog slog wiff
+${TARGET}_ARGS?=	${.CURDIR}
+.endfor
 
 ensure-stable:
 	@if ! ${GIT} show-ref --verify --quiet refs/heads/${CORE_STABLE}; then \
@@ -124,6 +123,16 @@ mlog:
 
 slog: ensure-stable
 	@${GIT_LOG} ${CORE_STABLE} ${slog_ARGS}
+
+plog: ensure-stable
+	@COMMITS=$$({ ${GIT} log --format=%B ${CORE_MAIN}..${CORE_STABLE} | \
+	    sed -n 's/^(cherry picked from commit \([0-9a-f]*\))$$/x \1/p'; \
+	    ${GIT} rev-list --right-only --cherry-pick --no-merges \
+	    ${CORE_STABLE}...${CORE_MAIN} -- ${plog_ARGS}; } | \
+	    awk '$$1 == "x" { picked[$$2] = 1; next } !($$1 in picked)'); \
+	    if [ -n "$${COMMITS}" ]; then \
+		${GIT_LOG} --no-walk=unsorted $${COMMITS} -- ${plog_ARGS}; \
+	    fi
 
 TO_PULL:=	# blank
 .if "${CORE_STABLE}" == "stable/${CORE_ABI}"
