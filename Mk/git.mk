@@ -98,9 +98,12 @@ mfc: ensure-stable
 .for MFC in ${mfc_ARGS}
 .if !exists(${MFC})
 	@${GIT} checkout ${CORE_STABLE}
-	@if ! ${GIT} cherry-pick -x ${MFC}; then \
-		${GIT} cherry-pick --abort && \
-		    ${GIT} checkout ${CORE_MAIN}; \
+	@if ! ${GIT} cherry-pick -x ${MFC} && \
+	    ! (${GIT} rev-parse --verify -q CHERRY_PICK_HEAD >/dev/null && \
+	        ${GIT} diff --quiet && ${GIT} diff --cached --quiet && \
+	        ${GIT} cherry-pick --skip); then \
+		${GIT} cherry-pick --abort; \
+		${GIT} checkout ${CORE_MAIN}; \
 		exit 1; \
 	fi
 	@${GIT} checkout ${CORE_MAIN}
