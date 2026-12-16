@@ -32,9 +32,16 @@
             $('.selectpicker').selectpicker('refresh');
         });
 
-        const batchApiCalls = async (ids, endpoint) => {
-            const batches = Array.from({ length: Math.ceil(ids.length / 40) }, (_, i) => ids.slice(i * 40, (i + 1) * 40));
-            $.when.apply(null, batches.map(b => ajaxCall(`${endpoint}${b.join(",")}`, {}, null)))
+        const batchApiCalls = (ids, endpoint) => {
+            const batches = Array.from(
+                { length: Math.ceil(ids.length / 40) },
+                (_, i) => ids.slice(i * 40, (i + 1) * 40)
+            );
+            return Promise.all([
+                batches.map(b => 
+                    ajaxCall(`${endpoint}${b.join(",")}`, {}, null)
+                )
+            ]);
         };
 
         $('a[data-toggle="tab"]').on('shown.bs.tab', function (e) {
@@ -67,15 +74,15 @@
                         },
                         commands:{
                             startbatch:{
-                                method: function(event) {
+                                method: async function(event) {
                                     event.stopPropagation();
                                     const bootgrid = grid_jobs.data('UIBootgrid');
                                     const rows = bootgrid.table.getSelectedData();
                                     if (!rows.length) return;
                                     const ids = rows.map(row => row.id);
-                                    Promise.all([
-                                        batchApiCalls(ids, '/api/diagnostics/ping/start/')
-                                    ]).then(() => grid_jobs.bootgrid('reload'));
+
+                                    await batchApiCalls(ids, '/api/diagnostics/ping/start/');
+                                    $("#grid-jobs").bootgrid("reload");
                                 },
                                 title: "{{ lang._('Start Selected') }}",
                                 classname: 'fa fa-fw fa-play',
@@ -84,15 +91,15 @@
                                 primary: true,
                             },
                             stopbatch:{
-                                method: function(event) {
+                                method: async function(event) {
                                     event.stopPropagation();
                                     const bootgrid = grid_jobs.data('UIBootgrid');
                                     const rows = bootgrid.table.getSelectedData();
                                     if (!rows.length) return;
                                     const ids = rows.map(row => row.id);
-                                    Promise.all([
-                                        batchApiCalls(ids, '/api/diagnostics/ping/stop/')
-                                    ]).then(() => grid_jobs.bootgrid('reload'));
+
+                                    await batchApiCalls(ids, '/api/diagnostics/ping/stop/');
+                                    $("#grid-jobs").bootgrid("reload");
                                 },
                                 title: "{{ lang._('Stop Selected') }}",
                                 classname: 'fa fa-fw fa-stop',
@@ -135,9 +142,9 @@
                     if (data.result && data.result === 'ok') {
                         const uuids = data.uuids;
                         $("#ping_jobs_tab").click();
-                        Promise.all([
-                            batchApiCalls(uuids, '/api/diagnostics/ping/start/')
-                        ]).then(() => $("#grid-jobs").bootgrid('reload'));
+                        
+                        await batchApiCalls(uuids, '/api/diagnostics/ping/start/')
+                        $("#grid-jobs").bootgrid("reload");
                     }
                     dfObj.reject(); /* do not execute regular data_endpoint */
                 }

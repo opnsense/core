@@ -41,12 +41,9 @@ sys.path.insert(0, "/usr/local/opnsense/site-python")
 from log_helper import reverse_log_reader
 
 
-try:
-    lck = open('/var/run/diagnostics-ping.lock', 'a')
-    fcntl.flock(lck, fcntl.LOCK_EX)
-except IOError:
-    # already running, exit status 99
-    sys.exit(99)
+
+lck = open('/var/run/diagnostics-ping.lock', 'a')
+fcntl.flock(lck, fcntl.LOCK_EX)
 
 
 def ping_pids(jobid):
