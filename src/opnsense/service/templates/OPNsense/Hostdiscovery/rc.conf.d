@@ -19,6 +19,7 @@ hostwatch_interfaces="{{ helpers.physical_interfaces(OPNsense.Hostwatch.general.
 {%  endif %}
 hostwatch_setup="/usr/local/opnsense/scripts/interfaces/setup_hostwatch.sh"
 hostwatch_flags="${hostwatch_flags} -f"
+
 rc_supervise
 {% else %}
 hostwatch_enable="NO"
