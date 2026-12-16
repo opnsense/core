@@ -358,6 +358,8 @@ function _interfaces_lagg_configure($lagg)
         }
     }
 
+    mwexecf('/sbin/ifconfig %s laggproto %s', [$lagg['laggif'], $lagg['proto']]);
+
     foreach ($members as $member) {
         if (!empty($interface_stats[$member])) {
             /*
@@ -375,7 +377,6 @@ function _interfaces_lagg_configure($lagg)
         }
     }
 
-    mwexecf('/sbin/ifconfig %s laggproto %s', [$lagg['laggif'], $lagg['proto']]);
     if (in_array($lagg['proto'], ['lacp', 'loadbalance'])) {
         foreach (['lacp_fast_timeout', 'use_flowid', 'lacp_strict'] as $attr) {
             $attr_proto = strpos($attr, 'lacp_') !== false ? 'lacp' : $lagg['proto'];
