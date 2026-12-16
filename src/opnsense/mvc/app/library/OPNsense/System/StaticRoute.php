@@ -270,7 +270,6 @@ class StaticRoute
                     'gatewayip' => $gatewayip,
                     'interface' => $gateway['interface'],
                     'device' => $gateway['if'],
-                    'fargw' => !empty($gateway['fargw']),
                     'gwipprotocol' => $gateway['ipprotocol'],
                     'network' => $net,
                     'ipproto' => $ipproto,
@@ -420,7 +419,7 @@ class StaticRoute
             }
             $gwips = [];
             foreach ($routes as $route) {
-                $gwips[] = empty($route['fargw']) ? $route['gatewayip'] : $route['device'];
+                $gwips[] = $route['gatewayip'] ?: $route['device'];
             }
             if (isset($current[$net])) {
                 foreach ($current[$net] as $iroute) {
@@ -441,18 +440,15 @@ class StaticRoute
             foreach ($routes as $route) {
                 if ($filter_interfaces && !in_array($route['interface'], $interface_map)) {
                     continue; /* not requested */
-                } elseif (
-                    in_array($route['gatewayip'], $cgateways) ||
-                    (!empty($route['device']) && in_array($route['device'], $cgateways))
-                ) {
+                } elseif (in_array($route['gatewayip'] ?: $route['device'], $cgateways)) {
                     continue; /* route already installed */
                 }
                 $ipproto = $route['ipproto'];
                 if (in_array($route['gwname'] ?? '', ['Null4', 'Null6'])) {
                     $syslog->info(sprintf("blackhole %s route %s", $ipproto, $net));
                     Shell::run_safe('/sbin/route add -%s %s -blackhole', [$ipproto, $net]); /* blackhole */
-                } elseif (!empty($route['fargw'])) {
-                    $syslog->info(sprintf("add %s route %s via %s (fargw)", $ipproto, $net, $route['device']));
+                } elseif (empty($route['gatewayip']) && !empty($route['device'])) {
+                    $syslog->info(sprintf("add %s route %s via %s (interface)", $ipproto, $net, $route['device']));
                     Shell::run_safe('/sbin/route add -%s %s -interface %s', [$ipproto, $net, $route['device']]);
                 } elseif (!empty($route['gatewayip'])) {
                     $syslog->info(
