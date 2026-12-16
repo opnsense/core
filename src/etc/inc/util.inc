@@ -986,9 +986,10 @@ function mwexecfb($format, $args = [], $opts = [])
 }
 
 /* read a line from open file stream */
-function read_fp($fp, $case = true)
+function read_fp($fp, $case = true, $trim = true)
 {
-    $line = rtrim((string)fgets($fp), "\n");
+    $line = (string)fgets($fp);
+    $line = $trim ? trim($line) : rtrim($line, "\n");
     return $case ? $line : strtolower($line);
 }
 
