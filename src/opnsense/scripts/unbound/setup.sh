@@ -26,9 +26,7 @@
 # OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
 # SUCH DAMAGE.
 
-# prepare and startup unbound, so we can easily background it
-
-DOMAIN=${1}
+# Prepare the Unbound runtime before starting its supervised profiles.
 
 for FILE in $(find /var/unbound/etc -depth 1); do
 	rm -rf ${FILE}
@@ -60,5 +58,3 @@ done
 
 chown -R unbound:unbound /var/unbound
 
-/usr/local/etc/rc.d/unbound_supervisor onestart "${DOMAIN}" || exit $?
-/usr/local/opnsense/scripts/unbound/cache.sh load

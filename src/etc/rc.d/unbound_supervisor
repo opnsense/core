@@ -42,6 +42,7 @@ unbound_supervisor_configure()
     command_interpreter=
     command_args=
     rc_flags=
+    start_postcmd=
 
     case "$1" in
         resolver)
@@ -80,5 +81,12 @@ unbound_supervisor_enabled()
     esac
 }
 
+unbound_supervisor_precmd()
+{
+    /usr/local/opnsense/scripts/unbound/setup.sh
+}
+
+start_precmd=unbound_supervisor_precmd
+start_postcmd="/usr/local/opnsense/scripts/unbound/cache.sh load"
 supervisor_profiles_enable
 run_rc_command "$1"
