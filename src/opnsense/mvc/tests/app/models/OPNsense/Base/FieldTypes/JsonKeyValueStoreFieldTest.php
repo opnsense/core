@@ -29,30 +29,30 @@
 namespace tests\OPNsense\Base\FieldTypes;
 
 use OPNsense\Base\FieldTypes\JsonKeyValueStoreField;
-use OPNsense\Core\AppConfig;
+use OPNsense\Core\Backend;
 
 /**
  * Class JsonKeyValueStoreField, use a json encoded file as selection list
  * @package OPNsense\Base\FieldTypes
  */
-class JsonKeyValueStoreFieldTest extends \PHPUnit\Framework\TestCase
+class JsonKeyValueStoreFieldTest extends Field_Framework_TestCase
 {
     public function testActionPostLoadingEvent()
     {   
-        $config = new AppConfig();
-        $original = $config->globals->simulate_mode;
+        $action = 'JsonKeyValueStoreFieldTest::testReturnsOptions';
 
-        try {
-            $this->assertTrue($config->update('globals.simulate_mode', true));
+        $backend = $this->createMock(Backend::class);
+        $backend->expects($this->once())
+            ->method('configdRun')
+            ->with($action, false, 20)
+            ->willReturn('{"if0":"LAN"}');
 
-            $field = new JsonKeyValueStoreField();
-            $field->setConfigdPopulateAct('JsonKeyValueStoreFieldTest::testActionPostLoadingEvent');
-            $field->setRequired('Y');
-            $field->eventPostLoading();
+        $field = new JsonKeyValueStoreField();
+        $field->setRequired('Y');
+        $field->setConfigdPopulateAct($action);
+        $field->setBackend($backend);
+        $field->eventPostLoading();
 
-            $this->assertSame([], $field->getNodeData());
-        } finally {
-            $config->update('globals.simulate_mode', $original);
-        }
+        $this->assertSame('{"if0":"LAN"}', $field->getNodeData());
     }
 }

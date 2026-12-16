@@ -57,6 +57,11 @@ class JsonKeyValueStoreField extends BaseListField
     protected static $internalStaticContent = [];
 
     /**
+     * @var Backend|null automatically select all when none is selected
+     */
+    private $backend = null;
+
+    /**
      * @param string $value automatically select all when none is selected
      */
     public function setSelectAll($value)
@@ -91,7 +96,7 @@ class JsonKeyValueStoreField extends BaseListField
             } else {
                 /* initial configd call  */
                 $data = json_decode(
-                    (new Backend())->configdRun($this->internalConfigdPopulateAct, false, 20),
+                    ($this->getBackend())->configdRun($this->internalConfigdPopulateAct, false, 20),
                     true
                 );
             }
@@ -151,4 +156,20 @@ class JsonKeyValueStoreField extends BaseListField
         return parent::getNodeData();
     }
 
+    /**
+     * Set the backend used to populate this field
+     */
+    public function setBackend(Backend $value)
+    {
+        $this->backend = $value;
+    }
+
+    private function getBackend()
+    {
+        if ($this->backend === null) {
+            $this->backend = new Backend();
+        }
+
+        return $this->backend;
+    }
 }
