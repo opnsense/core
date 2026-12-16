@@ -126,7 +126,7 @@ slog: ensure-stable
 	@${GIT_LOG} ${CORE_STABLE} ${slog_ARGS}
 
 pending: ensure-stable
-	@${GIT} log --stat -p --reverse --right-only --cherry-pick \
+	@${GIT} log --stat -p --right-only --cherry-pick \
 	    --no-merges ${CORE_STABLE}...${CORE_MAIN}
 
 TO_PULL:=	# blank
