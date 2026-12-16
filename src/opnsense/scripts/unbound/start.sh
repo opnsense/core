@@ -60,14 +60,5 @@ done
 
 chown -R unbound:unbound /var/unbound
 
-/usr/local/etc/rc.d/unbound onestart
+/usr/local/etc/rc.d/unbound_supervisor onestart "${DOMAIN}" || exit $?
 /usr/local/opnsense/scripts/unbound/cache.sh load
-
-if [ -n "${DOMAIN}" ]; then
-	/usr/local/opnsense/scripts/unbound/unbound_watcher.py --domain ${DOMAIN}
-fi
-
-if [ -f /var/unbound/data/stats ]; then
-    /usr/sbin/daemon -p /var/run/unbound_logger.pid -f -S -m 2 -s err -l local4 \
-        -T unbound /usr/local/opnsense/scripts/unbound/logger.py
-fi

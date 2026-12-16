@@ -161,9 +161,7 @@ function unbound_service_stop()
         unbound_cache_flush();
     }
 
-    killbypid('/var/run/unbound_logger.pid');
-    killbypid('/var/run/unbound_dhcpd.pid');
-    mwexecf('/usr/local/etc/rc.d/unbound onestop');
+    mwexecf('/usr/local/etc/rc.d/unbound_supervisor onestop');
 }
 
 function unbound_generate_config()
