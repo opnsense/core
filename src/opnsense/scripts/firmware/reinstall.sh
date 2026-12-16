@@ -52,7 +52,7 @@ elif [ "${PACKAGE}" = "kernel" ]; then
 		output_cmd opnsense-update -k
 	fi
 else
-	output_cmd opnsense-revert -l "${PACKAGE}"
+	output_cmd opnsense-revert "${PACKAGE}"
 	output_cmd ${BASEDIR}/register.php install "${PACKAGE}"
 	output_cmd ${PKG} autoremove -y
 fi

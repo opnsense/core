@@ -114,7 +114,7 @@ function _set_networking_interfaces_ports($probe = false)
 Do you want to configure LAGGs now? {$yes_no_prompt}
 EOD;
         if ($interactive) {
-            $key = read_fp($fp, false);
+            $key = read_fp($fp, case: false);
         } else {
             $key = 'n';
             echo $key . PHP_EOL;
@@ -136,7 +136,7 @@ EOD;
 Do you want to configure VLANs now? {$yes_no_prompt}
 EOD;
         if ($interactive) {
-            $key = read_fp($fp, false);
+            $key = read_fp($fp, case: false);
         } else {
             $key = 'n';
             echo $key . PHP_EOL;
@@ -334,7 +334,7 @@ EOD;
 Do you want to proceed? {$yes_no_prompt}
 EOD;
     if ($interactive) {
-        $key = read_fp($fp, false);
+        $key = read_fp($fp, case: false);
     } else {
         $key = 'y';
         echo $key . PHP_EOL;
@@ -497,7 +497,7 @@ WARNING: all existing LAGGs will be cleared if you proceed!
 Do you want to proceed? {$yes_no_prompt}
 EOD;
 
-        if (!str_starts_with(read_fp($fp, false), 'y')) {
+        if (!str_starts_with(read_fp($fp, case: false), 'y')) {
             return;
         }
     }
@@ -547,7 +547,7 @@ EOD;
         }
 
         echo 'Enter the LAGG protocol (default:none,lacp,failover,fec,loadbalance,roundrobin): ';
-        $lagg['proto'] = read_fp($fp, false);
+        $lagg['proto'] = read_fp($fp, case: false);
         if (!in_array($lagg['proto'], ['none', 'lacp', 'failover', 'fec', 'loadbalance', 'roundrobin'])) {
             $lagg['proto'] = 'none';
         }
@@ -555,7 +555,7 @@ EOD;
         if ($lagg['proto'] == "lacp") {
             echo "Do you want to enable LACP fast timeout? {$yes_no_prompt}";
 
-            if (str_starts_with(read_fp($fp, false), 'y')) {
+            if (str_starts_with(read_fp($fp, case: false), 'y')) {
                 $lagg['lacp_fast_timeout'] = true;
             }
         }
@@ -586,7 +586,7 @@ WARNING: all existing VLANs will be cleared if you proceed!
 Do you want to proceed? {$yes_no_prompt}
 EOD;
 
-        if (!str_starts_with(read_fp($fp, false), 'y')) {
+        if (!str_starts_with(read_fp($fp, case: false), 'y')) {
             return;
         }
     }

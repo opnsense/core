@@ -23,7 +23,7 @@
 # OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
 # SUCH DAMAGE.
 
-ARGS=	diff feed mfc mlog slog tag vim
+ARGS=	diff feed mfc mlog plog slog tag vim
 VIM!=	which vim || which vi || echo false
 
 # handle argument expansion for required targets
@@ -44,10 +44,15 @@ ${_TARGET}_ARG=		${${_TARGET}_ARGS:[0]}
 GIT_DIFF=	GIT_PAGER="less -p '$$(printf '\013')^---'" ${GIT} diff --stat -p
 GIT_LOG=	GIT_PAGER="less -p '$$(printf '\013')^commit'" ${GIT} log --stat -p
 
-diff_ARGS?=	${.CURDIR}
-mlog_ARGS?=	${.CURDIR}
-slog_ARGS?=	${.CURDIR}
-wiff_ARGS?=	${.CURDIR}
+GIT_PENDING=	{ ${GIT} log --format=%B ${CORE_MAIN}..${CORE_STABLE} | \
+	    sed -n 's/^(cherry picked from commit \([0-9a-f]*\))$$/x \1/p'; \
+	    ${GIT} rev-list --right-only --cherry-pick --no-merges \
+	    ${CORE_STABLE}...${CORE_MAIN} "$$@"; } | \
+	    awk '$$1 == "x" { picked[$$2] = 1; next } !($$1 in picked)'
+
+.for TARGET in diff mlog plog slog wiff
+${TARGET}_ARGS?=	${.CURDIR}
+.endfor
 
 ensure-stable:
 	@if ! ${GIT} show-ref --verify --quiet refs/heads/${CORE_STABLE}; then \
@@ -82,26 +87,33 @@ feed: ensure-stable
 	    if [ -z "$${FEED}" ]; then FEED=$$(${GITVERSION} ${CORE_STABLE} | awk '{print $$1}'); fi; \
 	    ${GIT_LOG} --reverse ${CORE_STABLE}...$${FEED}~1 ${.CURDIR}
 
-mfc: ensure-stable clean-mfcdir
+MFC_PATHS:=	# blank
 .for MFC in ${mfc_ARGS}
 .if exists(${MFC})
-	@cp -r ${MFC} ${MFCDIR}
-	@${GIT} checkout ${CORE_STABLE}
-	@rm -rf ${MFC}
-	@mkdir -p $$(dirname ${MFC})
-	@mv ${MFCDIR}/$$(basename ${MFC}) ${MFC}
-	@${GIT} add -f .
-	@if ! ${GIT} diff --quiet HEAD; then \
-		${GIT} commit -m "${MFC}: sync with ${CORE_MAIN}"; \
-	fi
-.else
+MFC_PATHS+=	${MFC}
+.endif
+.endfor
+
+mfc: ensure-stable
+.for MFC in ${mfc_ARGS}
+.if !exists(${MFC})
 	@${GIT} checkout ${CORE_STABLE}
 	@if ! ${GIT} cherry-pick -x ${MFC}; then \
-		${GIT} cherry-pick --abort; \
+		${GIT} cherry-pick --abort && \
+		    ${GIT} checkout ${CORE_MAIN}; \
+		exit 1; \
 	fi
-.endif
 	@${GIT} checkout ${CORE_MAIN}
+.endif
 .endfor
+.if !empty(MFC_PATHS)
+	@set -- --topo-order --reverse -- ${MFC_PATHS}; \
+	    set -- $$(${GIT_PENDING}); \
+	    if [ "$$#" -gt 0 ]; then \
+		${MAKE} mfc mfc_ARGS="$$*" || exit 1; \
+		if [ "$$#" -gt 1 ]; then ${MAKE} rebase; fi; \
+	    fi
+.endif
 
 stable:
 	@${GIT} checkout ${CORE_STABLE}
@@ -124,6 +136,13 @@ mlog:
 
 slog: ensure-stable
 	@${GIT_LOG} ${CORE_STABLE} ${slog_ARGS}
+
+plog: ensure-stable
+	@set -- -- ${plog_ARGS}; \
+	    set -- $$(${GIT_PENDING}); \
+	    if [ "$$#" -gt 0 ]; then \
+		${GIT_LOG} --no-walk=unsorted "$$@" -- ${plog_ARGS}; \
+	    fi
 
 TO_PULL:=	# blank
 .if "${CORE_STABLE}" == "stable/${CORE_ABI}"
