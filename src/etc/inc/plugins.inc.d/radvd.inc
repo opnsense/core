@@ -109,16 +109,12 @@ function radvd_configure_do($verbose = false, $ignorelist = [])
     global $config;
 
     $radvd_conf_file = '/var/etc/radvd.conf';
-    $radvd_pid_file = '/var/run/radvd.pid';
     $mdl = new OPNsense\Radvd\Radvd();
-
-    configd_run('template reload OPNsense/Radvd');
 
     /* XXX avoids rendering radvd.conf in edge cases meaning no debug output either */
     if (!radvd_enabled($mdl)) {
-        mwexecfm('/usr/local/etc/rc.d/radvd onestop');
+        mwexecfm('/usr/local/etc/rc.d/radvd_supervisor stop');
         @unlink($radvd_conf_file);
-        @unlink($radvd_pid_file);
         return;
     }
 
@@ -489,26 +485,10 @@ function radvd_configure_do($verbose = false, $ignorelist = [])
     file_safe($radvd_conf_file, $radvdconf);
 
     if ($active) {
-        $last_version = @file_get_contents("{$radvd_conf_file}.last");
-        $this_version = shell_safe('/bin/cat %s | sha256', $radvd_conf_file);
-        $supervisor_running = isvalidpid('/var/run/radvd.supervisor.pid');
-
-        /* Only reload in place when the running process is owned by the supervisor. */
-        if (
-            isvalidpid($radvd_pid_file) &&
-            $last_version == $this_version &&
-            $supervisor_running
-        ) {
-            killbypid($radvd_pid_file, 'HUP');
-        } else {
-            mwexecfm('/usr/local/etc/rc.d/radvd onestop');
-            file_safe("{$radvd_conf_file}.last", $this_version);
-            mwexecf('/usr/local/etc/rc.d/radvd onestart');
-        }
+        mwexecf('/usr/local/etc/rc.d/radvd_supervisor reconfigure');
     } else {
         /* stop on invalid configuration for legacy condition above */
-        mwexecfm('/usr/local/etc/rc.d/radvd onestop');
-        @unlink("{$radvd_conf_file}.last");
+        mwexecfm('/usr/local/etc/rc.d/radvd_supervisor stop');
     }
 
     service_log("done.\n", $verbose);

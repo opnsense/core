@@ -102,6 +102,7 @@
 /usr/local/etc/rc.d/configd
 /usr/local/etc/rc.d/flowd_aggregate
 /usr/local/etc/rc.d/netflow
+/usr/local/etc/rc.d/radvd_supervisor
 /usr/local/etc/rc.filter_configure
 /usr/local/etc/rc.filter_synchronize
 /usr/local/etc/rc.firmware
@@ -1656,8 +1657,6 @@
 /usr/local/opnsense/service/templates/OPNsense/Netflow/flowd_aggregate.rc.conf.d
 /usr/local/opnsense/service/templates/OPNsense/Netflow/netflow.conf
 /usr/local/opnsense/service/templates/OPNsense/Netflow/rc.conf.d
-/usr/local/opnsense/service/templates/OPNsense/Radvd/+TARGETS
-/usr/local/opnsense/service/templates/OPNsense/Radvd/rc.conf.d
 /usr/local/opnsense/service/templates/OPNsense/Shaper/+TARGETS
 /usr/local/opnsense/service/templates/OPNsense/Shaper/dnctl.conf
 /usr/local/opnsense/service/templates/OPNsense/Shaper/rc.conf.d
