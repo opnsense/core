@@ -37,6 +37,8 @@ supervisor_profile_enabled=unbound_supervisor_enabled
 supervisor_profiles_fallback=/usr/local/etc/rc.d/unbound
 unbound_watcher_domain=$2
 
+load_rc_config unbound
+
 unbound_supervisor_configure()
 {
     command_interpreter=
@@ -81,12 +83,6 @@ unbound_supervisor_enabled()
     esac
 }
 
-unbound_supervisor_precmd()
-{
-    /usr/local/opnsense/scripts/unbound/setup.sh
-}
-
-start_precmd=unbound_supervisor_precmd
 start_postcmd="/usr/local/opnsense/scripts/unbound/cache.sh load"
 supervisor_profiles_enable
 run_rc_command "$1"
