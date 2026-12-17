@@ -4,6 +4,7 @@
     not helpers.empty('OPNsense.Kea.dhcp6.general.interfaces') and not helpers.empty('OPNsense.Kea.dhcp6.general.enabled')
 ) %}
 kea_supervisor_enable="YES"
+kea_supervisor_setup="/usr/local/opnsense/scripts/kea/setup.sh"
 {% else %}
 kea_supervisor_enable="NO"
 {% endif %}

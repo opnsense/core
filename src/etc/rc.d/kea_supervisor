@@ -81,11 +81,5 @@ kea_supervisor_enabled()
     [ "${enabled}" = yes ]
 }
 
-kea_supervisor_precmd()
-{
-    /usr/local/opnsense/scripts/kea/setup.sh
-}
-
-start_precmd=kea_supervisor_precmd
 supervisor_profiles_enable
 run_rc_command "$1"
