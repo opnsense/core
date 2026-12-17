@@ -38,4 +38,6 @@ if __name__ == '__main__':
     cmd_args = parser.parse_args()
     for flow_record in parse_flow(cmd_args.timestamp, cmd_args.log):
         if flow_record is not None:
+            flow_record = {key: value.hex() if isinstance(value, bytes) else value
+                           for key, value in flow_record.items()}
             print (ujson.dumps(flow_record))
