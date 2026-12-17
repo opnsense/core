@@ -267,12 +267,6 @@
     });
 </script>
 
-<style>
-    tbody.collapsible > tr > td:first-child {
-        padding-left: 30px;
-    }
-</style>
-
 <div id="tag_select_container" class="btn-group" style="display: none;">
     <button type="button" id="tag_select_clear" class="btn btn-default" title="{{ lang._('Clear Selection') }}">
         <i id="tag_select_icon" class="fa fa-fw fa-filter"></i>
