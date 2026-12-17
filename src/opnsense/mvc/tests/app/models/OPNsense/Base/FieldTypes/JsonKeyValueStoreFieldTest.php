@@ -39,20 +39,30 @@ class JsonKeyValueStoreFieldTest extends Field_Framework_TestCase
 {
     public function testActionPostLoadingEvent()
     {   
-        $action = 'JsonKeyValueStoreFieldTest::testReturnsOptions';
+        $action = 'testConfigdRun';
 
+        // Mock backend to see if configd is called correctly and give back a set value
         $backend = $this->createMock(Backend::class);
         $backend->expects($this->once())
             ->method('configdRun')
             ->with($action, false, 20)
-            ->willReturn('{"if0":"LAN"}');
+            ->willReturn('{"input":"output"}');
 
-        $field = new JsonKeyValueStoreField();
-        $field->setRequired('Y');
-        $field->setConfigdPopulateAct($action);
-        $field->setBackend($backend);
-        $field->eventPostLoading();
+        // Run test twice but expect backend call once to test caching
+        $fields = [];
+        foreach ([1, 2] as $_) {
+            $field = new JsonKeyValueStoreField();
+            $field->setRequired('Y');
+            $field->setConfigdPopulateAct($action);
+            $field->setBackend($backend);
+            $field->eventPostLoading();
+            $fields[] = $field;
+            $field->setValue('input');
+            $this->assertEmpty($this->validate($field));
+        }
 
-        $this->assertSame('{"if0":"LAN"}', $field->getNodeData());
+        $expectedOutput = ['input' => ['value' => 'output','selected' => 1,]];
+        $this->assertSame($expectedOutput, $fields[0]->getNodeData());
+        $this->assertSame($expectedOutput, $fields[1]->getNodeData());
     }
 }

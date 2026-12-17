@@ -57,7 +57,7 @@ class JsonKeyValueStoreField extends BaseListField
     protected static $internalStaticContent = [];
 
     /**
-     * @var Backend|null automatically select all when none is selected
+     * @var Backend|null initialize with null, set Backend later in getBackend()
      */
     private $backend = null;
 
@@ -164,6 +164,9 @@ class JsonKeyValueStoreField extends BaseListField
         $this->backend = $value;
     }
 
+    /**
+     * Get the backend so it doesn't stay as null
+     */
     private function getBackend()
     {
         if ($this->backend === null) {
