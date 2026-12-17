@@ -152,6 +152,8 @@
                 return dfObj;
             }
         });
+
+        $(document).off("settings-changed");
     });
 </script>
 
