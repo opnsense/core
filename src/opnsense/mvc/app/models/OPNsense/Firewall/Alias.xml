@@ -56,7 +56,7 @@
                 <interface type="InterfaceField">
                     <Constraints>
                         <check001>
-                            <ValidationMessage>IPv6 Dynamic Host require an interface to track.</ValidationMessage>
+                            <ValidationMessage>IPv6 Dynamic Host requires an associated interface.</ValidationMessage>
                             <type>SetIfConstraint</type>
                             <field>type</field>
                             <check>dynipv6host</check>

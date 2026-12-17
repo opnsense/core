@@ -520,7 +520,7 @@ When used on a single VLAN interface the setting "Promiscuous mode" is required 
         <label>Parent interface</label>
         <type>dropdown</type>
         <style>selectpicker type6 type6_track6 type6_idassoc6</style>
-        <help>This selects the dynamic IPv6 WAN interface to track for configuration.</help>
+        <help>Select the associated dynamic IPv6 WAN interface for configuration.</help>
         <grid_view>
             <visible>false</visible>
         </grid_view>
