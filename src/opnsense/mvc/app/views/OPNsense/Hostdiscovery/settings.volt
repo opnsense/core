@@ -148,6 +148,18 @@
                                     `;
                                 }
                             }
+                        },
+                        commands: {
+                            download_hosts: {
+                                footer: true,
+                                classname: 'fa fa-fw fa-table',
+                                title: "{{ lang._('Export as csv') }}",
+                                method: function (e) {
+                                    e.preventDefault();
+                                    window.open("/api/hostdiscovery/service/download_hosts");
+                                },
+                                sequence: 400
+                            },
                         }
                         });
                         grid.on('loaded.rs.jquery.bootgrid', function() {
