@@ -39,6 +39,7 @@ import hashlib
 import os
 import re
 import urllib3
+from pathlib import Path
 
 
 class Downloader(object):
@@ -198,7 +199,13 @@ class Downloader(object):
                     src=fetch_result['handle'], source_filename=fetch_result['filename'],
                     filename=url_filename
                 )
-                open(target_filename, 'w', buffering=10240).write(save_data)
+                rule_file = tempfile.NamedTemporaryFile('w', 10240, prefix='.rules-', dir=os.path.dirname(target_filename), delete=False)
+                try:
+                    with rule_file:
+                        rule_file.write(save_data)
+                    os.replace(rule_file.name, target_filename)
+                finally:
+                    Path(rule_file.name).unlink(missing_ok=True)
             except IOError:
                 syslog.syslog(syslog.LOG_ERR, 'cannot write to %s' % target_filename)
                 return None
