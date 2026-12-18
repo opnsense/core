@@ -38,7 +38,7 @@
                 (_, i) => ids.slice(i * 40, (i + 1) * 40)
             );
             return Promise.allSettled(
-                batches.map(b => 
+                batches.map(b =>
                     ajaxCall(`${endpoint}${b.join(",")}`, {}, null)
                 )
             );
@@ -142,7 +142,7 @@
                     if (data.result && data.result === 'ok') {
                         const uuids = data.uuids;
                         $("#ping_jobs_tab").click();
-                        
+
                         await batchApiCalls(uuids, '/api/diagnostics/ping/start/')
                         $("#grid-jobs").bootgrid("reload");
                     }
@@ -179,7 +179,7 @@
                  <th data-column-id="description" data-type="string">{{ lang._('Description') }}</th>
                  <th data-column-id="hostname" data-type="string">{{ lang._('Hostname') }}</th>
                  <th data-column-id="source_address" data-type="string">{{ lang._('Source') }}</th>
-                 <th data-column-id="send" data-width="6em" data-type="string">{{ lang._('Send') }}</th>
+                 <th data-column-id="send" data-width="6em" data-type="string">{{ lang._('Sent') }}</th>
                  <th data-column-id="received" data-width="6em" data-type="string">{{ lang._('Received') }}</th>
                  <th data-column-id="min" data-width="6em" data-type="string">{{ lang._('Min') }}</th>
                  <th data-column-id="max" data-width="6em" data-type="string">{{ lang._('Max') }}</th>
