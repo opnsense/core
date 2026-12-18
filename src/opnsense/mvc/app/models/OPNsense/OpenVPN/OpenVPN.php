@@ -788,7 +788,9 @@ class OpenVPN extends BaseModel
                     $options['fragment'] = (string)$node->fragment;
                 }
 
-                if (!$node->mssfix->isEmpty()) {
+                if (!$node->mssfix_max->isEmpty()) {
+                    $options['mssfix'] = (string)$node->mssfix_max;
+                } elseif (!$node->mssfix->isEmpty()) {
                     $options['mssfix'] = null;
                 }
 

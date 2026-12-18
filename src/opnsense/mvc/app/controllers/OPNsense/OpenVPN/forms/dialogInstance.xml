@@ -677,6 +677,16 @@ Set to 0 to disable, remember to change your client as well.
         </grid_view>
     </field>
     <field>
+        <id>instance.mssfix_max</id>
+        <label>MSS fix size</label>
+        <type>text</type>
+        <advanced>true</advanced>
+        <help>Announce to TCP sessions running over the tunnel that they should limit their send packet sizes such that after OpenVPN has encapsulated them, the resulting UDP packet size that OpenVPN sends to its peer will not exceed the specified size. Takes precedence over the recommended size when set.</help>
+        <grid_view>
+            <visible>false</visible>
+        </grid_view>
+    </field>
+    <field>
         <id>instance.compress_migrate</id>
         <label>Compression migrate</label>
         <type>checkbox</type>
