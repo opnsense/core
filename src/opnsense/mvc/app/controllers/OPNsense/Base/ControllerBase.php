@@ -377,6 +377,11 @@ class ControllerBase extends ControllerRoot
             // Authentication
             // - use authentication of legacy OPNsense.
             if (!$this->doAuth()) {
+                if (!$this->session->has("Username")) {
+                    $this->response->redirect("/?url=" . $_SERVER['REQUEST_URI'], true);
+                } else {
+                    $this->response->redirect("/", true);
+                }
                 return false;
             }
 
