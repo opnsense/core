@@ -54,7 +54,7 @@ class JsonKeyValueStoreFieldTest extends Field_Framework_TestCase
             $field = new JsonKeyValueStoreField();
             $field->setRequired('Y');
             $field->setConfigdPopulateAct($action);
-            $field->setBackend($backend);
+            $field->hookBackend($backend);
             $field->eventPostLoading();
             $fields[] = $field;
             $field->setValue('input');

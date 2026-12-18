@@ -157,9 +157,9 @@ class JsonKeyValueStoreField extends BaseListField
     }
 
     /**
-     * Set the backend used to populate this field
+     * Set the backend used to populate this field, only used for unit-testing!
      */
-    public function setBackend(Backend $value)
+    public function hookBackend(Backend $value)
     {
         $this->backend = $value;
     }
