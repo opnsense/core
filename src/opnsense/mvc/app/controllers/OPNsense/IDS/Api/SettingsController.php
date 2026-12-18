@@ -284,11 +284,13 @@ class SettingsController extends ApiMutableModelControllerBase
     {
         $result = ["result" => "failed"];
         if ($this->request->isPost() && $this->request->hasPost("properties")) {
+            Config::getInstance()->lock();
             // only update properties available in "ids list installablerulesets"
             $backend = new Backend();
             $response = $backend->configdRun("ids list installablerulesets");
             $data = json_decode($response, true);
             if ($data != null && isset($data["properties"])) {
+                $changed = false;
                 $setProperties = $this->request->getPost("properties");
                 foreach ($setProperties as $key => $value) {
                     if (isset($data['properties'][$key])) {
@@ -304,17 +306,25 @@ class SettingsController extends ApiMutableModelControllerBase
                             }
                         }
                         if ($resultTag == null) {
+                            if ((string)$value === '') {
+                                continue;
+                            }
                             $resultTag = $this->getModel()->fileTags->tag->Add();
+                            $resultTag->property = (string)$key;
                         }
-                        $resultTag->property = (string)$key;
-                        $resultTag->value = (string)$value;
+                        if ((string)$resultTag->value !== (string)$value) {
+                            $resultTag->value = (string)$value;
+                            $changed = true;
+                        }
                     }
                 }
                 $validations = $this->getModel()->validate();
                 if (!empty($validations)) {
                     $result['validations'] = $validations;
-                } else {
+                } elseif ($changed) {
                     $result = $this->save();
+                } else {
+                    $result = ["result" => "saved"];
                 }
             }
         }
