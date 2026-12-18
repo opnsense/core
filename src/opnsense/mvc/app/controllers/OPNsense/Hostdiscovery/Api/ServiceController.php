@@ -39,7 +39,7 @@ class ServiceController extends ApiMutableServiceControllerBase
     protected static $internalServiceEnabled = 'general.enabled';
     protected static $internalServiceName = 'hostwatch';
 
-    public function getHosts()
+    private function getHosts()
     {
         $if_descr = [];
 
