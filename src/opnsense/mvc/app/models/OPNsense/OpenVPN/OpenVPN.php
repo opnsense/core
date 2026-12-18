@@ -455,6 +455,7 @@ class OpenVPN extends BaseModel
                     'digest' => (string)$node->auth,
                     'description' => (string)$node->description,
                     'use_ocsp' => !$node->use_ocsp->isEmpty(),
+                    'push_dns_option' => !$node->push_dns_option->isEmpty(),
                     // legacy only (backwards compatibility)
                     'crypto' => (string)$node->{'data-ciphers-fallback'},
                 ];
@@ -696,6 +697,21 @@ class OpenVPN extends BaseModel
                     if (!$node->dns_servers->isEmpty()) {
                         foreach (explode(',', (string)$node->dns_servers) as $opt) {
                             $options['push'][] = "\"dhcp-option DNS {$opt}\"";
+                        }
+                    }
+                    if (!$node->push_dns_option->isEmpty()) {
+                        // also push the dns option (OpenVPN 2.6+), clients supporting it ignore the dhcp-option values
+                        if (!$node->dns_servers->isEmpty()) {
+                            $dns_servers = array_slice(explode(',', (string)$node->dns_servers), 0, 8);
+                            $options['push'][] = '"dns server 0 address ' . implode(' ', $dns_servers) . '"';
+                            if (!$node->dns_domain->isEmpty()) {
+                                $dns_domains = str_replace(',', ' ', (string)$node->dns_domain);
+                                $options['push'][] = "\"dns server 0 resolve-domains {$dns_domains}\"";
+                            }
+                        }
+                        if (!$node->dns_domain_search->isEmpty()) {
+                            $dns_domains = str_replace(',', ' ', (string)$node->dns_domain_search);
+                            $options['push'][] = "\"dns search-domains {$dns_domains}\"";
                         }
                     }
                     if (!$node->ntp_servers->isEmpty()) {
