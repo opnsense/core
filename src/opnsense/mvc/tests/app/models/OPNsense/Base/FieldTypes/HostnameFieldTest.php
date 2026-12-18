@@ -90,11 +90,11 @@ class HostnameFieldTest extends Field_Framework_TestCase
         $field = new HostnameField();
         $field->setAsList("Y");
         $field->eventPostLoading();
-        $field->setValue("test, test.opnsense.org.");
+        $field->setValue("test,test.opnsense.org.");
         $this->assertEmpty($this->validate($field));
         foreach (["N", "Y"] as $allowed) {
             $field->setAbsoluteNameAllowed($allowed);
-            foreach (["test.", "test.opnsense.org.", "test, test.opnsense.org."] as $value) {
+            foreach (["test.", "test.opnsense.org.", "test,test.opnsense.org."] as $value) {
                 $field->setValue($value);
                 $this->assertSame($allowed == "Y" ? [] : ['CallbackValidator'], $this->validate($field));
             }
