@@ -36,8 +36,12 @@ import subprocess
 import os
 import ujson
 import sys
+import fcntl
 sys.path.insert(0, "/usr/local/opnsense/site-python")
 from log_helper import reverse_log_reader
+
+lck = open('/var/run/diagnostics-ping.lock', 'a')
+fcntl.flock(lck, fcntl.LOCK_EX)
 
 
 def ping_pids(jobid):

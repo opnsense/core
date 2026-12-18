@@ -31,11 +31,26 @@
             formatTokenizersUI();
             $('.selectpicker').selectpicker('refresh');
         });
+
+        const batchApiCalls = (ids, endpoint) => {
+            const batches = Array.from(
+                { length: Math.ceil(ids.length / 40) },
+                (_, i) => ids.slice(i * 40, (i + 1) * 40)
+            );
+            return Promise.allSettled(
+                batches.map(b => 
+                    ajaxCall(`${endpoint}${b.join(",")}`, {}, null)
+                )
+            );
+        };
+
         $('a[data-toggle="tab"]').on('shown.bs.tab', function (e) {
             if (e.target.id == 'ping_jobs_tab') {
                 if (!$("#grid-jobs").hasClass('tabulator')) {
                     let grid_jobs = $("#grid-jobs").UIBootgrid({
                         search:'/api/diagnostics/ping/search_jobs',
+                        del:'/api/diagnostics/ping/remove/',
+                        datakey: 'id',
                         options:{
                             formatters: {
                                 "commands": function (column, row) {
@@ -56,7 +71,43 @@
                                     }
                                 }
                             }
-                        }
+                        },
+                        commands:{
+                            startbatch:{
+                                method: async function(event) {
+                                    event.stopPropagation();
+                                    const bootgrid = grid_jobs.data('UIBootgrid');
+                                    const rows = bootgrid.table.getSelectedData();
+                                    if (!rows.length) return;
+                                    const ids = rows.map(row => row.id);
+
+                                    await batchApiCalls(ids, '/api/diagnostics/ping/start/');
+                                    $("#grid-jobs").bootgrid("reload");
+                                },
+                                title: "{{ lang._('Start Selected') }}",
+                                classname: 'fa fa-fw fa-play',
+                                sequence: 100,
+                                footer: true,
+                                primary: true,
+                            },
+                            stopbatch:{
+                                method: async function(event) {
+                                    event.stopPropagation();
+                                    const bootgrid = grid_jobs.data('UIBootgrid');
+                                    const rows = bootgrid.table.getSelectedData();
+                                    if (!rows.length) return;
+                                    const ids = rows.map(row => row.id);
+
+                                    await batchApiCalls(ids, '/api/diagnostics/ping/stop/');
+                                    $("#grid-jobs").bootgrid("reload");
+                                },
+                                title: "{{ lang._('Stop Selected') }}",
+                                classname: 'fa fa-fw fa-stop',
+                                sequence: 200,
+                                footer: true,
+                                primary: true,
+                            },
+                        },
                     });
                     grid_jobs.on('loaded.rs.jquery.bootgrid', function() {
                         $(".command-start").click(function(){
@@ -90,18 +141,10 @@
                 let callb = async function (data) {
                     if (data.result && data.result === 'ok') {
                         const uuids = data.uuids;
-                        for (let i = 0; i < uuids.length; i += 40) {
-                            const batch = uuids.slice(i, i + 40);
-                            try {
-                                await $.ajax({
-                                    type: 'POST',
-                                    url: '/api/diagnostics/ping/start/' + batch.join(),
-                                });
-                            } catch (error) {
-                                console.error('Ping batch failed:', batch, error);
-                            }
-                        }
                         $("#ping_jobs_tab").click();
+                        
+                        await batchApiCalls(uuids, '/api/diagnostics/ping/start/')
+                        $("#grid-jobs").bootgrid("reload");
                     }
                     dfObj.reject(); /* do not execute regular data_endpoint */
                 }
@@ -109,6 +152,8 @@
                 return dfObj;
             }
         });
+
+        $(document).off("settings-changed");
     });
 </script>
 
@@ -146,6 +191,14 @@
            </thead>
            <tbody>
            </tbody>
+           <tfoot>
+                <tr>
+                    <td></td>
+                    <td>
+                        <button data-action="deleteSelected" type="button" class="btn btn-xs btn-default"><span class="fa fa-fw fa-trash-o"></span></button>
+                    </td>
+                </tr>
+           </tfoot>
        </table>
      </div>
 </div>
