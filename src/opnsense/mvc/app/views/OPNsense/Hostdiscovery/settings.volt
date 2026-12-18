@@ -150,7 +150,7 @@
                             }
                         },
                         commands: {
-                            download_rules: {
+                            download_hosts: {
                                 footer: true,
                                 classname: 'fa fa-fw fa-table',
                                 title: "{{ lang._('Export as csv') }}",
