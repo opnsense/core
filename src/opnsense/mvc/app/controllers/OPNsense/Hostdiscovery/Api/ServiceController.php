@@ -39,7 +39,7 @@ class ServiceController extends ApiMutableServiceControllerBase
     protected static $internalServiceEnabled = 'general.enabled';
     protected static $internalServiceName = 'hostwatch';
 
-    public function searchAction()
+    public function getHosts()
     {
         $if_descr = [];
 
@@ -63,6 +63,17 @@ class ServiceController extends ApiMutableServiceControllerBase
                 'last_seen' => $rec[5]
             ];
         }
-        return $this->searchRecordsetBase($records);
+
+        return $records;
+    }
+
+    public function searchAction()
+    {
+        return $this->searchRecordsetBase($this->getHosts());
+    }
+
+    public function downloadHostsAction()
+    {
+        $this->exportCsv($this->getHosts());
     }
 }
