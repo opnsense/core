@@ -279,9 +279,14 @@ class SettingsController extends ApiMutableModelControllerBase
                         $result['result'] = "Enabled";
                         $node->disabled = "0";
                     }
-                    // if item has toggled, serialize to config and save
+                    /*
+                     * if item has toggled, serialize to config and save. like toggleBase(),
+                     * skip validation: only "disabled" changed, and an otherwise invalid
+                     * entry (e.g. a dynamic gateway left on a now static interface) must
+                     * remain toggleable instead of throwing a ValidationException.
+                     */
                     if ($result['changed']) {
-                        $this->save();
+                        $this->save(false, true);
                     }
                 }
             }
