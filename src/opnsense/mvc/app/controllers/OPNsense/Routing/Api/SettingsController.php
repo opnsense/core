@@ -252,9 +252,10 @@ class SettingsController extends ApiMutableModelControllerBase
 
     public function toggleGatewayAction($uuid, $enabled = null)
     {
-        /* mimick default API "enable" behaviour by inverting.
-         * it's not enough to invert the $enabled parameter, since
-         * the toggle might be implicit.
+        /*
+         * Mimick default API "enable" behaviour by inverting.
+         * It is not enough to invert the $enabled parameter,
+         * since the toggle might be implicit.
          */
         $result = array("result" => "failed");
         if ($this->request->isPost()) {
@@ -270,7 +271,7 @@ class SettingsController extends ApiMutableModelControllerBase
                         $result['changed'] = (string)$node->disabled !== $disabled;
                         $node->disabled = $disabled;
                     } elseif ($enabled !== null) {
-                        // failed
+                        /* failed */
                         $result['changed'] = false;
                     } elseif ((string)$node->disabled == "0") {
                         $result['result'] = "Disabled";
@@ -280,7 +281,7 @@ class SettingsController extends ApiMutableModelControllerBase
                         $node->disabled = "0";
                     }
                     /*
-                     * if item has toggled, serialize to config and save. like toggleBase(),
+                     * If item has toggled, serialize to config and save. Like toggleBase(),
                      * skip validation: only "disabled" changed, and an otherwise invalid
                      * entry (e.g. a dynamic gateway left on a now static interface) must
                      * remain toggleable instead of throwing a ValidationException.
