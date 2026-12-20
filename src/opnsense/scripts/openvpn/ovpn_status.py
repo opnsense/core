@@ -36,23 +36,24 @@ socket.setdefaulttimeout(5)
 
 
 def ovpn_cmd(filename, cmd):
+    buffer = ''
     try:
-        sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-        sock.connect(filename)
+        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as sock:
+            sock.connect(filename)
+            sock.send(('%s\n' % cmd).encode())
+            while True:
+                try:
+                    data = sock.recv(65536)
+                except socket.timeout:
+                    break
+                if not data:
+                    break
+                buffer += data.decode()
+                eob = buffer[-20:]
+                if eob.find('END') > -1 or eob.find('ERROR') > -1:
+                    break
     except socket.error:
         return None
-
-    sock.send(('%s\n'%cmd).encode())
-    buffer = ''
-    while True:
-        try:
-            buffer += sock.recv(65536).decode()
-        except socket.timeout:
-            break
-        eob =  buffer[-20:]
-        if eob.find('END') > -1 or eob.find('ERROR') > -1:
-            break
-    sock.close()
     return buffer
 
 
