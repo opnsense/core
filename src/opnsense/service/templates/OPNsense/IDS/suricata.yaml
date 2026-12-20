@@ -6,7 +6,7 @@ vars:
 {% set homenet = [OPNsense.IDS.general.homenet] %}
 {% if not helpers.empty('OPNsense.IDS.general.homenet_interfaces') %}
 {%   for intfName in OPNsense.IDS.general.homenet_interfaces.split(',') %}
-{%     set prefix = helpers.getPrefix(helpers.physical_interface(intfName)) %}
+{%     set prefix = helpers.getPrefix(helpers.physical_interface6(intfName)) %}
 {%     do homenet.extend(prefix.split()) %}
 {%   endfor %}
 {% endif %}

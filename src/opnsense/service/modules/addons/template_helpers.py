@@ -141,6 +141,15 @@ class Helpers(object):
         """
         return self.getNodeByTag('interfaces.'+name+'.if') or name
 
+    def physical_interface6(self, name):
+        """
+        :param name: interface technical name [lan, wan, opt]
+        :return: IPv6 device name, input name when not found
+        """
+        if self.getNodeByTag('interfaces.'+name+'.ipaddrv6') in ('6rd', '6to4'):
+            return name + '_stf'
+        return self.physical_interface(name)
+
     def physical_interfaces(self, names):
         """
         :param names: list of interface technical names [lan, wan, opt]
