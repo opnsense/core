@@ -68,7 +68,7 @@ function suricata_newwanip($verbose, $interfaces, $family)
         count(array_intersect($interfaces, explode(',', $general['homenet_interfaces'])))
     ) {
         configd_run('template reload OPNsense/IDS');
-        configd_run('ids reload', true);
+        configd_run('ids sync');
     }
 }
 

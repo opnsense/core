@@ -162,8 +162,11 @@ class Helpers(object):
         for suffix in ('', ':slaac'):
             filename = '/tmp/%s%s_prefixv6' % (device, suffix)
             if os.path.isfile(filename):
-                with open(filename, 'r') as f_in:
-                    return f_in.read().strip()
+                try:
+                    with open(filename, 'r') as f_in:
+                        return f_in.read().strip()
+                except FileNotFoundError:
+                    continue
         return ''
 
     def host_for_port(self, host_tag: str):
