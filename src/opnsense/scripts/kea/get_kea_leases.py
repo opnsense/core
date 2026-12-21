@@ -45,7 +45,7 @@ def build_ranges(proto):
         elif this_interface is not None and line.startswith(addr_prefix) and '-->' not in line:
             ranges[ipaddress.ip_network(line.split()[1], strict=False)] = this_interface
 
-    return ranges
+    return dict(sorted(ranges.items(), key=lambda item: item[0].prefixlen, reverse=True))
 
 def get_reservation_keys(record, proto):
     keys = []
