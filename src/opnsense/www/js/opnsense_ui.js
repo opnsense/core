@@ -897,7 +897,7 @@ $.fn.SimpleActionButton = function (params) {
                         params.onAction(data, status);
                     }
 
-                    if (!requestSucceeded) {
+                    if (!requestSucceeded && data.errorMessage === undefined) {
                         BootstrapDialog.show({
                             type: BootstrapDialog.TYPE_WARNING,
                             title: this_button.data('error-title'),
