@@ -87,7 +87,7 @@ if __name__ == '__main__':
                 intf = 'ipsec%s' % vti['reqid']
                 proto = 'inet6' if vti['local'].find(':') > -1  else 'inet'
                 subprocess.run(['/sbin/ifconfig', intf, 'reqid', vti['reqid']])
-                subprocess.run(['/sbin/ifconfig', intf, proto, 'tunnel', vti['local'], vti['remote']])
+                subprocess.run(['/sbin/ifconfig', intf, proto, 'tunnel', vti['local'], vti['remote'], 'up'])
 
             # (re)apply manual policies if specified
             cur_spds = list_spds(automatic=False)
