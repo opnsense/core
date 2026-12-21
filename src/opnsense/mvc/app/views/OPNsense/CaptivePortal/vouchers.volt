@@ -95,7 +95,11 @@
             ajaxGet("/api/captiveportal/voucher/list_vouchers/" + encodeURIComponent(voucher_provider) + "/" + voucher_group + "/", {},
                 function (data, status) {
                     if (status == "success") {
-                        $("#grid-vouchers").bootgrid('replace', data);
+                        if (data.length === 0) {
+                            $("#grid-vouchers").bootgrid('clear');
+                        } else {
+                            $("#grid-vouchers").bootgrid('replace', data);
+                        }
                     }
                 }
             );
