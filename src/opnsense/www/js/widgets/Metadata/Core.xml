@@ -328,8 +328,8 @@
             <endpoint>/api/wireguard/general/get</endpoint>
         </endpoints>
         <translations>
-            <title>Wireguard</title>
-            <unconfigured>Wireguard is currently disabled. Click to configure Wireguard.</unconfigured>
+            <title>WireGuard</title>
+            <unconfigured>WireGuard is currently disabled. Click to configure.</unconfigured>
             <notunnels>No tunnels connected</notunnels>
             <online>Online</online>
             <offline>Offline</offline>
