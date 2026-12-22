@@ -221,6 +221,19 @@ update_candidate()
 # initialize environment to operate in
 env_init()
 {
+	if [ -z "${CONFIGD_ENV}" ]; then
+		local LINE
+
+		while IFS= read -r LINE; do
+			case "${LINE}" in
+			PWD=*) ;;
+			*=*) command export -- "${LINE}" ;;
+			esac
+		done <<-EOF
+		$(configctl configd environment)
+		EOF
+	fi
+
 	if [ -n "$(opnsense-update -Y)" -o -e /var/run/development ]; then
 		if [ -n "${REQUEST}" ]; then
 			output_txt "Strict TLS 1.3 and CRL checking is enabled."
