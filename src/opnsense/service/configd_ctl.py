@@ -141,7 +141,7 @@ if args.e:
                     exec_command = '&' + exec_command
                 # we need to fetch the generator's response in order to execute the command, lets return it to the
                 # users as well.
-                cmd_outp = (' '.join(exec_config_cmd(exec_command=exec_command))).strip()
+                cmd_outp = (' '.join(exec_config_cmd(exec_command=exec_command))).strip().replace("\x00", "")
                 syslog_notice("event @ %.2f exec: %s response: %s" % (last_message_stamp, exec_command, cmd_outp))
             stashed_lines = list()
 else:
