@@ -33,6 +33,8 @@ import os
 import glob
 import os.path
 import shutil
+import tempfile
+from pathlib import Path
 import lib.rulecache
 from lib import metadata
 from lib import rule_source_directory
@@ -53,43 +55,46 @@ if __name__ == '__main__':
     # install ruleset
     all_installed_files = []
     for filename in RuleCache.list_local():
-        output_data = []
-        for rule_info_record in RuleCache.list_rules(filename=filename):
-            # default behavior, do not touch rule, only copy to output
-            rule = rule_info_record['rule']
-            # change rule if in rule updates
-            if rule_info_record['metadata'] is not None and 'sid' in rule_info_record['metadata'] \
-                    and rule_info_record['metadata']['sid'] in rule_updates:
-                # search last comment marker
-                for i in range(len(rule_info_record['rule'])):
-                    if rule[i] not in ['#', ' ']:
-                        break
-
-                # generate altered rule
-                if 'enabled' in rule_updates[rule_info_record['metadata']['sid']]:
-                    # enabled / disabled in configuration
-                    if not rule_updates[rule_info_record['metadata']['sid']]['enabled']:
-                        rule = ('#%s' % rule[i:])
-                    else:
-                        rule = rule[i:]
-                if 'action' in rule_updates[rule_info_record['metadata']['sid']]:
-                    # (new) action in configuration
-                    flowbits_noalert = rule_info_record['rule'].replace(' ', '').find('flowbits:noalert;') > -1
-                    new_action = rule_updates[rule_info_record['metadata']['sid']]['action']
-                    if flowbits_noalert:
-                        # prevent flowbits:noalert from being dropped
-                        pass
-                    elif rule[0] == '#':
-                        rule = '#%s %s' % (new_action, ' '.join(rule.split(' ')[1:]))
-                    else:
-                        rule = '%s %s' % (new_action, ' '.join(rule.split(' ')[1:]))
-
-            output_data.append(rule)
-
-        # write data to file
         installed_filename = filename.split('/')[-1]
         all_installed_files.append(installed_filename)
-        open('%s/%s' % (rule_target_dir, installed_filename), 'w').write('\n'.join(output_data))
+        target_filename = '%s/%s' % (rule_target_dir, installed_filename)
+        rule_file = tempfile.NamedTemporaryFile('w', 10240, prefix='.rules-', dir=rule_target_dir, delete=False)
+        try:
+            with rule_file as f_out:
+                for idx, rule_info_record in enumerate(RuleCache.list_rules(filename=filename)):
+                    # default behavior, do not touch rule, only copy to output
+                    rule = rule_info_record['rule']
+                    # change rule if in rule updates
+                    if rule_info_record['metadata'] is not None and 'sid' in rule_info_record['metadata'] \
+                            and rule_info_record['metadata']['sid'] in rule_updates:
+                        # search last comment marker
+                        for i in range(len(rule_info_record['rule'])):
+                            if rule[i] not in ['#', ' ']:
+                                break
+
+                        # generate altered rule
+                        if 'enabled' in rule_updates[rule_info_record['metadata']['sid']]:
+                            # enabled / disabled in configuration
+                            if not rule_updates[rule_info_record['metadata']['sid']]['enabled']:
+                                rule = ('#%s' % rule[i:])
+                            else:
+                                rule = rule[i:]
+                        if 'action' in rule_updates[rule_info_record['metadata']['sid']]:
+                            # (new) action in configuration
+                            flowbits_noalert = rule_info_record['rule'].replace(' ', '').find('flowbits:noalert;') > -1
+                            new_action = rule_updates[rule_info_record['metadata']['sid']]['action']
+                            if flowbits_noalert:
+                                # prevent flowbits:noalert from being dropped
+                                pass
+                            elif rule[0] == '#':
+                                rule = '#%s %s' % (new_action, ' '.join(rule.split(' ')[1:]))
+                            else:
+                                rule = '%s %s' % (new_action, ' '.join(rule.split(' ')[1:]))
+
+                    f_out.write(('\n' if idx else '') + rule)
+            os.replace(rule_file.name, target_filename)
+        finally:
+            Path(rule_file.name).unlink(missing_ok=True)
 
     # flush all written rule filenames into yaml file
     with open(rule_yaml_list, 'w') as f_out:
@@ -126,4 +131,7 @@ if __name__ == '__main__':
             os.remove(filename)
 
     # import local changes
-    RuleCache.create()
+    if RuleCache.is_changed():
+        RuleCache.create(local_changes=rule_updates)
+    else:
+        RuleCache.update_local_changes(local_changes=rule_updates)

@@ -63,53 +63,54 @@ class RuleCache(object):
         configured_policies = self.parse_policies()
         policy_config_fn = ('%s../rule-policies.config' % rule_source_directory)
         policy_config_mtime = os.stat(policy_config_fn).st_mtime if os.path.exists(policy_config_fn) else 0
-        for filename in self.list_local():
-            rule_filename = os.path.basename(filename)
-            for rule in self.list_rules(filename):
-                if rule['metadata']:
-                    rule['metadata']['rulesets'] = rule_filename
-                    rule_orig_action = rule['metadata']['action']
-                    if 'enabled' not in rule['metadata'] or not rule['metadata']['enabled']:
-                        rule['metadata']['action'] = 'disable'
-                    policy_match = None
-                    for policy_id in configured_policies:
-                        is_matched = True
-                        for section_name in configured_policies[policy_id]:
-                            if not section_name.startswith('__'):
-                                src_pointer = rule['metadata']
-                                src_section = section_name
-                                if section_name.startswith('metadata_'):
-                                    # step into metadata
-                                    src_pointer = src_pointer['metadata']
-                                    src_section = section_name.split('metadata_', 1)[1]
+        if configured_policies:
+            for filename in self.list_local():
+                rule_filename = os.path.basename(filename)
+                for rule in self.list_rules(filename):
+                    if rule['metadata']:
+                        rule['metadata']['rulesets'] = rule_filename
+                        rule_orig_action = rule['metadata']['action']
+                        if 'enabled' not in rule['metadata'] or not rule['metadata']['enabled']:
+                            rule['metadata']['action'] = 'disable'
+                        policy_match = None
+                        for policy_id in configured_policies:
+                            is_matched = True
+                            for section_name in configured_policies[policy_id]:
+                                if not section_name.startswith('__'):
+                                    src_pointer = rule['metadata']
+                                    src_section = section_name
+                                    if section_name.startswith('metadata_'):
+                                        # step into metadata
+                                        src_pointer = src_pointer['metadata']
+                                        src_section = section_name.split('metadata_', 1)[1]
 
-                                if  src_section in src_pointer:
-                                    rule_data = set(src_pointer[src_section].split("\n"))
-                                elif src_section in rule['metadata']:
-                                    # metadata field is actually a rule field (category)
-                                    rule_data = set(rule['metadata'][src_section].split("\n"))
-                                else:
-                                    rule_data = set()
-                                if not rule_data.intersection(configured_policies[policy_id][section_name]):
-                                    is_matched = False
-                        if is_matched:
-                            policy_match = policy_id
-                            break
-                    if policy_match:
-                        local_change = {
-                            'mtime': policy_config_mtime,
-                            'policy_id': configured_policies[policy_match]['__policy_id__'],
-                            'policy': configured_policies[policy_match]['__policy_description__']
-                        }
-                        local_change['action'] = rule_orig_action
-                        if configured_policies[policy_match]['__target_action__'] == 'disable':
-                            local_change['enabled'] = False
-                        elif configured_policies[policy_match]['__target_action__'] == 'default':
-                            local_change['enabled'] = rule['metadata']['enabled']
-                        else:
-                            local_change['enabled'] = True
-                            local_change['action'] = configured_policies[policy_match]['__target_action__']
-                        rule_updates[rule['metadata']['sid']] = local_change
+                                    if  src_section in src_pointer:
+                                        rule_data = set(src_pointer[src_section].split("\n"))
+                                    elif src_section in rule['metadata']:
+                                        # metadata field is actually a rule field (category)
+                                        rule_data = set(rule['metadata'][src_section].split("\n"))
+                                    else:
+                                        rule_data = set()
+                                    if not rule_data.intersection(configured_policies[policy_id][section_name]):
+                                        is_matched = False
+                            if is_matched:
+                                policy_match = policy_id
+                                break
+                        if policy_match:
+                            local_change = {
+                                'mtime': policy_config_mtime,
+                                'policy_id': configured_policies[policy_match]['__policy_id__'],
+                                'policy': configured_policies[policy_match]['__policy_description__']
+                            }
+                            local_change['action'] = rule_orig_action
+                            if configured_policies[policy_match]['__target_action__'] == 'disable':
+                                local_change['enabled'] = False
+                            elif configured_policies[policy_match]['__target_action__'] == 'default':
+                                local_change['enabled'] = rule['metadata']['enabled']
+                            else:
+                                local_change['enabled'] = True
+                                local_change['action'] = configured_policies[policy_match]['__target_action__']
+                            rule_updates[rule['metadata']['sid']] = local_change
 
         # parse OPNsense rule config (XXX: migrate to policy)
         rule_config_fn = ('%s../rules.config' % rule_source_directory)
@@ -230,7 +231,7 @@ class RuleCache(object):
                 pass
         return True
 
-    def create(self):
+    def create(self, local_changes=None):
         """ create new cache
         :return: None
         """
@@ -292,9 +293,15 @@ class RuleCache(object):
                                 "property": prop,
                                 "value": val
                             })
+                    if len(rules) >= 1000:
+                        cur.executemany(rules_sql, rules)
+                        cur.executemany(rule_prop_sql, rule_properties)
+                        rules.clear()
+                        rule_properties.clear()
 
-            cur.executemany(rules_sql, rules)
-            cur.executemany(rule_prop_sql, rule_properties)
+            if rules:
+                cur.executemany(rules_sql, rules)
+                cur.executemany(rule_prop_sql, rule_properties)
         cur.execute('INSERT INTO stats (timestamp,files) VALUES (?,?) ', (last_mtime, len(all_rule_files)))
         cur.execute("""
                 create table metadata_histogram as
@@ -307,10 +314,10 @@ class RuleCache(object):
         # release lock
         fcntl.flock(lock, fcntl.LOCK_UN)
         # import local changes (if changed)
-        self.update_local_changes()
+        self.update_local_changes(local_changes=local_changes)
 
 
-    def update_local_changes(self):
+    def update_local_changes(self, local_changes=None):
         """ read local rules.config containing changes on installed ruleset and update to "local_rule_changes" table
         """
         if os.path.exists(self.cachefile):
@@ -327,7 +334,8 @@ class RuleCache(object):
                 return
             # delete and insert local changes
             cur.execute('delete from local_rule_changes')
-            local_changes = self.list_local_changes()
+            if local_changes is None:
+                local_changes = self.list_local_changes()
             for sid in local_changes:
                 cur.execute(
                     'insert into local_rule_changes(sid, action, enabled, last_mtime, policy) values (?,?,?,?,?)',
