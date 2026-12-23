@@ -78,6 +78,7 @@ function system_sysctl_defaults()
 
     return [
         'debug.kassert.warn_only' => [ 'default' => '1', 'description' => 'KASSERT triggers a panic (0) or just a warning (1)', 'type' => 'w' ],
+        'dev.netmap.if_num' => ['default' => '512'],
         'hw.ixl.enable_head_writeback' => [ 'default' => '0' ],
         'hw.syscons.kbd_reboot' => [ 'default' => '0' ],
         'hw.vtnet.csum_disable' => [ 'default' => '1' ],
