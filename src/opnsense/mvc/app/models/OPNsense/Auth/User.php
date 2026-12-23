@@ -38,6 +38,16 @@ use OPNsense\Core\Config;
  */
 class User extends BaseModel
 {
+    private array $initialItems = [];
+    protected function init()
+    {
+        parent::init();
+        /* we need to know which items existed on loading to detected unwanted changes */
+        foreach ($this->user->iterateItems() as $uuid => $node) {
+            $this->initialItems[$uuid] = true;
+        }
+    }
+
     /**
      * @param string $name username
      * @return User object
@@ -135,13 +145,18 @@ class User extends BaseModel
     public function performValidation($validateFullModel = false)
     {
         $messages = parent::performValidation($validateFullModel);
-
-        foreach ($this->user->iterateItems() as $node) {
+        foreach ($this->user->iterateItems() as $uuid => $node) {
             if (!$validateFullModel && !$node->isFieldChanged()) {
                 continue;
             }
             $key = $node->__reference;
-            if ($node->scope->isFieldChanged() && !$node->scope->isDefault()) {
+            if (
+                $node->scope->isFieldChanged() &&
+                (
+                    $node->scope->getInitialValue() !== $node->scope->getDefault() &&
+                    isset($this->initialItems[$uuid])
+                )
+            ) {
                 /* the scope of a user can not be changed away from the default */
                 $messages->appendMessage(
                     new Message(gettext('Scope can not be changed.'), $key . '.scope')
