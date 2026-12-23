@@ -135,6 +135,35 @@ class CertificatesField extends ArrayField
         return $result;
     }
 
+    /**
+     * extract all certificate usages
+     * @return array
+     */
+    private function refidsUsed()
+    {
+        $references = [];
+        $root = dom_import_simplexml(Config::getInstance()->object());
+        $xpath = new \DOMXPath($root->ownerDocument);
+
+        foreach ($xpath->query('.//text()[string-length(.) = 13]', $root) as $text) {
+            if (isset($references[$text->nodeValue]) || !preg_match('/^[0-9a-f]{13}$/D', $text->nodeValue)) {
+                continue;
+            }
+
+            $parent = $text->parentNode->parentNode;
+            $grandparent = $parent->parentNode;
+
+            $path = $grandparent->parentNode instanceof \DOMElement
+                ? $grandparent->nodeName . '.' . $parent->nodeName
+                : $parent->nodeName;
+
+            if ($path !== 'system.user' && $path !== 'cert') {
+                $references[$text->nodeValue] = true;
+            }
+        }
+        return $references;
+    }
+
     protected function actionPostLoadingEvent()
     {
         parent::actionPostLoadingEvent();
@@ -148,6 +177,8 @@ class CertificatesField extends ArrayField
                 $usernames[] = (string)$user->name;
             }
         }
+
+        $refids = $this->refidsUsed();
         foreach ($this->internalChildnodes as $node) {
             $node->csr_payload = !empty((string)$node->csr) ? (string)base64_decode($node->csr) : '';
             $node->crt_payload = !empty((string)$node->crt) ? (string)base64_decode($node->crt) : '';
@@ -187,21 +218,8 @@ class CertificatesField extends ArrayField
             }
             /* determine in use, but validate beforehand and skip irrelevant sections */
             $refid = (string)$node->refid;
-            if (preg_match('/^[0-9a-f]{13}$/', $refid)) {
-                foreach (Config::getInstance()->object()->xpath("//*[text() = '{$refid}']") as $xmlnode) {
-                    $tmp = [];
-                    do {
-                        $xmlnode = $xmlnode[0]->xpath('..');
-                        $tmp[] = $xmlnode[0]->getName();
-                    } while ($xmlnode[0]->xpath('../..') != null && count($tmp) < 2);
-                    $path = implode(".", array_reverse($tmp));
-                    if (!empty($tmp) && !in_array($path, ['system.user', 'cert'])) {
-                        $node->in_use = '1';
-                        break;
-                    }
-                }
-            }
 
+            $node->in_use = isset($refids[(string)$node->refid]) ? '1' : '0';
             $node->is_user = in_array((string)$node->commonname, $usernames) ? '1' : '0';
         }
     }
