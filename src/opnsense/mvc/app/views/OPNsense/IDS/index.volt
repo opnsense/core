@@ -222,7 +222,6 @@
                         });
                         if (rows.length > 0) {
                             $("#grid-rule-files-settings").parent().parent().show();
-                            $("#updateSettings").show();
                         }
                     }
                 });
@@ -506,21 +505,6 @@
                 return dfObj;
             }
         });
-        $("#updateSettings").click(function(){
-            $("#updateSettings_progress").addClass("fa fa-spinner fa-pulse");
-            var settings = {};
-            $(".rulesetprop").each(function(){
-                settings[$(this).data('id')] = $(this).val();
-            });
-            ajaxCall("/api/ids/settings/set_rulesetproperties", {'properties': settings}, function(data,status) {
-                $("#updateSettings_progress").removeClass("fa fa-spinner fa-pulse");
-                $("#rulesetChangeMessage").slideDown(1000, function(){
-                    setTimeout(function(){
-                        $("#rulesetChangeMessage").slideUp(2000);
-                    }, 2000);
-                });
-            });
-        });
 
         /**
          * update (userdefined) rules
@@ -531,6 +515,24 @@
          * update rule definitions
          */
         $("#updateRulesAct").SimpleActionButton({
+            onPreAction: function() {
+                const dfObj = new $.Deferred();
+                const settings = {};
+                $(".rulesetprop").each(function(){
+                    settings[$(this).data('id')] = $(this).val();
+                });
+                if (Object.keys(settings).length === 0) {
+                    return dfObj.resolve();
+                }
+                ajaxCall("/api/ids/settings/set_rulesetproperties", {'properties': settings}, function(data, status) {
+                    if (status === 'success' && data && data['result'] === 'saved') {
+                        dfObj.resolve();
+                    } else {
+                        dfObj.reject();
+                    }
+                });
+                return dfObj;
+            },
             onAction: function(){
                 $('#grid-rule-files').bootgrid('reload');
             }
@@ -696,8 +698,6 @@
               {{ lang._('Please use "Download & Update Rules" to fetch your initial ruleset, automatic updating can be scheduled after the first download.') }}
           </div>
           <hr/>
-          <button class="btn btn-primary" style="display:none" id="updateSettings" type="button"><b>{{ lang._('Save') }}</b> <i id="updateSettings_progress" class=""></i></button>
-
           <button class="btn btn-primary" id="updateRulesAct"
                   data-endpoint='/api/ids/service/update_rules'
                   data-label="{{ lang._('Download & Update Rules') }}"

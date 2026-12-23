@@ -40,7 +40,7 @@ def load_rule_config(config_filename='/usr/local/etc/suricata/rule-updater.confi
     enabled_rulefiles = set()
     rule_properties = {}
     if os.path.exists(config_filename):
-        cnf = ConfigParser()
+        cnf = ConfigParser(interpolation=None)
         cnf.read(config_filename)
         for section in cnf.sections():
             if section == '__properties__':
@@ -64,8 +64,8 @@ class Metadata(object):
                 xml_data = open(filename, 'r').read()
                 for tag in replace_tags:
                     search_tag = '%%%%%s%%%%' % tag
-                    if xml_data.find(search_tag) > -1:
-                        xml_data = xml_data.replace(search_tag, replace_tags[tag])
+                    if replace_tags[tag].strip() and xml_data.find(search_tag) > -1:
+                        xml_data = xml_data.replace(search_tag, replace_tags[tag].strip())
                 rule_xml = xml.etree.ElementTree.fromstring(xml_data)
                 rule_xml.attrib['metadata_source'] = os.path.basename(filename)
                 yield rule_xml
@@ -96,10 +96,10 @@ class Metadata(object):
         for rule_xml in self._list_xml_sources(replace_tags):
             src_location = rule_xml.find('location')
             if src_location is None or 'url' not in src_location.attrib:
-                syslog.syslog(syslog.LOG_ERR, 'suricata metadata missing location  @ %s' % filename)
+                syslog.syslog(syslog.LOG_ERR, 'suricata metadata missing location  @ %s' % rule_xml.attrib['metadata_source'])
             else:
                 if rule_xml.find('files') is None:
-                    syslog.syslog(syslog.LOG_ERR, 'suricata metadata missing files  @ %s' % filename)
+                    syslog.syslog(syslog.LOG_ERR, 'suricata metadata missing files  @ %s' % rule_xml.attrib['metadata_source'])
                 else:
                     http_headers = dict()
                     if rule_xml.find('headers') is not None:

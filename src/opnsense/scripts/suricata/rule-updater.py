@@ -70,6 +70,9 @@ if __name__ == '__main__':
                     if os.path.isfile(full_path):
                         os.remove(full_path)
                 else:
+                    if '%%' in rule['url'] or (rule['version_url'] and '%%' in rule['version_url']):
+                        syslog.syslog(syslog.LOG_ERR, 'skipping %s, missing required property' % rule['filename'])
+                        continue
                     if ('username' in rule['source'] and 'password' in rule['source']):
                         auth = (rule['source']['username'], rule['source']['password'])
                     else:
