@@ -895,7 +895,7 @@ $.fn.SimpleActionButton = function (params) {
                     );
 
                     if (params && params.onAction) {
-                        params.onAction(data, status);
+                        params.onAction(data, status, endpoint);
                     }
 
                     if (!requestSucceeded && data.errorMessage === undefined) {

@@ -537,14 +537,12 @@
         /**
          * apply changes for active tab
          */
-        let applyTab = null;
         $("#reconfigureAct").SimpleActionButton({
             onPreAction: function() {
                 const dfObj = new $.Deferred();
-                applyTab = activeTab;
-                if (applyTab === 'settings_tab') {
+                if (activeTab === 'settings_tab') {
                     saveFormToEndpoint("/api/ids/settings/set", 'frm_GeneralSettings', function () { dfObj.resolve(); }, true, function () { dfObj.reject(); });
-                } else if (applyTab === 'download_settings_tab') {
+                } else if (activeTab === 'download_settings_tab') {
                     const settings = {};
                     $(".rulesetprop").each(function(){
                         settings[$(this).data('id')] = $(this).val();
@@ -564,17 +562,21 @@
                 }
                 return dfObj;
             },
-            onAction: function(data, status) {
+            onAction: function(data, status, endpoint) {
                 const dataStatus = (typeof data === 'object' && 'status' in data) ? String(data.status).toLowerCase().trim() : '';
                 if (status === 'success' && (dataStatus === '' || dataStatus === 'ok')) {
-                    dirtyTabs.delete(applyTab);
+                    if (endpoint === '/api/ids/service/reconfigure') {
+                        dirtyTabs.delete('settings_tab');
+                    } else if (endpoint === '/api/ids/service/update_rules') {
+                        dirtyTabs.delete('download_settings_tab');
+                    }
                     dirtyTabs.delete('rule_tab');
                     dirtyTabs.delete('userrules_tab');
                 }
-                if (applyTab === 'download_settings_tab') {
+                if (endpoint === '/api/ids/service/update_rules') {
                     $('#grid-rule-files').bootgrid('reload');
                 }
-                if (applyTab !== activeTab) {
+                if (tabApplyConfig[activeTab] && tabApplyConfig[activeTab].endpoint !== endpoint) {
                     setTimeout(syncApplyAlert, 0);
                 }
             }
