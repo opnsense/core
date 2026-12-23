@@ -111,7 +111,7 @@ class ServiceController extends ApiMutableServiceControllerBase
      */
     public function updateRulesAction($wait = null)
     {
-        $status = "failed";
+        $result = ['status' => 'failed'];
         if ($this->request->isPost()) {
             $backend = new Backend();
             // we have to trigger a template reload to be sure we have the right download configuration
@@ -120,19 +120,21 @@ class ServiceController extends ApiMutableServiceControllerBase
             $bckresult = trim($backend->configdRun('template reload OPNsense/IDS'));
 
             if ($bckresult == "OK") {
-                if ($wait != null) {
-                    $detach = true;
+                $detach = $wait != null;
+                $status = trim($backend->configdRun('ids update', $detach, 280));
+                if (!$detach && $status === '') {
+                    $result['status_msg'] = gettext('The rule update timed out while waiting for completion and is still running in the background.');
+                } elseif ($status === 'Error (99)') {
+                    $result['status_msg'] = gettext('Another rule update is already in progress.');
                 } else {
-                    $detach = false;
+                    $result['status'] = $status;
                 }
-
-                $status = $backend->configdRun("ids update", $detach);
             } else {
-                $status = "template error";
+                $result['status'] = "template error";
             }
         }
 
-        return ["status" => $status];
+        return $result;
     }
 
     /**
