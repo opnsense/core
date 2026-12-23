@@ -255,7 +255,7 @@
                         $(".rulesetprop").each(function(){
                             $(this).val(data['properties'][$(this).data('id')]);
                         }).on('input', function(){
-                            $(document).trigger('settings-changed');
+                            $(document).trigger('settings-changed', ['download_settings_tab']);
                         });
                         if (rows.length > 0) {
                             $("#grid-rule-files-settings").parent().parent().show();
@@ -329,7 +329,7 @@
                             let ids = grid_installedrules.bootgrid('getSelectedRows').join(',');
                             ajaxCall('/api/ids/settings/toggle_rule/'+ids+"/drop", {}, function(){
                                 $("#dropSelectedRules > span").removeClass("fa-spinner fa-pulse").addClass("fa-check-square-o");
-                                $(document).trigger("settings-changed");
+                                $(document).trigger("settings-changed", ['rule_tab']);
                                 grid_installedrules.bootgrid("reload");
                             });
                         });
@@ -338,7 +338,7 @@
                             let ids = grid_installedrules.bootgrid('getSelectedRows').join(',');
                             ajaxCall('/api/ids/settings/toggle_rule/'+ids+"/alert", {}, function(){
                                 $("#alertSelectedRules > span").removeClass("fa-spinner fa-pulse").addClass("fa-check-square-o");
-                                $(document).trigger("settings-changed");
+                                $(document).trigger("settings-changed", ['rule_tab']);
                                 grid_installedrules.bootgrid("reload");
                             });
                         });
@@ -582,9 +582,16 @@
             }
         });
 
-        $(document).off("settings-changed").on("settings-changed", function () {
-            if (tabApplyConfig[activeTab]) {
-                dirtyTabs.add(activeTab);
+        const sourceToTab = {
+            'grid-rule-files': 'download_settings_tab',
+            'grid-installedrules': 'rule_tab',
+            'grid-userrules': 'userrules_tab'
+        };
+
+        $(document).off("settings-changed").on("settings-changed", function (event, source) {
+            const tab = sourceToTab[source] || source || activeTab;
+            if (tabApplyConfig[tab]) {
+                dirtyTabs.add(tab);
                 syncApplyAlert();
             }
         });
