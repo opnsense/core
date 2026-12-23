@@ -168,7 +168,8 @@
          *************************************************************************************************************/
 
         let activeTab = 'settings_tab';
-        const dirtyTabs = new Set();
+        const tabVersion = {};
+        const appliedVersion = {};
         const tabApplyConfig = {
             settings_tab: {
                 endpoint: '/api/ids/service/reconfigure',
@@ -188,8 +189,12 @@
             }
         };
 
+        function isTabDirty(tab) {
+            return (tabVersion[tab] || 0) > (appliedVersion[tab] || 0);
+        }
+
         function syncApplyAlert() {
-            if (dirtyTabs.has(activeTab)) {
+            if (isTabDirty(activeTab)) {
                 $(document).trigger("settings-changed-internal");
             } else {
                 $("#change_message_base_form").hide().parent('.alert').addClass('content-box').removeClass('alert-info');
@@ -540,43 +545,49 @@
         $("#reconfigureAct").SimpleActionButton({
             onPreAction: function() {
                 const dfObj = new $.Deferred();
+                const resolveWithSnapshot = function () {
+                    dfObj.resolve(Object.assign({}, tabVersion));
+                };
                 if (activeTab === 'settings_tab') {
-                    saveFormToEndpoint("/api/ids/settings/set", 'frm_GeneralSettings', function () { dfObj.resolve(); }, true, function () { dfObj.reject(); });
+                    saveFormToEndpoint("/api/ids/settings/set", 'frm_GeneralSettings', resolveWithSnapshot, true, function () { dfObj.reject(); });
                 } else if (activeTab === 'download_settings_tab') {
                     const settings = {};
                     $(".rulesetprop").each(function(){
                         settings[$(this).data('id')] = $(this).val();
                     });
                     if (Object.keys(settings).length === 0) {
-                        return dfObj.resolve();
+                        resolveWithSnapshot();
+                        return dfObj;
                     }
                     ajaxCall("/api/ids/settings/set_rulesetproperties", {'properties': settings}, function(data, status) {
                         if (status === 'success' && data && data['result'] === 'saved') {
-                            dfObj.resolve();
+                            resolveWithSnapshot();
                         } else {
                             dfObj.reject();
                         }
                     });
                 } else {
-                    dfObj.resolve();
+                    resolveWithSnapshot();
                 }
                 return dfObj;
             },
-            onAction: function(data, status, endpoint) {
+            onAction: function(data, status, endpoint, snap) {
                 const dataStatus = (typeof data === 'object' && 'status' in data) ? String(data.status).toLowerCase().trim() : '';
                 if (status === 'success' && (dataStatus === '' || dataStatus === 'ok')) {
+                    const cleared = ['rule_tab', 'userrules_tab'];
                     if (endpoint === '/api/ids/service/reconfigure') {
-                        dirtyTabs.delete('settings_tab');
+                        cleared.push('settings_tab');
                     } else if (endpoint === '/api/ids/service/update_rules') {
-                        dirtyTabs.delete('download_settings_tab');
+                        cleared.push('download_settings_tab');
                     }
-                    dirtyTabs.delete('rule_tab');
-                    dirtyTabs.delete('userrules_tab');
+                    cleared.forEach(function (tab) {
+                        appliedVersion[tab] = Math.max(appliedVersion[tab] || 0, (snap && snap[tab]) || 0);
+                    });
                 }
                 if (endpoint === '/api/ids/service/update_rules') {
                     $('#grid-rule-files').bootgrid('reload');
                 }
-                if (tabApplyConfig[activeTab] && tabApplyConfig[activeTab].endpoint !== endpoint) {
+                if (isTabDirty(activeTab)) {
                     setTimeout(syncApplyAlert, 0);
                 }
             }
@@ -591,7 +602,7 @@
         $(document).off("settings-changed").on("settings-changed", function (event, source) {
             const tab = sourceToTab[source] || source || activeTab;
             if (tabApplyConfig[tab]) {
-                dirtyTabs.add(tab);
+                tabVersion[tab] = (tabVersion[tab] || 0) + 1;
                 syncApplyAlert();
             }
         });

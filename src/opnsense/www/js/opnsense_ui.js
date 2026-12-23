@@ -885,7 +885,7 @@ $.fn.SimpleActionButton = function (params) {
             if (params && params.onPreAction) {
                 pre_action = params.onPreAction;
             }
-            pre_action().done(function () {
+            pre_action().done(function (context) {
                 ajaxCall(endpoint, {}, function (data, status) {
                     const hasStatusField = (typeof data === 'object') && ('status' in data);
                     const dataStatus = hasStatusField ? String(data.status).toLowerCase().trim() : '';
@@ -895,7 +895,7 @@ $.fn.SimpleActionButton = function (params) {
                     );
 
                     if (params && params.onAction) {
-                        params.onAction(data, status, endpoint);
+                        params.onAction(data, status, endpoint, context);
                     }
 
                     if (!requestSucceeded && data.errorMessage === undefined) {
