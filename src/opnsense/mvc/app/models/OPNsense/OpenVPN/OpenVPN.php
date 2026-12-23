@@ -30,6 +30,7 @@ namespace OPNsense\OpenVPN;
 
 use OPNsense\Base\Messages\Message;
 use OPNsense\Base\BaseModel;
+use OPNsense\Trust\FieldTypes\TLSGroupField;
 use OPNsense\Trust\Store;
 use OPNsense\Core\Config;
 use OPNsense\Core\File;
@@ -760,6 +761,12 @@ class OpenVPN extends BaseModel
                 foreach (['reneg-sec', 'port', 'local', 'data-ciphers', 'data-ciphers-fallback', 'auth'] as $opt) {
                     if ((string)$node->$opt != '') {
                         $options[$opt] = str_replace(',', ':', (string)$node->$opt);
+                    }
+                }
+                if ($node->{'tls-groups'}->isSet()) {
+                    $options['tls-groups'] = TLSGroupField::formatGroupList($node->{'tls-groups'}->getValues());
+                    if ($node->{'tls-groups'}->requiresTLS13()) {
+                        $options['tls-version-min'] = '1.3';
                     }
                 }
                 if (!$node->{'port-share'}->isEmpty()) {
