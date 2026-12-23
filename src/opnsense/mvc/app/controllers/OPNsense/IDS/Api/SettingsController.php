@@ -29,6 +29,7 @@
 namespace OPNsense\IDS\Api;
 
 use OPNsense\Base\ApiMutableModelControllerBase;
+use OPNsense\Base\UserException;
 use OPNsense\Core\Backend;
 use OPNsense\Core\Config;
 use OPNsense\Core\SanitizeFilter;
@@ -277,6 +278,7 @@ class SettingsController extends ApiMutableModelControllerBase
      * Update ruleset properties
      * @return array result status
      * @throws \Exception when config action fails
+     * @throws UserException when validation or ruleset lookup fails
      * @throws \OPNsense\Base\ValidationException when field validations fail
      * @throws \ReflectionException when not bound to model
      */
@@ -320,12 +322,14 @@ class SettingsController extends ApiMutableModelControllerBase
                 }
                 $validations = $this->getModel()->validate();
                 if (!empty($validations)) {
-                    $result['validations'] = $validations;
+                    throw new UserException(implode("\n", $validations), gettext('Settings'));
                 } elseif ($changed) {
                     $result = $this->save();
                 } else {
                     $result = ["result" => "saved"];
                 }
+            } else {
+                throw new UserException(gettext('Request Failed'), gettext('Settings'));
             }
         }
         return $result;

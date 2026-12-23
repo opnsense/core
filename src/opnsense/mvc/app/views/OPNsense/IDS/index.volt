@@ -528,8 +528,6 @@
                     if (status === 'success' && data && data['result'] === 'saved') {
                         dfObj.resolve();
                     } else {
-                        const msg = data && data['validations'] ? Object.values(data['validations']).join('<br/>') : "{{ lang._('Request Failed') }}";
-                        stdDialogInform("{{ lang._('Error') }}", msg, "{{ lang._('Close') }}", undefined, "danger");
                         dfObj.reject();
                     }
                 });
