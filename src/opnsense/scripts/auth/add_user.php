@@ -47,13 +47,6 @@ if (isset($opts['h']) || empty($opts['u'])) {
     $user = $usermdl->user->Add();
     $user->name = $opts['u'];
     $user->scope = 'automation';
-    /*
-     * Scope validation prohibits changing the scope away
-     * from the default, but this is an intended use case
-     * where we disable the validation of the field to allow
-     * it to save:
-     */
-    $user->scope->markUnchanged();
 
     /* generate a random password */
     $password = random_bytes(50);
