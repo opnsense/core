@@ -102,7 +102,7 @@ class Util
         $tmp = explode('/', $network);
         if (count($tmp) == 2) {
             if (self::isIpAddress($tmp[0]) && ctype_digit($tmp[1]) && abs($tmp[1]) == $tmp[1]) {
-                if (strpos($tmp[0], ':') !== false && $tmp[1] <= 128) {
+                if (str_contains($tmp[0], ':') && $tmp[1] <= 128) {
                     // subnet v6
                     return true;
                 } elseif ($tmp[1] <= 32) {
@@ -124,7 +124,7 @@ class Util
         if (self::isSubnet($network)) {
             list($net, $mask) = explode('/', $network);
             $ip_net = inet_pton($net);
-            $bits = (strpos($net, ":") !== false && $mask <= 128) ? 128 : 32;
+            $bits = (str_contains($net, ":") && $mask <= 128) ? 128 : 32;
 
             $ip_mask = "";
             $significant_bits = $mask;
@@ -154,9 +154,9 @@ class Util
         $tmp = explode('/', $network);
         if (count($tmp) == 2) {
             if (self::isIpAddress($tmp[0]) && self::isIpAddress($tmp[1])) {
-                if (strpos($tmp[0], ':') !== false && strpos($tmp[1], ':') !== false) {
+                if (str_contains($tmp[0], ':') && str_contains($tmp[1], ':')) {
                     return true;
-                } elseif (strpos($tmp[0], ':') === false && strpos($tmp[1], ':') === false) {
+                } elseif (!str_contains($tmp[0], ':') && !str_contains($tmp[1], ':')) {
                     return true;
                 }
             }

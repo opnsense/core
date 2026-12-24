@@ -235,7 +235,7 @@ class PortField extends BaseListField
         if ($this->enableRanges) {
             // add valid ranges to options
             foreach (explode(",", $this->internalValue) as $data) {
-                if (strpos($data, "-") === false) {
+                if (!str_contains($data, "-")) {
                     continue;
                 }
 

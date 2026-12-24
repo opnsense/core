@@ -283,7 +283,7 @@ class AliasController extends ApiMutableModelControllerBase
             if (empty($line[0]) || strlen($line[0]) != 2) {
                 continue;
             }
-            if (empty($line[2]) || strpos($line[2], '/') === false) {
+            if (empty($line[2]) || !str_contains($line[2], '/')) {
                 continue;
             }
             if (!empty($result[$line[0]]) && empty($result[$line[0]]['region'])) {
@@ -514,7 +514,7 @@ class AliasController extends ApiMutableModelControllerBase
             if (isset($cnf->system->firmware) && !empty($cnf->system->firmware->mirror)) {
                 // XXX: we might add some attribute in firmware to store subscription status, since we now only store uri
                 $result[static::$internalModelName]['geoip']['subscription'] =
-                    strpos($cnf->system->firmware->mirror, 'opnsense-update.deciso.com') !== false;
+                    str_contains($cnf->system->firmware->mirror, 'opnsense-update.deciso.com');
             }
 
             $result[static::$internalModelName]['geoip']['address_count'] = 0;

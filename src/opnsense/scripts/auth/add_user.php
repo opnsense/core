@@ -61,7 +61,7 @@ if (isset($opts['h']) || empty($opts['u'])) {
 
     $valMsgs = $usermdl->performValidation();
     foreach ($valMsgs as $field => $msg) {
-        if (strpos($msg->getField(), $user->__reference) !== false) {
+        if (str_contains($msg->getField(), $user->__reference)) {
             $input_errors[] = $msg->getMessage();
         }
     }

@@ -98,7 +98,7 @@ class Dnsmasq extends BaseModel
             if ($is_dhcp) {
                 $tmp_ipv4_cnt = 0;
                 foreach ($host->ip->getValues() as $ip) {
-                    $tmp_ipv4_cnt += (strpos($ip, ':') === false) ? 1 : 0;
+                    $tmp_ipv4_cnt += (!str_contains($ip, ':')) ? 1 : 0;
                     /* Partial IPv6 addresses can be duplicate */
                     if (str_starts_with($ip, '::')) {
                         continue;
@@ -175,8 +175,8 @@ class Dnsmasq extends BaseModel
             if (!$validateFullModel && !$range->isFieldChanged()) {
                 continue;
             }
-            $start_inet = strpos($range->start_addr, ':') !== false ? 'inet6' : 'inet';
-            $end_inet = strpos($range->end_addr, ':') !== false ? 'inet6' : 'inet';
+            $start_inet = str_contains($range->start_addr, ':') ? 'inet6' : 'inet';
+            $end_inet = str_contains($range->end_addr, ':') ? 'inet6' : 'inet';
             $key = $range->__reference;
             if (!$range->domain->isEmpty()) {
                 if ((string)$range->domain_type === 'range' && $range->end_addr->isEmpty()) {

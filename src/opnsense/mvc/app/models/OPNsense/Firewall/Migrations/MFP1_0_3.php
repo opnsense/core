@@ -73,7 +73,7 @@ class MFP1_0_3 extends BaseModelMigration
                         $node->source_net = (string)$child->source->address;
                         if (
                             !empty((string)$child->destination->address) &&
-                            strpos((string)$child->destination->address, "/") === false
+                            !str_contains((string)$child->destination->address, "/")
                         ) {
                             // matching subnets when omited
                             $tmp = explode('/', (string)$child->source->address . "/128")[1];

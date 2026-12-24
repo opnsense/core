@@ -198,7 +198,7 @@ class FirewallController extends ApiControllerBase
             $response = json_decode($response, true);
             if ($response != null) {
                 foreach ($response['details'] as &$row) {
-                    $isipv4 = strpos($row['src_addr'], ':') === false;
+                    $isipv4 = !str_contains($row['src_addr'], ':');
                     $row['interface'] = !empty($ifnames[$row['iface']]) ? $ifnames[$row['iface']] : $row['iface'];
                 }
                 return [
@@ -233,7 +233,7 @@ class FirewallController extends ApiControllerBase
                 } elseif (Util::isSubnet($item)) {
                     $networks[] = $item;
                 } elseif (Util::isIpAddress($item)) {
-                    $networks[] = $item . "/" . (strpos($item, ':') !== false ? '128' : '32');
+                    $networks[] = $item . "/" . (str_contains($item, ':') ? '128' : '32');
                 } else {
                     $clauses[] = $item;
                 }

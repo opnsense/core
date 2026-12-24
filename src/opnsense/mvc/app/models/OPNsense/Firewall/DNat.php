@@ -58,7 +58,7 @@ class DNat extends BaseModel
                 $addresses = [$rule->source->network, $rule->destination->network, $rule->target];
                 foreach ($addresses as $address) {
                     $is_addr = Util::isSubnet($address->getValue()) || Util::isIpAddress($address->getValue());
-                    $proto = strpos($address->getValue(), ':') === false ? "inet" : "inet6";
+                    $proto = !str_contains($address->getValue(), ':') ? "inet" : "inet6";
 
                     if ($is_addr && in_array($rule->ipprotocol->getValue(), ['inet', 'inet6']) && !$rule->ipprotocol->isEqual($proto)) {
                         $messages->appendMessage(new Message(

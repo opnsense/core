@@ -113,7 +113,7 @@ abstract class Base
         $pbkdf2 = null;
 
         foreach ($data as $key => $val) {
-            if (strpos($val, ':') !== false) {
+            if (str_contains($val, ':')) {
                 list ($header, $value) = explode(':', $val);
                 $value = trim($value);
                 switch (strtolower(trim($header))) {
@@ -131,9 +131,9 @@ abstract class Base
                         break;
                 }
                 unset($data[$key]);
-            } elseif (strpos($val, "---- BEGIN {$tag} ----") !== false) {
+            } elseif (str_contains($val, "---- BEGIN {$tag} ----")) {
                 unset($data[$key]);
-            } elseif (strpos($val, "---- END {$tag} ----") !== false) {
+            } elseif (str_contains($val, "---- END {$tag} ----")) {
                 unset($data[$key]);
             }
         }

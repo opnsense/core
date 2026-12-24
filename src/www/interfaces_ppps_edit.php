@@ -63,9 +63,9 @@ function serial_devices()
             if (!isset($modems[$portnum])) {
                 $modems[$portnum] = [];
             }
-            if (strpos($line, '%desc:') !== false) {
+            if (str_contains($line, '%desc:')) {
                 $modems[$portnum]['descr'] = explode('%desc:', $line)[1];
-            } elseif (strpos($line, '%pnpinfo:') !== false) {
+            } elseif (str_contains($line, '%pnpinfo:')) {
                 foreach (explode(' ', explode('%pnpinfo:', $line)[1]) as $prop) {
                     $tmp = explode('=', $prop);
                     if (count($tmp) == 2) {

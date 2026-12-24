@@ -46,7 +46,7 @@ class M1_0_1 extends BaseModelMigration
             $model->flavour = null;
         }
         if (!empty((string)$model->mirror)) {
-            $is_business = strpos((string)$model->mirror, 'opnsense-update.deciso.com') !== false;
+            $is_business = str_contains((string)$model->mirror, 'opnsense-update.deciso.com');
             if ($is_business) {
                 $url = explode('/', (string)$model->mirror);
                 $model->subscription = array_pop($url);

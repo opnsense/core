@@ -118,7 +118,7 @@ function plugins_disk_get()
         }
 
         if ($prefix == 'core') {
-            if (strpos($ret['product_id'], '-') !== false) {
+            if (str_contains($ret['product_id'], '-')) {
                 $type = preg_replace('/[^-]+-/', '', $ret['product_id']);
             }
             continue;

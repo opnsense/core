@@ -97,7 +97,7 @@ class Vip extends BaseModel
             $subnet_bits = (string)$node->subnet_bits;
             $subnet = (string)$node->subnet;
             if (in_array((string)$node->mode, ['carp', 'ipalias'])) {
-                if (Util::isSubnet($subnet . "/" . $subnet_bits) && strpos($subnet, ':') === false && $subnet_bits <= 30) {
+                if (Util::isSubnet($subnet . "/" . $subnet_bits) && !str_contains($subnet, ':') && $subnet_bits <= 30) {
                     $sm = 0;
                     for ($i = 0; $i < $subnet_bits; $i++) {
                         $sm >>= 1;
@@ -178,14 +178,14 @@ class Vip extends BaseModel
                 }
                 /* XXX: ideally we shouldn't need the validations below, but when using the same vhid for
                  *      ipv4 and ipv6 one will always flip back to multicast */
-                if (strpos($subnet, ':') === false && !empty((string)$node->peer6)) {
+                if (!str_contains($subnet, ':') && !empty((string)$node->peer6)) {
                     $messages->appendMessage(
                         new Message(
                             gettext('An (unicast) address can only be configured for the same protocol family.'),
                             $key . ".peer6"
                         )
                     );
-                } elseif (strpos($subnet, ':') !== false && !empty((string)$node->peer)) {
+                } elseif (str_contains($subnet, ':') && !empty((string)$node->peer)) {
                     $messages->appendMessage(
                         new Message(
                             gettext('An (unicast) address can only be configured for the same protocol family.'),
@@ -294,7 +294,7 @@ class Vip extends BaseModel
             $subnet = $vip->subnet->getValue();
 
             if (!is_null($af)) {
-                $colon = strpos($subnet, ':') !== false;
+                $colon = str_contains($subnet, ':');
                 if (($colon && $af == '4') || (!$colon && $af == '6')) {
                     continue;
                 }
