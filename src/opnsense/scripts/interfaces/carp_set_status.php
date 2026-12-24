@@ -32,19 +32,25 @@ require_once('interfaces.inc');
 require_once('system.inc');
 require_once('util.inc');
 
+function carp_demotion_default()
+{
+    $carp_demotion_default = 0;
+    foreach (system_sysctl_get() as $tunable => $value) {
+        /* expect value between 1-255 to manually offset the end result */
+        if ($tunable == 'net.inet.carp.demotion' && ctype_digit($value)) {
+            $carp_demotion_default = (int)$value;
+        }
+    }
+    return $carp_demotion_default;
+}
+
 $action = strtolower($argv[1] ?? '');
 
 if ($action == 'maintenance') {
     if (isset($config["virtualip_carp_maintenancemode"])) {
         unset($config["virtualip_carp_maintenancemode"]);
-        $carp_demotion_default = '0';
-        foreach (system_sysctl_get() as $tunable => $value) {
-            /* expect value between 1-255 to manually offset the end result */
-            if ($tunable == 'net.inet.carp.demotion' && ctype_digit($value)) {
-                $carp_demotion_default = $value;
-            }
-        }
-        $carp_diff = $carp_demotion_default - get_single_sysctl('net.inet.carp.demotion');
+        /* only remove what entering maintenance added, other sources release their own */
+        $carp_diff = max(carp_demotion_default() - get_single_sysctl('net.inet.carp.demotion'), -240);
         set_single_sysctl('net.inet.carp.demotion', $carp_diff);
         write_config("Leave CARP maintenance mode");
         echo json_encode(['status' => 'ok', 'action' => 'leave_maintenance']);
@@ -75,6 +81,11 @@ if ($action == 'maintenance') {
         }
     }
     echo json_encode(['status' => 'ok', 'action' => 'enable']);
+} elseif ($action == 'reset') {
+    /* put the demotion back to its expected value, e.g. when other sources did not release theirs */
+    $carp_target = carp_demotion_default() + (isset($config["virtualip_carp_maintenancemode"]) ? 240 : 0);
+    set_single_sysctl('net.inet.carp.demotion', $carp_target - get_single_sysctl('net.inet.carp.demotion'));
+    echo json_encode(['status' => 'ok', 'action' => 'reset']);
 } else {
     echo json_encode(['status' => 'failed']);
 }
