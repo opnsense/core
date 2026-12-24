@@ -75,6 +75,10 @@
                 <Required>Y</Required>
                 <MinimumValue>0</MinimumValue>
             </retry_initiate_interval>
+            <max_packet type="IntegerField">
+                <MinimumValue>32</MinimumValue>
+                <MaximumValue>65507</MaximumValue>
+            </max_packet>
             <syslog>
                 <daemon>
                     <ike_name type="BooleanField">
