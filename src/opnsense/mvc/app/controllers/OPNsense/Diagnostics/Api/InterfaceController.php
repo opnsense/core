@@ -377,6 +377,7 @@ class InterfaceController extends ApiControllerBase
     public function carpStatusAction($status)
     {
         if ($this->request->isPost()) {
+            $this->throwReadOnly(); /* maintenance writes to config, for simplicity always require write access */
             $response = json_decode((new Backend())->configdpRun('interface carp_set_status', [$status]), true);
             if (!empty($response)) {
                 return $response;
