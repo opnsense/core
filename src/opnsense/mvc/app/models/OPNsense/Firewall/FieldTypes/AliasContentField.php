@@ -107,7 +107,7 @@ class AliasContentField extends BaseField
             $contribDir = (new AppConfig())->application->contribDir;
             foreach (explode("\n", file_get_contents($contribDir . '/iana/tzdata-iso3166.tab')) as $line) {
                 $line = trim($line);
-                if (strlen($line) > 3 && substr($line, 0, 1) != '#') {
+                if (strlen($line) > 3 && !str_starts_with($line, '#')) {
                     self::$internalCountryCodes[] = substr($line, 0, 2);
                 }
             }
@@ -191,7 +191,7 @@ class AliasContentField extends BaseField
                         $host
                     );
                 }
-            } elseif (strpos($host, '!') === 0 && Util::isIpAddress(substr($host, 1))) {
+            } elseif (str_starts_with($host, '!') && Util::isIpAddress(substr($host, 1))) {
                 // exclude address (https://www.freebsd.org/doc/handbook/firewalls-pf.html 30.3.2.4)
                 continue;
             } elseif (!Util::isAlias($host) && !Util::isIpAddress($host) && !Util::isDomain($host)) {
@@ -244,7 +244,7 @@ class AliasContentField extends BaseField
                 }
             }
             if (
-                strpos($network, "!") === 0 &&
+                str_starts_with($network, "!") &&
                   (
                     Util::isIpAddress(substr($network, 1)) ||
                     Util::isSubnet(substr($network, 1)) ||

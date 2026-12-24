@@ -69,7 +69,7 @@ class CountryField extends BaseListField
             $data = file_get_contents($filename);
             foreach (explode("\n", $data) as $line) {
                 $line = trim($line);
-                if (strlen($line) > 3 && substr($line, 0, 1) != '#') {
+                if (strlen($line) > 3 && !str_starts_with($line, '#')) {
                     $code = substr($line, 0, 2);
                     $name = trim(substr($line, 2, 9999));
                     self::$internalCacheOptionList[$setid][$code] = $name;

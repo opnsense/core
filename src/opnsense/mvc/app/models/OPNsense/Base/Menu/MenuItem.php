@@ -165,9 +165,9 @@ class MenuItem
             // Caching the methods delivers quite some performance at minimal memory cost.
             foreach (get_class_methods($this) as $methodName) {
                 if (!isset($prop_exclude_list[$methodName])) {
-                    if (substr($methodName, 0, 3) == "get") {
+                    if (str_starts_with($methodName, "get")) {
                         self::$internalClassGetterNames[$methodName] = substr($methodName, 3);
-                    } elseif (substr($methodName, 0, 3) == "set") {
+                    } elseif (str_starts_with($methodName, "set")) {
                         self::$internalClassSetterNames[$methodName] = substr($methodName, 3);
                     }
                 }
