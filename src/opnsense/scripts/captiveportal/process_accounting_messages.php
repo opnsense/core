@@ -60,7 +60,14 @@ $result = $db->query('
 
 // process all sessions
 if ($result !== false) {
+    // Release the read lock before writing so SQLite can wait for concurrent writers.
+    $sessions = [];
     while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
+        $sessions[] = $row;
+    }
+    $result->finalize();
+
+    foreach ($sessions as $row) {
         $authFactory = new AuthenticationFactory();
         $authenticator = $authFactory->get($row['authenticated_via']);
         if ($authenticator != null) {
