@@ -102,6 +102,7 @@
 /usr/local/etc/rc.d/configd
 /usr/local/etc/rc.d/flowd_aggregate
 /usr/local/etc/rc.d/netflow
+/usr/local/etc/rc.d/unbound_supervisor
 /usr/local/etc/rc.filter_configure
 /usr/local/etc/rc.filter_synchronize
 /usr/local/etc/rc.firmware
@@ -1543,7 +1544,7 @@
 /usr/local/opnsense/scripts/unbound/check.sh
 /usr/local/opnsense/scripts/unbound/logger.py
 /usr/local/opnsense/scripts/unbound/restore_db.py
-/usr/local/opnsense/scripts/unbound/start.sh
+/usr/local/opnsense/scripts/unbound/setup.sh
 /usr/local/opnsense/scripts/unbound/stats.py
 /usr/local/opnsense/scripts/unbound/unbound_watcher.py
 /usr/local/opnsense/scripts/unbound/wrapper.py
@@ -1705,6 +1706,7 @@
 /usr/local/opnsense/service/templates/OPNsense/Unbound/core/domainoverrides.conf
 /usr/local/opnsense/service/templates/OPNsense/Unbound/core/dot.conf
 /usr/local/opnsense/service/templates/OPNsense/Unbound/core/private_domains.conf
+/usr/local/opnsense/service/templates/OPNsense/Unbound/core/rc.conf.d
 /usr/local/opnsense/service/templates/OPNsense/Unbound/core/safesearch.conf
 /usr/local/opnsense/service/templates/OPNsense/Unbound/core/unbound_dhcpd.conf
 /usr/local/opnsense/service/templates/OPNsense/WebGui/+TARGETS

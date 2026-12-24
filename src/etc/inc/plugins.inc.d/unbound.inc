@@ -161,9 +161,7 @@ function unbound_service_stop()
         unbound_cache_flush();
     }
 
-    killbypid('/var/run/unbound_logger.pid');
-    killbypid('/var/run/unbound_dhcpd.pid');
-    killbypid('/var/run/unbound.pid');
+    mwexecf('/usr/local/etc/rc.d/unbound_supervisor stop');
 }
 
 function unbound_generate_config()
@@ -484,7 +482,7 @@ function unbound_configure_do($verbose = false, $interface_map = null)
         @unlink('/var/unbound/data/stats');
     }
 
-    mwexecfb('/usr/local/bin/flock -n -E 0 -o /tmp/unbound_start.lock /usr/local/opnsense/scripts/unbound/start.sh %s', [$domain]);
+    mwexecfb('/usr/local/bin/flock -n -E 0 -o /tmp/unbound_start.lock /usr/local/etc/rc.d/unbound_supervisor start %s', [$domain]);
 
     waitforpid('/var/run/unbound.pid', 10);
 
