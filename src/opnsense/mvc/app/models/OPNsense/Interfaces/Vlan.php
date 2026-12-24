@@ -63,7 +63,7 @@ class Vlan extends BaseModel
                         if ((string)$node == "{$parent->if}_vlan{$parent->tag}") {
                             // legacy device name
                             break;
-                        } elseif (!(strpos((string)$node, (string)$prefix) === 0)) {
+                        } elseif (!str_starts_with((string)$node, (string)$prefix)) {
                             $messages->appendMessage(new Message(
                                 sprintf(gettext('The device name prefix "%s" is required.'), (string)$prefix),
                                 $key

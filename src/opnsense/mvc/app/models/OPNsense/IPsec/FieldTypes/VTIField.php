@@ -59,7 +59,7 @@ class VTIField extends ArrayField
     {
         parent::actionPostLoadingEvent();
         foreach ($this->iterateItems() as $key => $node) {
-            $node->origin = strpos($key, 'ipsec') === 0 ? 'legacy' : 'vti';
+            $node->origin = str_starts_with($key, 'ipsec') ? 'legacy' : 'vti';
         }
     }
 }

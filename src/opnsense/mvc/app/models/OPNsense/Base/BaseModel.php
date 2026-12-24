@@ -171,7 +171,7 @@ abstract class BaseModel
                 // construct field type object
                 if (strpos($xmlNodeType, "\\") !== false) {
                     // application specific field type contains path separator
-                    if (strpos($xmlNodeType, ".\\") === 0) {
+                    if (str_starts_with($xmlNodeType, ".\\")) {
                         // use current namespace (.\Class)
                         $namespace = explode("\\", get_class($this));
                         array_pop($namespace);
@@ -368,9 +368,9 @@ abstract class BaseModel
         $model_filename = substr($class_info->getFileName(), 0, strlen($class_info->getFileName()) - 3) . "xml";
         $model_xml = @simplexml_load_file($model_filename);
         if ($model_xml != null && !empty($model_xml->mount)) {
-            if (strpos($model_xml->mount, "//") === 0) {
+            if (str_starts_with($model_xml->mount, "//")) {
                 $src_mountpoint = $model_xml->mount;
-            } elseif (str_ends_with($model_xml->mount, '+') && strpos($model_xml->mount, "//") !== 0) {
+            } elseif (str_ends_with($model_xml->mount, '+') && !str_starts_with($model_xml->mount, "//")) {
                 return -1;
             } else {
                 $src_mountpoint = "/opnsense{$model_xml->mount}";
@@ -483,7 +483,7 @@ abstract class BaseModel
              *  XXX: we should probably replace start with // for absolute root, but to limit impact only select root for
              *       mountpoints starting with a single /
              */
-            if (strpos($model_xml->mount, "//") === 0) {
+            if (str_starts_with($model_xml->mount, "//")) {
                 $src_mountpoint = $model_xml->mount;
             } else {
                 $src_mountpoint = "/opnsense{$model_xml->mount}";
@@ -605,7 +605,7 @@ abstract class BaseModel
      */
     public function isLegacyMapper()
     {
-        return str_ends_with($this->internal_mountpoint, '+') && strpos($this->internal_mountpoint, "//") !== 0;
+        return str_ends_with($this->internal_mountpoint, '+') && !str_starts_with($this->internal_mountpoint, "//");
     }
 
     /**

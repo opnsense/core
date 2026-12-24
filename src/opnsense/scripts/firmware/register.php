@@ -38,7 +38,7 @@ if (count($argv) > 1) {
 if (count($argv) > 2) {
     $name = $argv[2];
 
-    if (strpos($name, 'os-') !== 0) {
+    if (!str_starts_with($name, 'os-')) {
         /* not a plugin, don't care */
         exit();
     }

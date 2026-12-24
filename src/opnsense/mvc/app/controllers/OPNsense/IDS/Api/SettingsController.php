@@ -168,10 +168,10 @@ class SettingsController extends ApiMutableModelControllerBase
                 foreach (explode("\n", $row['reference']) as $ref) {
                     $ref = preg_replace('/[^a-z_0-9._~,\/\%]/i', '', $ref);
                     $item_html = '<small><a href="%url%" target="_blank">%ref%</a></small>';
-                    if (substr($ref, 0, 4) == 'url,') {
+                    if (str_starts_with($ref, 'url,')) {
                         $item_html = str_replace("%url%", 'https://' . substr($ref, 4), $item_html);
                         $item_html = str_replace("%ref%", substr($ref, 4), $item_html);
-                    } elseif (substr($ref, 0, 4) == "cve,") {
+                    } elseif (str_starts_with($ref, "cve,")) {
                         $item_html = str_replace("%url%", "https://cve.mitre.org/cgi-bin/cvename.cgi?name=" .
                             substr($ref, 4), $item_html);
                         $item_html = str_replace("%ref%", substr($ref, 4), $item_html);

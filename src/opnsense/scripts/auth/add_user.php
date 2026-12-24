@@ -54,7 +54,7 @@ if (isset($opts['h']) || empty($opts['u'])) {
         $password[$i] = random_bytes(1);
     }
     $hash = $usermdl->generatePasswordHash($password);
-    if ($hash !== false && strpos($hash, '$') === 0) {
+    if ($hash !== false && str_starts_with($hash, '$')) {
         /* model validation won't pass when no password is offered */
         $user->password = $hash;
     }

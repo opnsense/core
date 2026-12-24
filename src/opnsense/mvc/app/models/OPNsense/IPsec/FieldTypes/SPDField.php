@@ -81,7 +81,7 @@ class SPDField extends ArrayField
     {
         parent::actionPostLoadingEvent();
         foreach ($this->iterateItems() as $key => $node) {
-            $node->origin = strpos($key, 'spd') === 0 ? 'legacy' : 'spd';
+            $node->origin = str_starts_with($key, 'spd') ? 'legacy' : 'spd';
         }
     }
 }

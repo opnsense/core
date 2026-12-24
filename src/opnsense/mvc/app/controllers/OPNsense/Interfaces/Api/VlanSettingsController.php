@@ -50,7 +50,7 @@ class VlanSettingsController extends ApiMutableModelControllerBase
             return "{$tmp['if']}_vlan{$tmp['tag']}";
         } elseif (
             $current != null && strpos((string)$current->vlanif, '_vlan') === false &&
-            strpos((string)$current->vlanif, $prefix) === 0
+            str_starts_with((string)$current->vlanif, $prefix)
         ) {
             /* new naming convention and same type, name stays the same */
             return (string)$current->vlanif;

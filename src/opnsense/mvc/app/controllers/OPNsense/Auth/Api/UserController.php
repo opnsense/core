@@ -99,7 +99,7 @@ class UserController extends ApiMutableModelControllerBase
                 $password = $node->password->getValue();
             }
             $hash = $this->getModel()->generatePasswordHash($password);
-            if ($hash !== false && strpos($hash, '$') === 0) {
+            if ($hash !== false && str_starts_with($hash, '$')) {
                 $node->password = $hash;
                 $node->pwd_changed_at = microtime(true);
             } else {
@@ -124,7 +124,7 @@ class UserController extends ApiMutableModelControllerBase
             foreach ($result['rows'] as &$row) {
                 $row['is_admin'] = in_array('page-all', $this->getModel()->getUserPrivs($row['name'])) ? '1' : '0';
                 /* shells usually start with a /, prevent default text and translations triggering the warning */
-                $row['shell_warning'] = strpos($row['shell'], '/') === 0 && empty($row['is_admin']) ? '1' : '0';
+                $row['shell_warning'] = str_starts_with($row['shell'], '/') && empty($row['is_admin']) ? '1' : '0';
                 /* authorities could differ per source network */
                 $tmp = [];
                 foreach ($user_authorities[$row['name']] ?? [] as $net => $auth) {

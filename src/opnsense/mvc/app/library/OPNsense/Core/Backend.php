@@ -171,7 +171,7 @@ class Backend
 
         if (
             strlen($resp) >= strlen($errorOfStream) &&
-            substr($resp, 0, strlen($errorOfStream)) == $errorOfStream
+            str_starts_with($resp, $errorOfStream)
         ) {
             return '';
         }

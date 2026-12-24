@@ -747,7 +747,7 @@ class OpenVPN extends BaseModel
                 $options['daemon'] = "openvpn_{$node->role}{$node->vpnid}";
                 $options['management'] = "{$node->sockFilename} unix";
                 $options['proto'] = (string)$node->proto;
-                if (substr((string)$node->proto, 0, 3) == "tcp") {
+                if (str_starts_with((string)$node->proto, "tcp")) {
                     // suffix role for tcp connections, required in tap mode
                     $options['proto'] .= ('-'  . (string)$node->role);
                 }

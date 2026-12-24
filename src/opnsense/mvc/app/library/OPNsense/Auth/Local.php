@@ -128,7 +128,7 @@ class Local extends Base implements IAuthConnector
                 }
                 if (!empty($configObj->system->webgui->password_policy_compliance)) {
                     /* if compliance is required make sure the user has a SHA-512 hash as password */
-                    if (strpos((string)$userObject->password, '$6$') !== 0) {
+                    if (!str_starts_with((string)$userObject->password, '$6$')) {
                         return true;
                     }
                 }

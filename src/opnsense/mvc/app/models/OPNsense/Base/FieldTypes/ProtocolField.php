@@ -75,7 +75,7 @@ class ProtocolField extends BaseListField
 
         /* populate generic protocol options */
         foreach (explode("\n", file_get_contents('/etc/protocols')) as $line) {
-            if (substr($line, 0, 1) != "#") {
+            if (!str_starts_with($line, "#")) {
                 $parts = preg_split('/\s+/', $line);
                 if (count($parts) >= 4 && $parts[1] > 0) {
                     $protocol = $this->applyChangeCase($parts[0]);
