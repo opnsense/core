@@ -18,9 +18,6 @@ hostwatch_skip_nets="{{ OPNsense.Hostwatch.general.skip_nets|replace(',', ' ')}}
 hostwatch_interfaces="{{ helpers.physical_interfaces(OPNsense.Hostwatch.general.interface.split(','))|join(' ')}}"
 {%  endif %}
 hostwatch_setup="/usr/local/opnsense/scripts/interfaces/setup_hostwatch.sh"
-hostwatch_flags="${hostwatch_flags} -f"
-
-rc_supervise
 {% else %}
 hostwatch_enable="NO"
 {% endif %}
