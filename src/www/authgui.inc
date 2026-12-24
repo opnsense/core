@@ -246,13 +246,12 @@ function session_auth()
         /* wipe out $_SESSION */
         $_SESSION = array();
 
-        if (isset($_COOKIE[session_name()])) {
-            $secure = $config['system']['webgui']['protocol'] == "https";
-            setcookie(session_name(), '', time() - 42000, '/', '', $secure, true);
-        }
-
         /* and destroy it */
         session_destroy();
+
+        /* a new session right away, so all open tabs share one CSRF token */
+        session_id(session_create_id());
+        session_start();
 
         header(url_safe("Location: /"));
         exit;
