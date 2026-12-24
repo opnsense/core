@@ -381,8 +381,12 @@ class BackupController extends ApiControllerBase
                 $providerSet[$field['name']] = (isset($_FILES[$field['name']]) && is_uploaded_file($_FILES[$field['name']]['tmp_name']))
                     ? file_get_contents($_FILES[$field['name']]['tmp_name'])
                     : null;
-            } else {
+            } elseif ($field['type'] == 'checkbox') {
                 $providerSet[$field['name']] = $post[$field['name']] ?? '';
+            } else {
+                $providerSet[$field['name']] = array_key_exists($field['name'], $post)
+                    ? $post[$field['name']]
+                    : ($field['value'] ?? '');
             }
         }
 
