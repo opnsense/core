@@ -167,50 +167,10 @@
          * UI load grids (on tab change)
          *************************************************************************************************************/
 
-        let activeTab = 'settings_tab';
-        const tabVersion = {};
-        const appliedVersion = {};
-        const tabApplyConfig = {
-            settings_tab: {
-                endpoint: '/api/ids/service/reconfigure',
-                message: "{{ lang._('After changing settings, please remember to apply them.') }}"
-            },
-            download_settings_tab: {
-                endpoint: '/api/ids/service/update_rules',
-                message: "{{ lang._('After changing settings, please remember to apply in order to update the rulesets.') }}"
-            },
-            rule_tab: {
-                endpoint: '/api/ids/service/reload_rules',
-                message: "{{ lang._('After changing settings, please remember to apply them.') }}"
-            },
-            userrules_tab: {
-                endpoint: '/api/ids/service/reload_rules',
-                message: "{{ lang._('After changing settings, please remember to apply them.') }}"
-            }
-        };
-
-        function isTabDirty(tab) {
-            return (tabVersion[tab] || 0) > (appliedVersion[tab] || 0);
-        }
-
-        function syncApplyAlert() {
-            if (isTabDirty(activeTab)) {
-                $(document).trigger("settings-changed-internal");
-            } else {
-                $("#change_message_base_form").hide().parent('.alert').addClass('content-box').removeClass('alert-info');
-            }
-        }
-
         /**
          * load content on tab changes
          */
         $('a[data-toggle="tab"]').on('shown.bs.tab', function (e) {
-            activeTab = e.target.id;
-            if (tabApplyConfig[activeTab]) {
-                $('#reconfigureAct').data('endpoint', tabApplyConfig[activeTab].endpoint);
-                $('#change_message_base_form').text(tabApplyConfig[activeTab].message);
-                syncApplyAlert();
-            }
             loadGeneralSettings();
             if (e.target.id == 'download_settings_tab') {
                 /**
@@ -259,8 +219,6 @@
                         // update with data
                         $(".rulesetprop").each(function(){
                             $(this).val(data['properties'][$(this).data('id')]);
-                        }).on('input', function(){
-                            $(document).trigger('settings-changed', ['download_settings_tab']);
                         });
                         if (rows.length > 0) {
                             $("#grid-rule-files-settings").parent().parent().show();
@@ -332,18 +290,22 @@
                         $("#dropSelectedRules").unbind('click').click(function(){
                             $("#dropSelectedRules > span").removeClass("fa-check-square-o").addClass("fa-spinner fa-pulse");
                             let ids = grid_installedrules.bootgrid('getSelectedRows').join(',');
-                            ajaxCall('/api/ids/settings/toggle_rule/'+ids+"/drop", {}, function(){
+                            ajaxCall('/api/ids/settings/toggle_rule/'+ids+"/drop", {}, function(data, status){
                                 $("#dropSelectedRules > span").removeClass("fa-spinner fa-pulse").addClass("fa-check-square-o");
-                                $(document).trigger("settings-changed", ['rule_tab']);
+                                if (status === 'success' && data?.result === 'saved') {
+                                    $(document).trigger("settings-changed", ['ids-rules']);
+                                }
                                 grid_installedrules.bootgrid("reload");
                             });
                         });
                         $("#alertSelectedRules").unbind('click').click(function(){
                             $("#alertSelectedRules > span").addClass("fa-spinner fa-pulse");
                             let ids = grid_installedrules.bootgrid('getSelectedRows').join(',');
-                            ajaxCall('/api/ids/settings/toggle_rule/'+ids+"/alert", {}, function(){
+                            ajaxCall('/api/ids/settings/toggle_rule/'+ids+"/alert", {}, function(data, status){
                                 $("#alertSelectedRules > span").removeClass("fa-spinner fa-pulse").addClass("fa-check-square-o");
-                                $(document).trigger("settings-changed", ['rule_tab']);
+                                if (status === 'success' && data?.result === 'saved') {
+                                    $(document).trigger("settings-changed", ['ids-rules']);
+                                }
                                 grid_installedrules.bootgrid("reload");
                             });
                         });
@@ -540,70 +502,44 @@
          *************************************************************************************************************/
 
         /**
-         * apply changes for active tab
+         * save settings and reconfigure ids
          */
         $("#reconfigureAct").SimpleActionButton({
-            onPreAction: function() {
+            onPreAction: function () {
                 const dfObj = new $.Deferred();
-                const resolveWithSnapshot = function () {
-                    dfObj.resolve(Object.assign({}, tabVersion));
-                };
-                if (activeTab === 'settings_tab') {
-                    saveFormToEndpoint("/api/ids/settings/set", 'frm_GeneralSettings', resolveWithSnapshot, true, function () { dfObj.reject(); });
-                } else if (activeTab === 'download_settings_tab') {
-                    const settings = {};
-                    $(".rulesetprop").each(function(){
-                        settings[$(this).data('id')] = $(this).val();
-                    });
-                    if (Object.keys(settings).length === 0) {
-                        resolveWithSnapshot();
-                        return dfObj;
-                    }
-                    ajaxCall("/api/ids/settings/set_rulesetproperties", {'properties': settings}, function(data, status) {
-                        if (status === 'success' && data && data['result'] === 'saved') {
-                            resolveWithSnapshot();
-                        } else {
-                            dfObj.reject();
-                        }
-                    });
-                } else {
-                    resolveWithSnapshot();
-                }
+                saveFormToEndpoint("/api/ids/settings/set", 'frm_GeneralSettings', function () { dfObj.resolve(); }, true, function () { dfObj.reject(); });
                 return dfObj;
-            },
-            onAction: function(data, status, endpoint, snap) {
-                const dataStatus = (typeof data === 'object' && 'status' in data) ? String(data.status).toLowerCase().trim() : '';
-                if (status === 'success' && (dataStatus === '' || dataStatus === 'ok')) {
-                    const cleared = ['rule_tab', 'userrules_tab'];
-                    if (endpoint === '/api/ids/service/reconfigure') {
-                        cleared.push('settings_tab');
-                    } else if (endpoint === '/api/ids/service/update_rules') {
-                        cleared.push('download_settings_tab');
-                    }
-                    cleared.forEach(function (tab) {
-                        appliedVersion[tab] = Math.max(appliedVersion[tab] || 0, (snap && snap[tab]) || 0);
-                    });
-                }
-                if (endpoint === '/api/ids/service/update_rules') {
-                    $('#grid-rule-files').bootgrid('reload');
-                }
-                if (isTabDirty(activeTab)) {
-                    setTimeout(syncApplyAlert, 0);
-                }
             }
         });
 
-        const sourceToTab = {
-            'grid-rule-files': 'download_settings_tab',
-            'grid-installedrules': 'rule_tab',
-            'grid-userrules': 'userrules_tab'
-        };
+        /**
+         * update (userdefined) rules
+         */
+        $("#reloadRulesAct, #reloadUserRulesAct").each(function () {
+            $(this).SimpleActionButton();
+        });
 
-        $(document).off("settings-changed").on("settings-changed", function (event, source) {
-            const tab = sourceToTab[source] || source || activeTab;
-            if (tabApplyConfig[tab]) {
-                tabVersion[tab] = (tabVersion[tab] || 0) + 1;
-                syncApplyAlert();
+        /**
+         * update rule definitions
+         */
+        $("#updateRulesAct").SimpleActionButton({
+            onPreAction: function () {
+                const dfObj = new $.Deferred();
+                const settings = {};
+                $(".rulesetprop").each(function(){
+                    settings[$(this).data('id')] = $(this).val();
+                });
+                if (Object.keys(settings).length === 0) {
+                    return dfObj.resolve();
+                }
+                ajaxCall("/api/ids/settings/set_rulesetproperties", {'properties': settings}, function(data, status) {
+                    if (status === 'success' && data && data['result'] === 'saved') {
+                        dfObj.resolve();
+                    } else {
+                        dfObj.reject();
+                    }
+                });
+                return dfObj;
             }
         });
 
@@ -694,10 +630,15 @@
     <li><a href="" id="scheduled_updates" style="display:none">{{ lang._('Schedule') }}</a></li>
 </ul>
 <div class="tab-content content-box">
-    <div id="settings" class="tab-pane fade in">
+    <div id="settings" class="tab-pane fade in" data-apply-scope="ids-settings">
         {{ partial("layout_partials/base_form",['fields':formGeneralSettings,'id':'frm_GeneralSettings'])}}
+        {{ partial('layout_partials/base_apply_button', {
+            'data_endpoint': '/api/ids/service/reconfigure',
+            'data_error_title': lang._('Error reconfiguring IDS'),
+            'data_service_widget': 'ids'
+        }) }}
     </div>
-    <div id="download_settings" class="tab-pane fade in">
+    <div id="download_settings" class="tab-pane fade in" data-apply-scope="ids-download">
       <!-- add installable rule files -->
       <table class="table table-striped table-condensed table-responsive">
           <tbody>
@@ -751,8 +692,16 @@
             </tr>
           </tbody>
       </table>
+      {{ partial('layout_partials/base_apply_button', {
+          'button_id': 'updateRulesAct',
+          'data_endpoint': '/api/ids/service/update_rules',
+          'data_label': lang._('Download & Update Rules'),
+          'data_error_title': lang._('Error reconfiguring IDS'),
+          'data_service_widget': 'ids',
+          'data_grid_reload': '#grid-rule-files'
+      }) }}
     </div>
-    <div id="rules" class="tab-pane fade in">
+    <div id="rules" class="tab-pane fade in" data-apply-scope="ids-rules">
         <div class="bootgrid-header container-fluid">
             <div class="row">
                 <div class="col-sm-12 actionBar">
@@ -786,8 +735,13 @@
             </tr>
             </tfoot>
         </table>
+        {{ partial('layout_partials/base_apply_button', {
+            'button_id': 'reloadRulesAct',
+            'data_endpoint': '/api/ids/service/reload_rules',
+            'data_error_title': lang._('Error reconfiguring IDS')
+        }) }}
     </div>
-    <div id="userrules" class="tab-pane fade in">
+    <div id="userrules" class="tab-pane fade in" data-apply-scope="ids-rules">
         <!-- tab page "userrules" -->
         <table id="grid-userrules" class="table table-condensed table-hover table-striped table-responsive" data-editDialog="DialogUserDefined">
             <thead>
@@ -811,6 +765,11 @@
                 </tr>
             </tfoot>
         </table>
+        {{ partial('layout_partials/base_apply_button', {
+            'button_id': 'reloadUserRulesAct',
+            'data_endpoint': '/api/ids/service/reload_rules',
+            'data_error_title': lang._('Error reconfiguring IDS')
+        }) }}
     </div>
     <div id="alerts" class="tab-pane fade in">
         <!-- tab page "alerts" -->
@@ -844,13 +803,6 @@
         </table>
     </div>
 </div>
-
-{{ partial('layout_partials/base_apply_button', {
-    'data_endpoint': '/api/ids/service/reconfigure',
-    'data_error_title': 'Error reconfiguring IDS',
-    'data_service_widget': 'ids',
-    'data_exclude_scope': 'alert_tab'
-}) }}
 
 {{ partial("layout_partials/base_dialog_processing") }}
 
