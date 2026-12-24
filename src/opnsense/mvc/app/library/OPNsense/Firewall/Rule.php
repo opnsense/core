@@ -104,9 +104,9 @@ abstract class Rule
             $pfield = sprintf('%s_port', $tag);
             if (isset($rule[$pfield])) {
                 $port = str_replace('-', ':', $rule[$pfield]);
-                if (strpos($port, ':any') !== false xor strpos($port, 'any:') !== false) {
+                if (str_contains($port, ':any') xor str_contains($port, 'any:')) {
                     // convert 'any' to upper or lower bound when provided in range. e.g. 80:any --> 80:65535
-                    $port = str_replace('any', strpos($port, ':any') !== false ? '65535' : '1', $port);
+                    $port = str_replace('any', str_contains($port, ':any') ? '65535' : '1', $port);
                 }
                 if ($port == 'any') {
                     $rule[$pfield] = null;
@@ -220,7 +220,7 @@ abstract class Rule
      */
     protected function parsePlainCurly($value, $prefix = "", $suffix = "")
     {
-        if ($value !== null && strpos($value, '$') === false) {
+        if ($value !== null && !str_contains($value, '$')) {
             // don't wrap aliases in curly brackets
             $prefix = $prefix . "{";
             $suffix = "}" . $suffix;
@@ -426,7 +426,7 @@ abstract class Rule
                     isset($rule[$fieldname]) &&
                     (Util::isIpAddress($rule[$fieldname]) ||
                     Util::isSubnet($rule[$fieldname])) &&
-                        strpos($rule[$fieldname], ":") === false
+                        !str_contains($rule[$fieldname], ":")
                 ) {
                     return true;
                 }

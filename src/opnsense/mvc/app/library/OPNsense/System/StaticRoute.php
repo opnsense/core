@@ -74,7 +74,7 @@ class StaticRoute
     {
         $tmp = Shell::shell_safe('/sbin/ifconfig %s 2>/dev/null', [$ifname], true);
         foreach ($tmp as $line) {
-            if (strpos($line, "\t" . $ipproto . " ") !== false) {
+            if (str_contains($line, "\t" . $ipproto . " ")) {
                 return true;
             }
         }
@@ -135,7 +135,7 @@ class StaticRoute
             if (empty($record['network'])) {
                 continue;
             }
-            $inet = strpos($record['network'], ':') !== false ? 'inet6' : 'inet';
+            $inet = str_contains($record['network'], ':') ? 'inet6' : 'inet';
             Shell::run_safe('/sbin/route delete -%s %s', [$inet, $record['network']], true);
         }
         $fobj->truncate(0);
@@ -177,17 +177,17 @@ class StaticRoute
             if (count($parts) < 4) {
                 continue;
             } elseif ($parts[0] === 'default') {
-                $parts[0] = strpos($parts[1], ':') === false ? '0.0.0.0/0' : '::/0';
-            } elseif ($family === 'inet' && strpos($parts[0], ':') !== false) {
+                $parts[0] = !str_contains($parts[1], ':') ? '0.0.0.0/0' : '::/0';
+            } elseif ($family === 'inet' && str_contains($parts[0], ':')) {
                 continue;
-            } elseif ($family === 'inet6' && strpos($parts[0], ':') === false) {
+            } elseif ($family === 'inet6' && !str_contains($parts[0], ':')) {
                 continue;
             }
             /* if we would tag our routes with RTF_PROTO2, we could filter them here (Flags include 2) */
 
             if (($net = self::normalize($parts[0])) !== false) {
-                if (strpos($net, '/') === false) {
-                    $net .= strpos($net, ':') === false ? '/32' : '/128'; /* host to net */
+                if (!str_contains($net, '/')) {
+                    $net .= !str_contains($net, ':') ? '/32' : '/128'; /* host to net */
                 }
                 if (!isset($result[$net])) {
                     $result[$net] = [];
@@ -217,7 +217,7 @@ class StaticRoute
         if ($this->gwSwitchEnabled() && !$this->isBooting()) {
             foreach ($this->getMonitorStatus() as $gwname => $gwstatus) {
                 /* for clarity: this also matches 'force_down' */
-                if (strpos($gwstatus['status'], 'down') !== false) {
+                if (str_contains($gwstatus['status'], 'down')) {
                     $down_gateways[] = $gwname;
                 }
             }
@@ -250,7 +250,7 @@ class StaticRoute
             if ((string)$route->enabled !== '1') {
                 continue;
             } elseif (isset($gateways[(string)$route->gateway])) {
-                $ipproto = strpos((string)$route->network, ':') !== false ? 'inet6' : 'inet';
+                $ipproto = str_contains((string)$route->network, ':') ? 'inet6' : 'inet';
                 if (!Util::isSubnet((string)$route->network)) {
                     /* invalid network */
                     continue;
@@ -311,7 +311,7 @@ class StaticRoute
         foreach ($this->getGateways()->gatewaysIndexedByName() as $name => $gwitem) {
             foreach (['monitor', 'gateway'] as $key) {
                 /* add link-local scope where missing */
-                if (!empty($gwitem[$key]) && Util::isLinkLocal($gwitem[$key]) && strpos($gwitem[$key], '%') === false) {
+                if (!empty($gwitem[$key]) && Util::isLinkLocal($gwitem[$key]) && !str_contains($gwitem[$key], '%')) {
                     $gwitem[$key] .= '%' . $gwitem['if'];
                 }
             }
@@ -434,9 +434,9 @@ class StaticRoute
                     if (!in_array($iroute[0], $gwips)) {
                         /* destination found, but not requested */
                         $syslog->info(sprintf("delete unconfigured route %s via %s", $net, $iroute[0]));
-                        $netproto = strpos($net, ':') !== false ? 'inet6' : 'inet';
+                        $netproto = str_contains($net, ':') ? 'inet6' : 'inet';
                         if ($iroute[1] === 'address') {
-                            $gwproto = strpos($iroute[0], ':') !== false ? 'inet6' : 'inet';
+                            $gwproto = str_contains($iroute[0], ':') ? 'inet6' : 'inet';
                             Shell::run_safe('/sbin/route delete -%s %s -%s %s', [$netproto, $net, $gwproto, $iroute[0]]);
                         } else {
                             Shell::run_safe('/sbin/route delete -%s %s -interface %s', [$netproto, $net, $iroute[0]]);

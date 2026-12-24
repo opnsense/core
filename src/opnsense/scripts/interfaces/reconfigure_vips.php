@@ -71,7 +71,7 @@ foreach (legacy_interfaces_details() as $ifname => $ifcnf) {
 foreach (glob("/tmp/delete_vip_*.todo") as $filename) {
     foreach (array_unique(explode("\n", trim(file_get_contents($filename)))) as $address) {
         /* '@' designates an IPv6 link-local scope, but not on network device */
-        if (strpos($address, '@') !== false) {
+        if (str_contains($address, '@')) {
              list($address, $interface) = explode('@', $address);
              /* translate to what ifconfig will understand */
              $address .= '%' . get_real_interface($interface, 'inet6');

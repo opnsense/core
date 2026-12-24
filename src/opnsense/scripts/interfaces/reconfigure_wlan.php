@@ -42,7 +42,7 @@ foreach (config_read_array('wireless', 'clone', false) as $clone) {
 
 /* remove unconfigured */
 foreach (array_keys(legacy_interfaces_details()) as $ifname) {
-    if (strpos($ifname, '_wlan') !== false && !in_array($ifname, $ifnames)) {
+    if (str_contains($ifname, '_wlan') && !in_array($ifname, $ifnames)) {
         legacy_interface_destroy($ifname);
     }
 }

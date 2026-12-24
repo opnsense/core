@@ -46,8 +46,8 @@ class Gre extends BaseModel
             }
             $key = $gre->__reference;
             if (Util::isIpAddress($gre->{'local-addr'})) {
-                $proto_local = strpos($gre->{'local-addr'}, ':') === false ? "inet" : "inet6";
-                $proto_remote = strpos($gre->{'remote-addr'}, ':') === false ? "inet" : "inet6";
+                $proto_local = !str_contains($gre->{'local-addr'}, ':') ? "inet" : "inet6";
+                $proto_remote = !str_contains($gre->{'remote-addr'}, ':') ? "inet" : "inet6";
                 if ($proto_local != $proto_remote) {
                     $messages->appendMessage(
                         new Message(
@@ -57,8 +57,8 @@ class Gre extends BaseModel
                     );
                 }
             }
-            $proto_tun_local = strpos($gre->{'tunnel-local-addr'}, ':') === false ? "inet" : "inet6";
-            $proto_tun_remote = strpos($gre->{'tunnel-remote-addr'}, ':') === false ? "inet" : "inet6";
+            $proto_tun_local = !str_contains($gre->{'tunnel-local-addr'}, ':') ? "inet" : "inet6";
+            $proto_tun_remote = !str_contains($gre->{'tunnel-remote-addr'}, ':') ? "inet" : "inet6";
             if ($proto_tun_local != $proto_tun_remote) {
                 $messages->appendMessage(
                     new Message(

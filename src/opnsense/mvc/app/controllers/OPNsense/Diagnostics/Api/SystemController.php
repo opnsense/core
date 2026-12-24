@@ -96,7 +96,7 @@ class SystemController extends ApiControllerBase
         $current = preg_split('/\.0|[p_]/', $product['product_version'])[0];
 
         /* information from changelog, more accurate for production release */
-        $from_changelog = strpos($product['product_id'], '-devel') === false &&
+        $from_changelog = !str_contains($product['product_id'], '-devel') &&
             !empty($product['product_latest']) &&
             $product['product_latest'] != $current;
 

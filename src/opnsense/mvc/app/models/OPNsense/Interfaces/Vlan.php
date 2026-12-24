@@ -59,7 +59,7 @@ class Vlan extends BaseModel
                 // perform plugin specific validations
                 switch ($node->getInternalXMLTagName()) {
                     case 'vlanif':
-                        $prefix = (strpos((string)$parent->if, 'vlan') === false ? 'vlan' : 'qinq');
+                        $prefix = (!str_contains((string)$parent->if, 'vlan') ? 'vlan' : 'qinq');
                         if ((string)$node == "{$parent->if}_vlan{$parent->tag}") {
                             // legacy device name
                             break;

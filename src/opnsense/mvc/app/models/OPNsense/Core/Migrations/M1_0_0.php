@@ -43,7 +43,7 @@ class M1_0_0 extends BaseModelMigration
             return;
         }
         if ((empty((string)$model->type) || (string)$model->type == 'devel') && !empty((string)$model->mirror)) {
-            $is_business = strpos((string)$model->mirror, 'opnsense-update.deciso.com') !== false;
+            $is_business = str_contains((string)$model->mirror, 'opnsense-update.deciso.com');
             if ($is_business) {
                 $model->type = 'business';
                 $model->flavour = 'latest';

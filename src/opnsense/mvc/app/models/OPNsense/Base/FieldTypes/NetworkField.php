@@ -156,7 +156,7 @@ class NetworkField extends BaseSetField
             }
 
             // split network
-            if (strpos($value, "/") !== false) {
+            if (str_contains($value, "/")) {
                 if ($this->internalNetMaskAllowed === false) {
                     return false;
                 } else {
@@ -168,7 +168,7 @@ class NetworkField extends BaseSetField
                     } else {
                         $mask = $parts[1];
                         $value = $parts[0];
-                        if (strpos($parts[0], ":") !== false) {
+                        if (str_contains($parts[0], ":")) {
                             // probably ipv6, mask must be between 0..128
                             if ($mask < 0 || $mask > 128) {
                                 return false;

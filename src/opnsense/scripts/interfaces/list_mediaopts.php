@@ -33,7 +33,7 @@ function get_options()
 {
     $result = [];
     foreach (legacy_interfaces_details() as $ifname => $ifdata) {
-        if (!empty($ifdata['supported_media']) && strpos($ifname, '_wlan') === false) {
+        if (!empty($ifdata['supported_media']) && !str_contains($ifname, '_wlan')) {
             foreach ($ifdata['supported_media'] as $item) {
                 if (!isset($result[$item])) {
                     $result[$item] = ['ifs' => [], 'value' => $item];

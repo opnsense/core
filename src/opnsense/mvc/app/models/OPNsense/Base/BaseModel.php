@@ -169,7 +169,7 @@ abstract class BaseModel
             $xmlNodeType = $xmlNode->attributes()["type"];
             if (!empty($xmlNodeType)) {
                 // construct field type object
-                if (strpos($xmlNodeType, "\\") !== false) {
+                if (str_contains($xmlNodeType, "\\")) {
                     // application specific field type contains path separator
                     if (str_starts_with($xmlNodeType, ".\\")) {
                         // use current namespace (.\Class)

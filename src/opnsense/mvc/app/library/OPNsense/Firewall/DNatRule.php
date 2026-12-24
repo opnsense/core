@@ -106,7 +106,7 @@ class DNatRule extends Rule
                 } elseif (!Util::isIpAddress($rule['external']) && !Util::isSubnet($rule['external'])) {
                     $rule['disabled'] = true;
                     $this->log("Invalid address {$rule['external']}");
-                } elseif (strpos($rule['external'], '/') === false && strpos($rule['from'], '/') !== false) {
+                } elseif (!str_contains($rule['external'], '/') && str_contains($rule['from'], '/')) {
                     $rule['external'] .= "/" . explode('/', $rule['from'])[1];
                 }
             }

@@ -96,7 +96,7 @@ class Local extends Base implements IAuthConnector
                     // passwords should at least contain 3 of the 4 available character types
                     $result[] = gettext("Password should contain at least 3 of the 4 different character groups" .
                                         " (lowercase, uppercase, number, special)");
-                } elseif (strpos($new_password, $username) !== false) {
+                } elseif (str_contains($new_password, $username)) {
                     $result[] = gettext("The username may not be a part of the password");
                 }
             }

@@ -49,8 +49,8 @@ class DHCRelay extends BaseModel
             }
 
             /* single pass lookup for each special IP delimiter beats looping over entries */
-            $v4 = strpos((string)$node, '.') !== false;
-            $v6 = strpos((string)$node, ':') !== false;
+            $v4 = str_contains((string)$node, '.');
+            $v6 = str_contains((string)$node, ':');
 
             if ($validateFullModel || $node->isFieldChanged()) {
                 if ($v4 && $v6) {

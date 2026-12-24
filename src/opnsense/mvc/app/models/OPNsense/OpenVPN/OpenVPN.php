@@ -82,7 +82,7 @@ class OpenVPN extends BaseModel
                             new Message(gettext('At least one IPv4 or IPv6 tunnel network is required.'), $key . '.server_ipv6')
                         );
                     }
-                    if (!$instance->server->isEmpty() && strpos((string)$instance->server, '/') !== false) {
+                    if (!$instance->server->isEmpty() && str_contains((string)$instance->server, '/')) {
                         if (
                             explode('/', (string)$instance->server)[1] > 29 && !(
                             (string)$instance->dev_type == 'tun' && (string)$instance->topology == 'p2p'
@@ -165,7 +165,7 @@ class OpenVPN extends BaseModel
                         $key . ".auth-gen-token-secret"
                     ));
                 }
-                if (!$instance->{'port-share'}->isEmpty() && strpos($instance->proto, 'tcp') === false) {
+                if (!$instance->{'port-share'}->isEmpty() && !str_contains($instance->proto, 'tcp')) {
                     $messages->appendMessage(new Message(
                         gettext('Port sharing is only supported when using tcp.'),
                         $key . ".port-share"
@@ -194,7 +194,7 @@ class OpenVPN extends BaseModel
                 ));
             }
 
-            if ($instance->dev_type == 'ovpn' && strpos($instance->proto, 'udp') === false) {
+            if ($instance->dev_type == 'ovpn' && !str_contains($instance->proto, 'udp')) {
                 $messages->appendMessage(new Message(
                     gettext('DCO type instances only support UDP mode.'),
                     $key . ".proto"
@@ -264,7 +264,7 @@ class OpenVPN extends BaseModel
                 $f1 = $type . '_network';
                 $f2 = $type . '_networkv6';
                 foreach (explode(',', (string)$cso->{$type . '_networks'}) as $item) {
-                    if (strpos($item, ":") === false) {
+                    if (!str_contains($item, ":")) {
                         $target_fieldname = $f1;
                     } else {
                         $target_fieldname = $f2;
@@ -804,7 +804,7 @@ class OpenVPN extends BaseModel
                     foreach (explode(',', (string)$node->$type) as $item) {
                         if (empty($item)) {
                             continue;
-                        } elseif (strpos($item, ":") === false) {
+                        } elseif (!str_contains($item, ":")) {
                             $parts = explode('/', (string)$item);
                             $item = $parts[0] . " " . Util::CIDRToMask($parts[1] ?? '32');
                             $target_fieldname = "route";

@@ -80,7 +80,7 @@ function wg_start($server, $fhandle, $ifaddrs, $ifcfgflag = 'up', $reload = fals
         if (isset($thisaddrs[$key])) {
             continue;
         }
-        $proto = strpos($alias, ':') === false ? "inet" : "inet6";
+        $proto = !str_contains($alias, ':') ? "inet" : "inet6";
         mwexecf('/sbin/ifconfig %s %s %s alias', [$server->interface, $proto, $alias]);
     }
     if (!empty((string)$server->mtu)) {
@@ -103,7 +103,7 @@ function wg_start($server, $fhandle, $ifaddrs, $ifcfgflag = 'up', $reload = fals
 
         /* calculate subnets to skip because these are automatically attached by instance address */
         foreach ($server->tunneladdress->getValues() as $alias) {
-            $ipproto = strpos($alias, ':') === false ? 'inet' : 'inet6';
+            $ipproto = !str_contains($alias, ':') ? 'inet' : 'inet6';
             $alias = explode('/', $alias);
             $alias = ($ipproto == 'inet' ? gen_subnet($alias[0], $alias[1]) :
                 gen_subnetv6($alias[0], $alias[1])) . "/{$alias[1]}";
@@ -115,7 +115,7 @@ function wg_start($server, $fhandle, $ifaddrs, $ifcfgflag = 'up', $reload = fals
                 continue;
             }
             foreach ($client->tunneladdress->getValues() as $address) {
-                $ipproto = strpos($address, ":") === false ? "inet" :  "inet6";
+                $ipproto = !str_contains($address, ":") ? "inet" :  "inet6";
                 $address = explode('/', $address);
                 $address = ($ipproto == 'inet' ? gen_subnet($address[0], $address[1]) :
                     gen_subnetv6($address[0], $address[1])) . "/{$address[1]}";
@@ -138,7 +138,7 @@ function wg_start($server, $fhandle, $ifaddrs, $ifcfgflag = 'up', $reload = fals
         }
     } elseif (!empty((string)$server->gateway)) {
         /* Only bind the gateway ip to the tunnel */
-        $ipprefix = strpos($server->gateway, ":") === false ? "-4" :  "-6";
+        $ipprefix = !str_contains($server->gateway, ":") ? "-4" :  "-6";
         mwexecf('/sbin/route -q -n add %s %s -iface %s', [$ipprefix, $server->gateway, $server->interface]);
     }
 

@@ -67,7 +67,7 @@ class UsernameField extends BaseField
                         /* same as previous mask handling in TextField */
                         $failed = $matches[0] != $data;
                     }
-                } elseif (strpos($data, '@') !== false) {
+                } elseif (str_contains($data, '@')) {
                     /* when an @ is offered, we assume an email address which has more constraints */
                     $failed = !preg_match('/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i', $data);
                 } elseif (preg_match("/^[a-z0-9\.\-_@]{1,320}$/i", $data, $matches)) {

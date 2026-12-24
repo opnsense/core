@@ -50,7 +50,7 @@ class M1_0_1 extends BaseModelMigration
 
                 /* Backwards compatibility for records created before introducing RR types. */
                 if (!isset($old_host->rr)) {
-                    $old_host->rr = (strpos($old_host->ip, ':') !== false) ? 'AAAA' : 'A';
+                    $old_host->rr = (str_contains($old_host->ip, ':')) ? 'AAAA' : 'A';
                 }
 
                 $host_data = [
@@ -63,7 +63,7 @@ class M1_0_1 extends BaseModelMigration
                     'mx' => $old_host->rr == 'MX' ? $old_host->mx : null,
                     'description' => !empty($old_host->descr) ? substr($old_host->descr, 0, 255) : null
                 ];
-                if (strpos($host_data['hostname'], '_') !== false) {
+                if (str_contains($host_data['hostname'], '_')) {
                     // legacy module accepted invalid hostnames with underscores.
                     $host_data['enabled'] = 0;
                     $host_data['hostname'] = str_replace('_', 'x', $host_data['hostname']);
