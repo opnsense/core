@@ -275,7 +275,7 @@ class ACL
                 yield [$urlmask, []];
             }
         }
-        foreach ($this->userDatabase[$username]["groups"] as $itemkey => $group) {
+        foreach ($this->userDatabase[$username]["groups"] as $group) {
             if (array_key_exists($group, $this->allGroupPrivs)) {
                 foreach ($this->allGroupPrivs[$group]['priv'] as $privset) {
                     foreach ($privset as $urlmask) {
@@ -302,7 +302,7 @@ class ACL
                 }
             }
             // fetch masks from assigned groups
-            foreach ($this->userDatabase[$username]["groups"] as $itemkey => $group) {
+            foreach ($this->userDatabase[$username]["groups"] as $group) {
                 if (array_key_exists($group, $this->allGroupPrivs)) {
                     if (!$this->isAddressAllowed($group, $remote_addr)) {
                         continue; /* skip not allowed */

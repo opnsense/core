@@ -357,7 +357,7 @@ class OpenVPN extends BaseModel
                 }
             }
         }
-        foreach ($this->Instances->Instance->iterateItems() as $node_uuid => $node) {
+        foreach ($this->Instances->Instance->iterateItems() as $node) {
             if (!$node->enabled->isEmpty()) {
                 return true;
             }
@@ -371,7 +371,7 @@ class OpenVPN extends BaseModel
     public function serverDevices()
     {
         $result = [];
-        foreach ($this->Instances->Instance->iterateItems() as $node_uuid => $node) {
+        foreach ($this->Instances->Instance->iterateItems() as $node) {
             if (!$node->enabled->isEmpty() && (string)$node->role == 'server') {
                 $result[(string)$node->__devname] = [
                     'descr' => (string)$node->description ?? '',

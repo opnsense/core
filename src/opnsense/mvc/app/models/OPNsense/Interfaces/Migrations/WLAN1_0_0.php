@@ -60,7 +60,7 @@ class WLAN1_0_0 extends BaseModelMigration
         foreach ($model->clone->iterateItems() as $clone) {
             $targets[$clone->cloneif->getValue()] = $clone;
         }
-        foreach ($config->interfaces->children() as $key => $ifnode) {
+        foreach ($config->interfaces->children() as $ifnode) {
             $target = $targets[(string)$ifnode->if] ?? null;
             if ($target === null || !isset($ifnode->wireless)) {
                 continue;

@@ -185,7 +185,7 @@ class M1_0_0 extends BaseModelMigration
             'rasamednsasdhcp6',
         ];
 
-        foreach ($legacy as $key => $node) {
+        foreach ($legacy as $node) {
             foreach ($remove as $_remove) {
                 unset($node->$_remove);
             }

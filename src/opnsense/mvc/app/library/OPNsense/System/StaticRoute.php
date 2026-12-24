@@ -308,7 +308,7 @@ class StaticRoute
     public function getMonitorStatus()
     {
         $procs = static::getMonitorProcesses();
-        foreach ($this->getGateways()->gatewaysIndexedByName() as $name => $gwitem) {
+        foreach ($this->getGateways()->gatewaysIndexedByName() as $gwitem) {
             foreach (['monitor', 'gateway'] as $key) {
                 /* add link-local scope where missing */
                 if (!empty($gwitem[$key]) && Util::isLinkLocal($gwitem[$key]) && strpos($gwitem[$key], '%') === false) {

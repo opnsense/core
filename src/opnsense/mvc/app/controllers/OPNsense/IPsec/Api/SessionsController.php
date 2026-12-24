@@ -140,7 +140,7 @@ class SessionsController extends ApiControllerBase
         if (!empty($data[$selected_conn]) && !empty($data[$selected_conn]['sas'])) {
             foreach ($data[$selected_conn]['sas'] as $sa) {
                 if (!empty($sa['child-sas'])) {
-                    foreach ($sa['child-sas'] as $conn => $csa) {
+                    foreach ($sa['child-sas'] as $csa) {
                         $record = $csa;
                         $record['remote-host'] = $sa['remote-host'];
                         if (!empty($reqids[$csa['reqid']])) {

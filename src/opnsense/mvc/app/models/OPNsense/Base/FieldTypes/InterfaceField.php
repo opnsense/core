@@ -67,7 +67,7 @@ class InterfaceField extends BaseListField
         $physicalInterfaces = [];
         $configObj = Config::getInstance()->object();
         if (!empty($configObj->laggs)) {
-            foreach ($configObj->laggs->children() as $key => $lagg) {
+            foreach ($configObj->laggs->children() as $lagg) {
                 if (!empty($lagg->members)) {
                     foreach (explode(',', $lagg->members) as $interface) {
                         if (!isset($physicalInterfaces[$interface])) {
@@ -90,7 +90,7 @@ class InterfaceField extends BaseListField
         $physicalInterfaces = [];
         $configObj = Config::getInstance()->object();
         if (!empty($configObj->vlans)) {
-            foreach ($configObj->vlans->children() as $key => $vlan) {
+            foreach ($configObj->vlans->children() as $vlan) {
                 if (!isset($physicalInterfaces[(string)$vlan->if])) {
                     $physicalInterfaces[(string)$vlan->if] = [];
                 }

@@ -185,7 +185,7 @@ class BaseModelTest extends \PHPUnit\Framework\TestCase
         $this->expectException(\OPNsense\Base\ValidationException::class);
         $this->expectExceptionMessage('Not a valid number.');
         // replace all numbers
-        foreach (self::$model->arraytypes->item->iterateItems() as $nodeid => $node) {
+        foreach (self::$model->arraytypes->item->iterateItems() as $node) {
             $node->number = "XXX";
         }
         self::$model->serializeToConfig();
@@ -228,7 +228,7 @@ class BaseModelTest extends \PHPUnit\Framework\TestCase
     {
         $data = array();
         $i = 100;
-        foreach (self::$model->arraytypes->item->iterateItems() as $nodeid => $node) {
+        foreach (self::$model->arraytypes->item->iterateItems() as $node) {
             $data[$node->__reference] = $i;
             $i++;
         }
@@ -237,7 +237,7 @@ class BaseModelTest extends \PHPUnit\Framework\TestCase
             $node->setNodes(array('number' => $value));
         }
 
-        foreach (self::$model->arraytypes->item->iterateItems() as $nodeid => $node) {
+        foreach (self::$model->arraytypes->item->iterateItems() as $node) {
             $this->assertGreaterThan(99, (string)$node->number);
         }
     }
@@ -259,7 +259,7 @@ class BaseModelTest extends \PHPUnit\Framework\TestCase
         $this->expectException(\OPNsense\Base\ValidationException::class);
         $this->expectExceptionMessage('Number should be unique.');
         $count = 2;
-        foreach (self::$model->arraytypes->item->iterateItems() as $nodeid => $node) {
+        foreach (self::$model->arraytypes->item->iterateItems() as $node) {
             $count--;
             if ($count >= 0) {
                 $node->number = 999;
@@ -274,7 +274,7 @@ class BaseModelTest extends \PHPUnit\Framework\TestCase
     public function testConstraintsOk()
     {
         $count = 1;
-        foreach (self::$model->arraytypes->item->iterateItems() as $nodeid => $node) {
+        foreach (self::$model->arraytypes->item->iterateItems() as $node) {
             $count++;
             $node->number = $count;
         }

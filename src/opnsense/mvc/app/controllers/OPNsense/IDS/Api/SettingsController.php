@@ -229,7 +229,7 @@ class SettingsController extends ApiMutableModelControllerBase
         $data = json_decode($response, true);
         if ($data != null && array_key_exists("items", $data)) {
             ksort($data['items']);
-            foreach ($data['items'] as $filename => $fileinfo) {
+            foreach ($data['items'] as $fileinfo) {
                 $item = [];
                 $item['description'] = $fileinfo['description'];
                 $item['filename'] = $fileinfo['filename'];
