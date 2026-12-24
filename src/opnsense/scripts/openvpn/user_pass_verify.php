@@ -84,15 +84,23 @@ function do_auth($common_name, $serverid, $method, $auth_file)
     }
 
     $a_server = $serverid !== null ? (new OPNsense\OpenVPN\OpenVPN())->getInstanceById($serverid, 'server') : null;
+    // strict matching compares with the common name, or with the selected subject field of the client certificate
+    $match_label = 'common name';
+    $match_name = $common_name;
+    if (!empty($a_server['strictusercn_field'])) {
+        $match_label = $a_server['strictusercn_field'];
+        $match_name = (string)getenv('X509_0_' . $a_server['strictusercn_field']);
+    }
     if ($a_server == null) {
         return "OpenVPN '$serverid' was not found. Denying authentication for user {$username}";
-    } elseif (!empty($a_server['strictusercn']) && $username != $common_name) {
+    } elseif (!empty($a_server['strictusercn']) && $username != $match_name) {
         // only ignore case when explicitly set (strictusercn=2)
-        if (!($a_server['strictusercn'] == 2 && strtolower($username) == strtolower($common_name))) {
+        if (!($a_server['strictusercn'] == 2 && strtolower($username) == strtolower($match_name))) {
             return sprintf(
-                "Username does not match certificate common name (%s != %s), access denied.",
+                "Username does not match certificate %s (%s != %s), access denied.",
+                $match_label,
                 $username,
-                $common_name
+                $match_name
             );
         }
     } elseif (empty($a_server['authmode'])) {
