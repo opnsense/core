@@ -47,7 +47,7 @@ class Ntp extends Base
             'rootdisp' => 'disp',
         ];
 
-        foreach ($this->shellCmd('/usr/local/sbin/ntpq -c rv') as $idx => $item) {
+        foreach ($this->shellCmd('/usr/local/sbin/ntpq -c rv') as $item) {
             foreach (explode(',', $item) as $part) {
                 $tmp = explode('=', trim($part));
                 if (isset($fieldmap[$tmp[0]])) {

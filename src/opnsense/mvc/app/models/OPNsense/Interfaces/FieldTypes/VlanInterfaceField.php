@@ -70,7 +70,7 @@ class VlanInterfaceField extends BaseListField
                 }
             }
             // append not yet applied vlan interfaces
-            foreach ($this->getParentModel()->vlan->iterateItems() as $key => $vlan) {
+            foreach ($this->getParentModel()->vlan->iterateItems() as $vlan) {
                 if (strpos((string)$vlan->vlanif, 'qinq') === 0) {
                     continue;
                 }

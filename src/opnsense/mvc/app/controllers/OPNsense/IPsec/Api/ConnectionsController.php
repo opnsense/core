@@ -102,7 +102,7 @@ class ConnectionsController extends ApiMutableModelControllerBase
                 if ($container != null) {
                     $original_items = [];
                     $has_children = false;
-                    foreach ($container->iterateItems() as $node_uuid => $node) {
+                    foreach ($container->iterateItems() as $node) {
                         if ($node->connection == $copy_uuid) {
                             $record = [];
                             foreach ($node->iterateItems() as $key => $field) {

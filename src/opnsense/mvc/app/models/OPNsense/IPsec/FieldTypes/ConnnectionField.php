@@ -45,7 +45,7 @@ class ConnnectionField extends ArrayField
     {
         if (self::$child_data === null) {
             self::$child_data = [];
-            foreach ($this->getParentModel()->children->child->iterateItems() as $node_uuid => $node) {
+            foreach ($this->getParentModel()->children->child->iterateItems() as $node) {
                 if (empty((string)$node->enabled)) {
                     continue;
                 }

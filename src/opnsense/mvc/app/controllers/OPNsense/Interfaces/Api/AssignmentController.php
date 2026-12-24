@@ -120,7 +120,7 @@ class AssignmentController extends ApiMutableModelControllerBase
             }
             if ($cfgsection != null) {
                 $to_delete = [];
-                foreach ($cfgsection as $idx => $node) {
+                foreach ($cfgsection as $node) {
                     $ifnames = explode(',', $node->interface);
                     if (in_array($ifname, $ifnames)) {
                         $new_list = array_diff($ifnames, [$ifname]);

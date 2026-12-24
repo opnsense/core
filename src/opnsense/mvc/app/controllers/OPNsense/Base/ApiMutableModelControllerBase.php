@@ -294,7 +294,7 @@ abstract class ApiMutableModelControllerBase extends ApiControllerBase
         $result = ["result" => ""];
         $resultPrefix = empty($prefix) ? static::$internalModelName : $prefix;
         $valMsgs = $this->getModel()->performValidation($validateFullModel);
-        foreach ($valMsgs as $field => $msg) {
+        foreach ($valMsgs as $msg) {
             if ($node != null) {
                 /*
                  * Replace absolute path with attribute for relative one at 'uuid',

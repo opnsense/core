@@ -61,7 +61,7 @@ class UserController extends ApiMutableModelControllerBase
         $group_memberships = (string)$node->group_memberships;
         $this_gids = !empty($group_memberships) ? explode(',', $group_memberships) : [];
         $groupmdl = new Group();
-        foreach ($groupmdl->group->iterateItems() as $uuid => $group) {
+        foreach ($groupmdl->group->iterateItems() as $group) {
             $members = $group->member->getValues();
             if (in_array($this_uid, $members) && !in_array($group->gid, $this_gids)) {
                 unset($members[array_search($this_uid, $members)]);

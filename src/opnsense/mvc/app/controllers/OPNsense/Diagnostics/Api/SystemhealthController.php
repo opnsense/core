@@ -184,7 +184,7 @@ class SystemhealthController extends ApiMutableModelControllerBase
                 $records = $response['sets'][$detail]['ds'];
                 $response['set']['count'] = count($records);
                 $response['set']['step_size'] = $response['sets'][$detail]['step_size'];
-                foreach ($records as $key => $record) {
+                foreach ($records as $record) {
                     $response['set']['data'][] = $record;
                 }
             }

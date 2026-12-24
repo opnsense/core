@@ -81,7 +81,7 @@ class Cert extends BaseModel
                 }
                 krsort($ca_subjects);
             }
-            foreach ($ca_subjects as $caref => $item) {
+            foreach ($ca_subjects as $item) {
                 if ($this->compare_issuer($item['subject'], $cert_x509['issuer'])) {
                     $cert->caref = $item['caref'];
                     break;
