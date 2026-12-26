@@ -62,9 +62,9 @@ function get_vhid_status()
 /**
  * mimic wg-quick behaviour, but bound to our config
  */
-function wg_start($server, $fhandle, $ifcfgflag = 'up', $reload = false)
+function wg_start($server, $fhandle, $ifaddrs, $ifcfgflag = 'up', $reload = false)
 {
-    if (!does_interface_exist($server->interface)) {
+    if (!isset($ifaddrs[$server->interface->getValue()])) {
         mwexecf('/sbin/ifconfig wg create name %s', [$server->interface]);
         mwexecf('/sbin/ifconfig %s group wireguard', [$server->interface]);
         $reload = true;
@@ -72,7 +72,14 @@ function wg_start($server, $fhandle, $ifcfgflag = 'up', $reload = false)
 
     mwexecf('/usr/bin/wg syncconf %s %s', [$server->interface, $server->cnfFilename]);
 
+    $thisaddrs = $ifaddrs[$server->interface->getValue()] ?? [];
+    /* add missing addresses, additional addresses should't exist as this would reconfigure the interface  */
     foreach ($server->tunneladdress->getValues() as $alias) {
+        [$address, $bits] = explode('/', $alias);
+        $key = inet_pton($address) . '/' . (int)$bits;
+        if (isset($thisaddrs[$key])) {
+            continue;
+        }
         $proto = strpos($alias, ':') === false ? "inet" : "inet6";
         mwexecf('/sbin/ifconfig %s %s %s alias', [$server->interface, $proto, $alias]);
     }
@@ -154,9 +161,10 @@ function wg_start($server, $fhandle, $ifcfgflag = 'up', $reload = false)
 /**
  * stop wireguard tunnel, kill the device, the routes should drop automatically.
  */
-function wg_stop($server)
+function wg_stop($server, &$ifaddrs)
 {
-    if (does_interface_exist($server->interface)) {
+    if (isset($ifaddrs[$server->interface->getValue()])) {
+        unset($ifaddrs[$server->interface->getValue()]);
         legacy_interface_destroy($server->interface);
     }
     syslog(LOG_NOTICE, "wireguard instance {$server->name} ({$server->interface}) stopped");
@@ -219,6 +227,18 @@ if (isset($opts['h']) || empty($args) || !in_array($args[0], ['start', 'stop', '
 
     $action = $args[0];
 
+    /* collect configured interfaces and addresses */
+    $if_addrs_map = [];
+    foreach (legacy_interfaces_details() as $ifname => $payload) {
+        $if_addrs_map[$ifname] = [];
+        foreach (['ipv4', 'ipv6'] as $proto) {
+            foreach ($payload[$proto] as $addr) {
+                $key = inet_pton($addr['ipaddr']) . "/" . $addr['subnetbits']; /* normalize for ipv6 */
+                $if_addrs_map[$ifname][$key] = true;
+            }
+        }
+    }
+
     $server_devs = [];
     $fw_reload = false;
     if (!(new OPNsense\Wireguard\General())->enabled->isEmpty()) {
@@ -248,14 +268,14 @@ if (isset($opts['h']) || empty($args) || !in_array($args[0], ['start', 'stop', '
                 $ifdetails = legacy_interfaces_details((string)$node->interface);
                 switch ($action) {
                     case 'stop':
-                        wg_stop($node);
+                        wg_stop($node, $if_addrs_map);
                         break;
                     case 'start':
-                        $fw_reload = wg_start($node, $statHandle, $carp_if_flag) || $fw_reload;
+                        $fw_reload = wg_start($node, $statHandle, $if_addrs_map, $carp_if_flag) || $fw_reload;
                         break;
                     case 'restart':
-                        wg_stop($node);
-                        $fw_reload = wg_start($node, $statHandle, $carp_if_flag) || $fw_reload;
+                        wg_stop($node, $if_addrs_map);
+                        $fw_reload = wg_start($node, $statHandle, $if_addrs_map, $carp_if_flag) || $fw_reload;
                         break;
                     case 'configure':
                         $ifstatus = '-';
@@ -299,10 +319,11 @@ if (isset($opts['h']) || empty($args) || !in_array($args[0], ['start', 'stop', '
                                  */
                                 interfaces_addresses_flush((string)$node->interface, 4, $ifdetails);
                                 interfaces_addresses_flush((string)$node->interface, 6, $ifdetails);
+                                $if_addrs_map[(string)$node->interface] = []; /* flush accounting as well */
                                 $reload = true;
                             }
 
-                            $fw_reload = wg_start($node, $statHandle, $carp_if_flag, $reload) || $fw_reload;
+                            $fw_reload = wg_start($node, $statHandle, $if_addrs_map, $carp_if_flag, $reload) || $fw_reload;
                         /* when triggered via a CARP event, check our interface status [UP|DOWN] */
                         } elseif ($ifstatus != $carp_if_flag) {
                             syslog(
