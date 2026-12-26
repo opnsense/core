@@ -29,6 +29,10 @@
         $("#grid-ndp").UIBootgrid({
             search:'/api/diagnostics/interface/search_ndp/'
         });
+
+        $("#refresh").click(function() {
+            $("#grid-ndp").bootgrid("reload");
+        });
     });
 </script>
 
