@@ -15,7 +15,7 @@
 {% endif %}
             type="button">
         </button>
-        <div id="change_message_base_form" style="display: none">
+        <div class="change-message-base-form" style="display: none" role="status">
             {{ lang._(data_change_message_content | default('After changing settings, please remember to apply them.')) }}
         </div>
     </div>

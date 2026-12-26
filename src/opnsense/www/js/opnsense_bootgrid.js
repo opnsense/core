@@ -2472,7 +2472,8 @@ class UIBootgrid {
     * animate alert when saved
     */
     showSaveAlert() {
-        $(document).trigger("settings-changed");
+        const applyScope = this.$element.closest('[data-apply-scope]').data('apply-scope');
+        $(document).trigger("settings-changed", [applyScope]);
 
         // XXX backwards compatibility
         let editAlert = this.$compatElement.attr('data-editAlert');
