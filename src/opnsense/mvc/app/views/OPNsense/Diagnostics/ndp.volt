@@ -50,18 +50,6 @@
                     </tbody>
                 </table>
             </div>
-            <div  class="col-sm-12">
-                <div class="row">
-                    <div class="col-xs-12">
-                        <div class="pull-right">
-                            <button id="refresh" type="button" class="btn btn-default">
-                                <span>{{ lang._('Refresh') }}</span>
-                                <span class="fa fa-refresh"></span>
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            </div>
         </div>
     </div>
 </div>
