@@ -300,7 +300,7 @@ abstract class ApiMutableModelControllerBase extends ApiControllerBase
                  * Replace absolute path with attribute for relative one at 'uuid',
                  * ignore validation issues when triggered outside the node scope.
                  */
-                if (strpos($msg->getField(), $node->__reference) === false) {
+                if (!str_contains($msg->getField(), $node->__reference)) {
                     continue;
                 }
                 $fieldnm = str_replace($node->__reference, $resultPrefix, $msg->getField());
@@ -715,8 +715,8 @@ abstract class ApiMutableModelControllerBase extends ApiControllerBase
          * it should be safe to use the first one found in the header
          * (to increase compatibility with tools like Excel).
          **/
-        $sep1 = strpos($payload, ',') !== false ? strpos($payload, ',') : 9999;
-        $sep2 = strpos($payload, ';') !== false ? strpos($payload, ';') : 9999;
+        $sep1 = str_contains($payload, ',') ? strpos($payload, ',') : 9999;
+        $sep2 = str_contains($payload, ';') ? strpos($payload, ';') : 9999;
         $separator = $sep1 < $sep2 ? ',' : ';';
         fseek($stream, 0);
         $heading = [];

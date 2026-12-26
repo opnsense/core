@@ -261,7 +261,7 @@ class Plugin
         $result = "";
         foreach (explode(',', $types) as $type) {
             foreach ($this->anchors as $anchorKey => $anchor) {
-                if (strpos($anchorKey, "{$type}.{$placement}") === 0) {
+                if (str_starts_with($anchorKey, "{$type}.{$placement}")) {
                     $result .= $type == "fw" ? "" : "{$type}-";
                     $result .= "anchor \"{$anchor['name']}\"";
                     if ($anchor['quick']) {

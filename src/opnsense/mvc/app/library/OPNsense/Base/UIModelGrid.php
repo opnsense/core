@@ -148,7 +148,7 @@ class UIModelGrid
                         $searchFound = false;
                         foreach ($fields as $fieldname) {
                             $item = $row['%' . $fieldname] ?? $row[$fieldname] ?? ''; /* prefer search by description */
-                            if (!empty($item) && strpos(strtolower($item), strtolower($token)) !== false) {
+                            if (!empty($item) && str_contains(strtolower($item), strtolower($token))) {
                                 $searchFound = true;
                             }
                         }

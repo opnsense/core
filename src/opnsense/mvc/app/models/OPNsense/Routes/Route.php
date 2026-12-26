@@ -49,7 +49,7 @@ class Route extends BaseModel
             if (!$validateFullModel && !$route->isFieldChanged()) {
                 continue;
             }
-            $proto_net = strpos($route->network, ':') === false ? "inet" : "inet6";
+            $proto_net = !str_contains($route->network, ':') ? "inet" : "inet6";
             // Gateway addresses are stored in the result list received from configd.
             // Unfortunately we can't trust the config here, so we use the list results here.
             $gateways = $route->gateway->getNodeData();
@@ -63,7 +63,7 @@ class Route extends BaseModel
             if (in_array($gateway_ip, ['inet', 'inet6'])) {
                 $gateway_proto = $gateway_ip;
             } else {
-                $gateway_proto = strpos($gateway_ip, ":") !== false ? "inet6" : "inet";
+                $gateway_proto = str_contains($gateway_ip, ":") ? "inet6" : "inet";
             }
             if ($gateway_proto == 'inet6' && $proto_net == 'inet') {
                 /* allow rfc5549, sends ipv4 traffic to ipv6 next hop hardware addresss */

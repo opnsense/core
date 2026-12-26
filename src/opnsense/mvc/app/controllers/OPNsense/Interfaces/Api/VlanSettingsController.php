@@ -41,7 +41,7 @@ class VlanSettingsController extends ApiMutableModelControllerBase
     private function generateVlanIfName($current = null)
     {
         $tmp = $this->request->getPost('vlan');
-        $prefix = (strpos($tmp['if'], 'vlan') === false ? 'vlan' : 'qinq');
+        $prefix = (!str_contains($tmp['if'], 'vlan') ? 'vlan' : 'qinq');
         if (!empty($tmp['vlanif'])) {
             // user provided vlan name, field validation applies so we may just paste it in here
             return $tmp['vlanif'];
@@ -49,8 +49,8 @@ class VlanSettingsController extends ApiMutableModelControllerBase
             /* keep legacy naming */
             return "{$tmp['if']}_vlan{$tmp['tag']}";
         } elseif (
-            $current != null && strpos((string)$current->vlanif, '_vlan') === false &&
-            strpos((string)$current->vlanif, $prefix) === 0
+            $current != null && !str_contains((string)$current->vlanif, '_vlan') &&
+            str_starts_with((string)$current->vlanif, $prefix)
         ) {
             /* new naming convention and same type, name stays the same */
             return (string)$current->vlanif;

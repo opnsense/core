@@ -212,7 +212,7 @@ class IPsecProposalField extends BaseListField
                 foreach (['sha256', 'sha384', 'sha512', 'aesxcbc'] as $intalg) {
                     foreach ($dhgroups as $dhgroup => $descr) {
                         $cipher = "{$encalg}-{$intalg}-{$dhgroup}";
-                        if (strpos($encalg, 'gcm') !== false && $this->phase != '1') {
+                        if (str_contains($encalg, 'gcm') && $this->phase != '1') {
                             /* only relevant for phase 2 entries, see comment in AeadPhase1() */
                             $gcm_prf_options[$cipher] = [
                                 'value' => $cipher . " [{$descr}]",

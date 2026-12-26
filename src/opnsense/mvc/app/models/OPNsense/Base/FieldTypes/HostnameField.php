@@ -155,9 +155,9 @@ class HostnameField extends BaseSetField
                     // set filter options
                     $filterOptDomain = $sender->internalIsDNSName ? 0 : FILTER_FLAG_HOSTNAME;
                     $val_is_ip = filter_var($value, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4 | FILTER_FLAG_IPV6) !== false;
-                    if ($sender->internalFqdnWildcardAllowed && substr($value, 0, 2) == '*.') {
+                    if ($sender->internalFqdnWildcardAllowed && str_starts_with($value, '*.')) {
                         $value = substr($value, 2);
-                    } elseif ($sender->internalZoneRootAllowed && substr($value, 0, 2) == '@.') {
+                    } elseif ($sender->internalZoneRootAllowed && str_starts_with($value, '@.')) {
                         $value = substr($value, 2);
                     }
 

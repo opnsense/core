@@ -128,8 +128,8 @@ class AliasUtilController extends ApiControllerBase
                 // XXX: addresses from "pfctl -t xxx -T show" don't always match our input, we probably need a
                 //      better address matching at some point in time.
                 $items = !empty((string)$cnfAlias->content) ? explode("\n", $cnfAlias->content) : array();
-                if (strpos($address, "/") === false) {
-                    $address_mask = $address . "/" . (strpos($address, ":") !== false ? '128' : '32');
+                if (!str_contains($address, "/")) {
+                    $address_mask = $address . "/" . (str_contains($address, ":") ? '128' : '32');
                 } else {
                     $address_mask = $address;
                 }
@@ -176,9 +176,9 @@ class AliasUtilController extends ApiControllerBase
             if ($cnfAlias !== null && in_array($cnfAlias->type, array('host', 'network'))) {
                 // update local administration, add address when not found for static types
                 $items = !empty((string)$cnfAlias->content) ? explode("\n", $cnfAlias->content) : array();
-                if (strpos($address, "/") === false && $cnfAlias->type == 'network') {
+                if (!str_contains($address, "/") && $cnfAlias->type == 'network') {
                     // add mask
-                    $address .= "/" . (strpos($address, ":") !== false ? '128' : '32');
+                    $address .= "/" . (str_contains($address, ":") ? '128' : '32');
                 }
                 if (array_search($address, $items) === false) {
                     $items[] = $address;

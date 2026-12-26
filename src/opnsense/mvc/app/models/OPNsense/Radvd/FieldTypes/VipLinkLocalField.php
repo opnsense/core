@@ -44,8 +44,8 @@ class VipLinkLocalField extends BaseField
 
     private function isValidLinkLocalAddress(string $addr): bool
     {
-        return strpos($addr, '%') === false &&
-            strpos($addr, '/') === false &&
+        return !str_contains($addr, '%') &&
+            !str_contains($addr, '/') &&
             Util::isIpv6Address($addr) &&
             Util::isLinkLocal($addr);
     }

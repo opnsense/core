@@ -154,7 +154,7 @@ class Backend
         while (is_resource($stream)) {
             $resp = $resp . stream_get_contents($stream);
 
-            if (strpos($resp, $endOfStream) !== false) {
+            if (str_contains($resp, $endOfStream)) {
                 // end of stream detected, exit
                 break;
             }
@@ -171,7 +171,7 @@ class Backend
 
         if (
             strlen($resp) >= strlen($errorOfStream) &&
-            substr($resp, 0, strlen($errorOfStream)) == $errorOfStream
+            str_starts_with($resp, $errorOfStream)
         ) {
             return '';
         }

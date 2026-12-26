@@ -54,7 +54,7 @@ class M1_0_2 extends BaseModelMigration
 
         $keys = [];
         foreach ($cnf->ipsec->children() as $key => $value) {
-            if (strpos($key, 'ipsec_') === 0 && strlen($key) == 9) {
+            if (str_starts_with($key, 'ipsec_') && strlen($key) == 9) {
                 $log_item = substr($key, 6);
                 $model->charon->syslog->daemon->$log_item = (string)$value;
                 $keys[] = $key;

@@ -84,7 +84,7 @@ class Filter extends BaseModel
                     }
                     // validate protocol family
                     $dest_is_addr = Util::isSubnet($rule->destination_net) || Util::isIpAddress($rule->destination_net);
-                    $dest_proto = strpos($rule->destination_net, ':') === false ? "inet" : "inet6";
+                    $dest_proto = !str_contains($rule->destination_net, ':') ? "inet" : "inet6";
                     if ($dest_is_addr && $dest_proto != $rule->ipprotocol) {
                         $messages->appendMessage(new Message(
                             gettext("Destination address type should match selected TCP/IP protocol version."),
@@ -92,7 +92,7 @@ class Filter extends BaseModel
                         ));
                     }
                     $src_is_addr = Util::isSubnet($rule->source_net) || Util::isIpAddress($rule->source_net);
-                    $src_proto = strpos($rule->source_net, ':') === false ? "inet" : "inet6";
+                    $src_proto = !str_contains($rule->source_net, ':') ? "inet" : "inet6";
                     if ($src_is_addr && $src_proto != $rule->ipprotocol) {
                         $messages->appendMessage(new Message(
                             gettext("Source address type should match selected TCP/IP protocol version."),
@@ -102,7 +102,7 @@ class Filter extends BaseModel
                     // when multiple values are offered for source/destination, prevent "any" being used in combination
                     foreach (['source_net', 'destination_net'] as $fieldname) {
                         if (
-                            strpos($rule->$fieldname, ',') !== false &&
+                            str_contains($rule->$fieldname, ',') &&
                             in_array('any', explode(',', $rule->$fieldname))
                         ) {
                             $messages->appendMessage(new Message(
@@ -126,13 +126,13 @@ class Filter extends BaseModel
                         ));
                     }
 
-                    if (strpos($rule->source_net, ',') !== false && $rule->source_not == '1') {
+                    if (str_contains($rule->source_net, ',') && $rule->source_not == '1') {
                         $messages->appendMessage(new Message(
                             gettext("Inverting sources is only allowed for single targets to avoid mis-interpretations"),
                             $rule->source_not->__reference
                         ));
                     }
-                    if (strpos($rule->destination_net, ',') !== false && $rule->destination_not == '1') {
+                    if (str_contains($rule->destination_net, ',') && $rule->destination_not == '1') {
                         $messages->appendMessage(new Message(
                             gettext("Inverting destinations is only allowed for single targets to avoid mis-interpretations"),
                             $rule->destination_not->__reference
@@ -176,7 +176,7 @@ class Filter extends BaseModel
                             ));
                         }
                         $target_is_addr = Util::isSubnet($rule->target) || Util::isIpAddress($rule->target);
-                        $target_proto = strpos($rule->target, ':') === false ? "inet" : "inet6";
+                        $target_proto = !str_contains($rule->target, ':') ? "inet" : "inet6";
                         if ($target_is_addr && $target_proto != $rule->ipprotocol) {
                             $messages->appendMessage(new Message(
                                 gettext("Target address type should match selected TCP/IP protocol version."),
@@ -415,7 +415,7 @@ class Filter extends BaseModel
                 foreach (['source_net', 'destination_net', 'external'] as $fieldname) {
                     $subnets[$fieldname] = null;
                     if (Util::isSubnet($rule->$fieldname) || Util::isIpAddress($rule->$fieldname)) {
-                        $ipprotos[$fieldname] = strpos($rule->$fieldname, ':') === false ? "inet" : "inet6";
+                        $ipprotos[$fieldname] = !str_contains($rule->$fieldname, ':') ? "inet" : "inet6";
                         $subnet_default = $ipprotos[$fieldname] == 'inet' ? '32' : '128';
                         $subnets[$fieldname] = explode('/', $rule->$fieldname . '/' . $subnet_default)[1];
                     }

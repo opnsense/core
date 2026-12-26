@@ -80,7 +80,7 @@ class LeasesController extends ApiControllerBase
 
         foreach ((new Dnsmasq())->hosts->iterateItems() as $host) {
             // Exclude '*' and other non-unique matches
-            if (!$host->client_id->isEmpty() && strpos($host->client_id->getValue(), ':') !== false) {
+            if (!$host->client_id->isEmpty() && str_contains($host->client_id->getValue(), ':')) {
                 $reservedKeys['client_id'][strtolower($host->client_id->getValue())] = true;
             }
 

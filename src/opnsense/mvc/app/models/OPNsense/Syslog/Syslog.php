@@ -57,7 +57,7 @@ class Syslog extends BaseModel
                         // protocol family check
                         if (in_array($transport, ['udp4', 'udp6', 'tcp4', 'tcp6', 'tls4', 'tls6'])) {
                             $ipproto = ((string)$parentNode->transport)[3];
-                            $hostproto = strpos((string)$parentNode->hostname, ":") === false ? "4" : "6";
+                            $hostproto = !str_contains((string)$parentNode->hostname, ":") ? "4" : "6";
                             if (Util::isIpAddress((string)$parentNode->hostname) && $ipproto != $hostproto) {
                                 $messages->appendMessage(new Message(
                                     gettext("Transport protocol does not match address in hostname"),

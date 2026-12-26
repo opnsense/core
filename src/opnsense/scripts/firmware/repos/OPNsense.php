@@ -40,7 +40,7 @@ $url_sub = '';
 $frmt = ['/usr/local/sbin/opnsense-update -sd -A %s'];
 $args = [shell_safe('opnsense-version -x')]; /* calculate the effective ABI */
 
-if (strpos((string)$config->system->firmware->subscription, '-') !== false) {
+if (str_contains((string)$config->system->firmware->subscription, '-')) {
     /*
      * Append the subscription to the URL here since it is not part
      * of the mirror selection.  This only ever works if the mirror

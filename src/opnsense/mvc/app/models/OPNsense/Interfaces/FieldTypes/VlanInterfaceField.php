@@ -53,8 +53,8 @@ class VlanInterfaceField extends BaseListField
             if (!empty($ifconfig)) {
                 foreach ($ifconfig as $ifname => $details) {
                     if (
-                        strpos($ifname, "qinq") === 0 || strpos($ifname, "lo") === 0 || strpos($ifname, "enc") === 0 ||
-                        strpos($ifname, "pflog") === 0 || strpos($ifname, "pfsync") === 0 ||
+                        str_starts_with($ifname, "qinq") || str_starts_with($ifname, "lo") || str_starts_with($ifname, "enc") ||
+                        str_starts_with($ifname, "pflog") || str_starts_with($ifname, "pfsync") ||
                         in_array('pointopoint', $details['flags'])
                     ) {
                         continue;
@@ -71,7 +71,7 @@ class VlanInterfaceField extends BaseListField
             }
             // append not yet applied vlan interfaces
             foreach ($this->getParentModel()->vlan->iterateItems() as $key => $vlan) {
-                if (strpos((string)$vlan->vlanif, 'qinq') === 0) {
+                if (str_starts_with((string)$vlan->vlanif, 'qinq')) {
                     continue;
                 }
                 self::$interface_devices[(string)$vlan->vlanif] = sprintf(

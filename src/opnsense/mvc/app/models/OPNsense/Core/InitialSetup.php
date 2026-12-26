@@ -505,7 +505,7 @@ class InitialSetup extends BaseModel
             $rootuser = $usermdl->getUserByName('root');
             if ($rootuser) {
                 $hash = $usermdl->generatePasswordHash((string)$this->password);
-                if ($hash !== false && strpos($hash, '$') === 0) {
+                if ($hash !== false && str_starts_with($hash, '$')) {
                     $rootuser->password = $hash;
                     $usermdl->serializeToConfig(false, true);
                 }

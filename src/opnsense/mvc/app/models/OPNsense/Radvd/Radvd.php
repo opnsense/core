@@ -64,7 +64,7 @@ class Radvd extends BaseModel
 
             if (!$entry->nat64prefix->isEmpty()) {
                 $prefix = $entry->nat64prefix->getValue();
-                if (strpos($prefix, '/') !== false) {
+                if (str_contains($prefix, '/')) {
                     $prefix = explode('/', $prefix);
                     switch ($prefix[1]) {
                         case '32':

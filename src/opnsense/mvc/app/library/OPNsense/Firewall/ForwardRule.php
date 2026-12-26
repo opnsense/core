@@ -134,7 +134,7 @@ class ForwardRule extends Rule
                 } elseif (Util::isPort($tmp['local-port'])) {
                     $tmp['localport'] = $tmp['local-port'];
                     if (
-                        !empty($tmp['to_port']) && strpos($tmp['to_port'], ':') !== false &&
+                        !empty($tmp['to_port']) && str_contains($tmp['to_port'], ':') &&
                         ctype_digit($tmp['local-port'])
                     ) {
                         $to_ports = explode(':', $tmp['to_port']);

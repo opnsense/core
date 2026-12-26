@@ -33,7 +33,7 @@ class Mbuf extends Base
     public function run()
     {
         foreach ($this->shellCmd('/usr/bin/netstat -m') as $line) {
-            if (strpos($line, 'mbuf clusters in use') !== false) {
+            if (str_contains($line, 'mbuf clusters in use')) {
                 $tmp = explode('/', explode(' ', $line)[0]);
                 return [
                     'current' => $tmp[0],

@@ -259,7 +259,7 @@ class FirmwareController extends ApiMutableModelControllerBase
                 $active_status = 'upgrade';
             }
 
-            $subscription = strpos($response['product']['product_mirror'], '${SUBSCRIPTION}') !== false;
+            $subscription = str_contains($response['product']['product_mirror'], '${SUBSCRIPTION}');
 
             if (array_key_exists('connection', $response) && $response['connection'] == 'unresolved') {
                 $response['status_msg'] = gettext('No address record found for the selected mirror.');
@@ -756,9 +756,9 @@ class FirmwareController extends ApiMutableModelControllerBase
 
         if ($cmd_result == null) {
             $result['status'] = 'error';
-        } elseif (strpos($cmd_result, '***DONE***') !== false) {
+        } elseif (str_contains($cmd_result, '***DONE***')) {
             $result['status'] = 'done';
-        } elseif (strpos($cmd_result, '***REBOOT***') !== false) {
+        } elseif (str_contains($cmd_result, '***REBOOT***')) {
             $result['status'] = 'reboot';
         }
 

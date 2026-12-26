@@ -46,8 +46,8 @@ class Gif extends BaseModel
             }
             $key = $gif->__reference;
             if (Util::isIpAddress($gif->{'local-addr'})) {
-                $proto_local = strpos($gif->{'local-addr'}, ':') === false ? "inet" : "inet6";
-                $proto_remote = strpos($gif->{'remote-addr'}, ':') === false ? "inet" : "inet6";
+                $proto_local = !str_contains($gif->{'local-addr'}, ':') ? "inet" : "inet6";
+                $proto_remote = !str_contains($gif->{'remote-addr'}, ':') ? "inet" : "inet6";
                 if ($proto_local != $proto_remote) {
                     $messages->appendMessage(
                         new Message(
@@ -57,8 +57,8 @@ class Gif extends BaseModel
                     );
                 }
             }
-            $proto_tun_local = strpos($gif->{'tunnel-local-addr'}, ':') === false ? "inet" : "inet6";
-            $proto_tun_remote = strpos($gif->{'tunnel-remote-addr'}, ':') === false ? "inet" : "inet6";
+            $proto_tun_local = !str_contains($gif->{'tunnel-local-addr'}, ':') ? "inet" : "inet6";
+            $proto_tun_remote = !str_contains($gif->{'tunnel-remote-addr'}, ':') ? "inet" : "inet6";
             if ($proto_tun_local != $proto_tun_remote) {
                 $messages->appendMessage(
                     new Message(

@@ -298,7 +298,7 @@ class LDAP extends Base implements IAuthConnector
             $this->ldapURLType = "SSL";
         }
 
-        $this->ldapBindURL .= strpos($config['host'], "::") !== false ? "[{$config['host']}]" : $config['host'];
+        $this->ldapBindURL .= str_contains($config['host'], "::") ? "[{$config['host']}]" : $config['host'];
         if (!empty($config['ldap_port'])) {
             $this->ldapBindURL .= ":{$config['ldap_port']}";
         }
