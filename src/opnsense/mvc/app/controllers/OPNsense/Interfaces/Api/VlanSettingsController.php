@@ -71,7 +71,7 @@ class VlanSettingsController extends ApiMutableModelControllerBase
     {
         $configHandle = Config::getInstance()->object();
         if (!empty($configHandle->interfaces)) {
-            foreach ($configHandle->interfaces->children() as $ifname => $node) {
+            foreach ($configHandle->interfaces->children() as $node) {
                 if ((string)$node->if == $if) {
                     return true;
                 }

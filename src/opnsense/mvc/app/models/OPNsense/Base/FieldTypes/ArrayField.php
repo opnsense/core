@@ -287,7 +287,7 @@ class ArrayField extends BaseField
     {
         $records = [];
         $iterator =  $include_static ? $this->iterateItems() : parent::iterateItems();
-        foreach ($iterator as $akey => $anode) {
+        foreach ($iterator as $anode) {
             $record = [];
             $reflen = strlen($anode->__reference) + 1;
             foreach ($anode->iterateRecursiveItems() as $node) {

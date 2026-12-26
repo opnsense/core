@@ -195,7 +195,7 @@ class Swanctl extends BaseModel
      */
     public function isEnabled()
     {
-        foreach ($this->Connections->Connection->iterateItems() as $node_uuid => $node) {
+        foreach ($this->Connections->Connection->iterateItems() as $node) {
             if (!empty((string)$node->enabled)) {
                 return true;
             }
@@ -336,7 +336,7 @@ class Swanctl extends BaseModel
     public function getVtiDevices()
     {
         $result = [];
-        foreach ($this->VTIs->VTI->iterateItems() as $node_uuid => $node) {
+        foreach ($this->VTIs->VTI->iterateItems() as $node) {
             if ((string)$node->origin != 'legacy' && (string)$node->enabled == '1') {
                 $inet = strpos((string)$node->tunnel_local, ':') > 0 ? 'inet6' : 'inet';
                 $result['ipsec' . (string)$node->reqid] = [
@@ -381,8 +381,8 @@ class Swanctl extends BaseModel
             'remotes' => 'remotes.remote',
         ];
         $certrefs = [];
-        foreach ($references as $key => $ref) {
-            foreach ($this->getNodeByReference($ref)->iterateItems() as $node_uuid => $node) {
+        foreach ($references as $ref) {
+            foreach ($this->getNodeByReference($ref)->iterateItems() as $node) {
                 if (empty((string)$node->enabled)) {
                     continue;
                 } elseif (!empty((string)$node->certs)) {

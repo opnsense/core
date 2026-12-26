@@ -61,7 +61,7 @@ class AliasUtilController extends ApiControllerBase
      */
     private function getAlias($name)
     {
-        foreach ($this->getModel()->aliases->alias->iterateItems() as $key => $alias) {
+        foreach ($this->getModel()->aliases->alias->iterateItems() as $alias) {
             if ((string)$alias->name == $name) {
                 return $alias;
             }

@@ -43,7 +43,7 @@ class Export extends BaseModel
      */
     public function getServer($vpnid)
     {
-        foreach ($this->servers->server->iterateItems() as $uuid => $server) {
+        foreach ($this->servers->server->iterateItems() as $server) {
             if ((string)$server->vpnid == (string)$vpnid) {
                 return $server;
             }

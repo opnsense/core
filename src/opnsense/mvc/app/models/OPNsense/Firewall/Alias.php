@@ -290,7 +290,7 @@ class Alias extends BaseModel
         }
         if (empty($this->aliasReferenceCache)) {
             // cache alias uuid references, but always validate existence before return.
-            foreach ($this->aliases->alias->iterateItems() as $uuid => $alias) {
+            foreach ($this->aliases->alias->iterateItems() as $alias) {
                 $this->aliasReferenceCache[(string)$alias->name] = $alias;
             }
         }

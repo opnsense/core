@@ -377,7 +377,7 @@ class MenuItem
         // items should be unique by id, search children for given id first
         $newMenuItem = null;
         $isNew = false;
-        foreach ($this->children as $nodeKey => $node) {
+        foreach ($this->children as $node) {
             if ($node->getId() == $id) {
                 $newMenuItem = $node;
             }
@@ -432,7 +432,7 @@ class MenuItem
 
         // when there are child nodes, add them to the new menu item
         if ($xmlNode->count() > 0) {
-            foreach ($xmlNode as $key => $node) {
+            foreach ($xmlNode as $node) {
                 $newMenuItem->addXmlNode($node);
             }
         }
@@ -456,7 +456,7 @@ class MenuItem
     public function toggleSelected($url)
     {
         $this->selected = false;
-        foreach ($this->children as $nodeId => &$node) {
+        foreach ($this->children as &$node) {
             if ($node->isVisible()) {
                 $node->toggleSelected($url);
                 if ($node->getUrl() != '') {

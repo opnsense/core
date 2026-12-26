@@ -78,7 +78,7 @@ class NetworkAliasField extends BaseListField
             }
         }
         // aliases
-        foreach (self::getArrayReference(Alias::getCachedData(), 'aliases.alias') as $uuid => $alias) {
+        foreach (self::getArrayReference(Alias::getCachedData(), 'aliases.alias') as $alias) {
             if ($alias['type'] != 'port') {
                 $data[$alias['name']] = $alias['name'];
             }

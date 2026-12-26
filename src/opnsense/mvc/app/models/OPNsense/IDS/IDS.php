@@ -52,7 +52,7 @@ class IDS extends BaseModel
     private function updateSIDlist()
     {
         if (count($this->sid_list) == 0) {
-            foreach ($this->rules->rule->iterateItems() as $NodeKey => $NodeValue) {
+            foreach ($this->rules->rule->iterateItems() as $NodeValue) {
                 $this->sid_list[(string)$NodeValue->sid] = $NodeValue;
             }
             // list of known actions and defaults
@@ -206,7 +206,7 @@ class IDS extends BaseModel
      */
     public function getFileNode($filename)
     {
-        foreach ($this->files->file->iterateItems() as $NodeKey => $NodeValue) {
+        foreach ($this->files->file->iterateItems() as $NodeValue) {
             if ($filename == $NodeValue->filename) {
                 return $NodeValue;
             }

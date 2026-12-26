@@ -82,7 +82,7 @@ class SettingsController extends ApiMutableModelControllerBase
 
                     $node->setNodes($jobInfo);
                     $valMsgs = $this->getModel()->performValidation();
-                    foreach ($valMsgs as $field => $msg) {
+                    foreach ($valMsgs as $msg) {
                         $fieldnm = str_replace($node->__reference, "job", $msg->getField());
                         $result["validations"][$fieldnm] = $msg->getMessage();
                     }

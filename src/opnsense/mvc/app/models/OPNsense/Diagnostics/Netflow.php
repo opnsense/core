@@ -48,7 +48,7 @@ class Netflow extends BaseModel
         // extended validations
         $intf_list = $egress_list = $missing = [];
 
-        foreach ($this->getFlatNodes() as $key => $node) {
+        foreach ($this->getFlatNodes() as $node) {
             if ($validateFullModel || $node->isFieldChanged()) {
                 $parentNode = $node->getParentNode();
                 $ptagname = $parentNode->getInternalXMLTagName();
