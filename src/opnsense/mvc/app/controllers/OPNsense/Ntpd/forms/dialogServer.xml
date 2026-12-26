@@ -1,0 +1,49 @@
+<form>
+    <field>
+        <id>server.hostname</id>
+        <label>Host</label>
+        <type>text</type>
+        <help>Hostname or IP address of the time server.</help>
+        <grid_view/>
+    </field>
+    <field>
+        <id>server.prefer</id>
+        <label>Prefer</label>
+        <type>checkbox</type>
+        <help>Indicates that NTP should favor the use of this server more than all others.</help>
+        <grid_view>
+            <type>boolean</type>
+            <formatter>boolean</formatter>
+        </grid_view>
+    </field>
+    <field>
+        <id>server.pool</id>
+        <label>Pool</label>
+        <type>checkbox</type>
+        <help>Marks this entry as a pool hostname, allowing NTP to resolve and use multiple servers from it.</help>
+        <grid_view>
+            <type>boolean</type>
+            <formatter>boolean</formatter>
+        </grid_view>
+    </field>
+    <field>
+        <id>server.iburst</id>
+        <label>Iburst</label>
+        <type>checkbox</type>
+        <help>Enables faster clock synchronization on startup at the expense of the peer.</help>
+        <grid_view>
+            <type>boolean</type>
+            <formatter>boolean</formatter>
+        </grid_view>
+    </field>
+    <field>
+        <id>server.noselect</id>
+        <label>Do not use</label>
+        <type>checkbox</type>
+        <help>The "do not use" option indicates that NTP should not use this server for time, but stats for this server will be collected and displayed.</help>
+        <grid_view>
+            <type>boolean</type>
+            <formatter>boolean</formatter>
+        </grid_view>
+    </field>
+</form>

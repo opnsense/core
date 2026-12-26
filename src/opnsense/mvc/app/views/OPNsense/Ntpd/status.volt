@@ -31,14 +31,14 @@
                 let result = {};
                 for (let key in meta['key']) {
                     result[key] = function (column) {
-                        return `<span class="has-tooltip" data-toggle="tooltip" title="${meta['key'][key]}">${column.title}</span>`;
+                        return `<span class="has-tooltip" data-toggle="tooltip" title="${htmlSafe(meta['key'][key])}">${column.title}</span>`;
                     };
                 }
                 return result;
             }
 
             const table = $('#ntpd-table').UIBootgrid({
-                search: '/api/ntpd/service/status',
+                search: '/api/ntpd/service/search_peers',
                 options: {
                     static: true,
                     navigation: 0,
@@ -50,11 +50,11 @@
                     formatters: {
                         status: (col, row) => {
                             const val = meta.symbols?.status?.[row.status]?.status, metaVal = meta.symbols?.status?.[row.status]?.descr;
-                            return metaVal ? `<span class="has-tooltip" data-toggle="tooltip" title="${metaVal}">${val}</span>` : val;
+                            return metaVal ? `<span class="has-tooltip" data-toggle="tooltip" title="${htmlSafe(metaVal)}">${val}</span>` : val;
                         },
                         type: (col, row) => {
                             const val = row[col.id], metaVal = meta.symbols?.connection_type?.[row.type];
-                            return metaVal ? `<span class="has-tooltip" data-toggle="tooltip" title="${metaVal}">${val}</span>` : val;
+                            return metaVal ? `<span class="has-tooltip" data-toggle="tooltip" title="${htmlSafe(metaVal)}">${val}</span>` : val;
                         }
                     }
                 }
@@ -75,18 +75,18 @@
             if (gps.lat !== undefined && gps.lon !== undefined) {
                 html += `
                 <div class="gps-item">
-                    <strong>Latitude:</strong>
+                    <strong>{{ lang._('Latitude') }}:</strong>
                     ${gps.lat.toFixed(5)}
-                    (${gps.lat_deg}&deg; ${(gps.lat_min * 60).toFixed(5)}${gps.lat_dir})
+                    (${gps.lat_deg}&deg; ${gps.lat_min.toFixed(5)}${gps.lat_dir})
                 </div>
                 <div class="gps-item">
-                    <strong>Longitude:</strong>
+                    <strong>{{ lang._('Longitude') }}:</strong>
                     ${gps.lon.toFixed(5)}
-                    (${gps.lon_deg}&deg; ${(gps.lon_min * 60).toFixed(5)}${gps.lon_dir})
+                    (${gps.lon_deg}&deg; ${gps.lon_min.toFixed(5)}${gps.lon_dir})
                 </div>
                 <div class="gps-item">
                     <a target="_gmaps" href="https://maps.google.com/?q=${gps.lat},${gps.lon}">
-                    View on Google Maps
+                    {{ lang._('View on Google Maps') }}
                     </a>
                 </div>
                 `;
@@ -95,7 +95,7 @@
             if (gps.alt !== undefined) {
                 html += `
                 <div class="gps-item">
-                    <strong>Altitude:</strong> ${gps.alt} ${gps.alt_unit || ''}
+                    <strong>{{ lang._('Altitude') }}:</strong> ${gps.alt} ${gps.alt_unit || ''}
                 </div>
                 `;
             }
@@ -103,15 +103,15 @@
             if (gps.sat !== undefined || gps.gps_satview !== undefined) {
                 html += `
                 <div class="gps-item">
-                    <strong>Satellites:</strong>
-                    ${gps.gps_satview ? `in view ${gps.gps_satview}` : ''}
+                    <strong>{{ lang._('Satellites') }}:</strong>
+                    ${gps.gps_satview ? `{{ lang._('in view') }} ${gps.gps_satview}` : ''}
                     ${gps.gps_satview && gps.sat ? ', ' : ''}
-                    ${gps.sat ? `in use ${gps.sat}` : ''}
+                    ${gps.sat ? `{{ lang._('in use') }} ${gps.sat}` : ''}
                 </div>
                 `;
             }
 
-            container.innerHTML = html || '<p>No valid GPS fields available.</p>';
+            container.innerHTML = html || '<p>{{ lang._('No valid GPS fields available.') }}</p>';
         });
     });
 
@@ -150,7 +150,7 @@
 
     <div id="gps-status">
         <div>
-            <h4>GPS Information</h4>
+            <h4>{{ lang._('GPS Information') }}</h4>
             <div id="gps-content"></div>
         </div>
     </div>
