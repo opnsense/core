@@ -563,6 +563,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
                 }
             }
         }
+        foreach ($pconfig as $key => $value) {
+            if (str_starts_with($key, 'adv_dhcp_pt_') && !empty($value) && !preg_match('/^[a-zA-Z0-9 ]+$/D', $value)) {
+                $input_errors[] = sprintf(gettext("Invalid input for advanced dhcp field %s"), $key);
+            }
+        }
 
         if ($pconfig['gateway'] != "none" || $pconfig['gatewayv6'] != "none") {
             $match = false;
