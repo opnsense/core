@@ -153,6 +153,7 @@ class Alias extends BaseModel
         $sources[] = [['OPNsense', 'Firewall', 'Filter', 'snatrules', 'rule'], ['destination_net']];
         $sources[] = [['OPNsense', 'Firewall', 'Filter', 'snatrules', 'rule'], ['destination_port']];
         $sources[] = [['OPNsense', 'Firewall', 'Filter', 'snatrules', 'rule'], ['target']];
+        $sources[] = [['OPNsense', 'Firewall', 'Filter', 'snatrules', 'rule'], ['target_port']];
 
         return $sources;
     }
