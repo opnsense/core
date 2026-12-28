@@ -37,16 +37,6 @@ use OPNsense\Core\Backend;
 class JsonKeyValueStoreField extends BaseListField
 {
     /**
-     * @var null source field
-     */
-    private $internalSourceField = null;
-
-    /**
-     * @var null source file pattern
-     */
-    private $internalSourceFile = null;
-
-    /**
      * @var bool automatically select all when none is selected
      */
     private $internalSelectAll = false;
@@ -55,11 +45,6 @@ class JsonKeyValueStoreField extends BaseListField
      * @var string action to send to configd to populate the provided source
      */
     private $internalConfigdPopulateAct = "";
-
-    /**
-     * @var int execute configd command only when file is older then TTL (seconds)
-     */
-    private $internalConfigdPopulateTTL = 3600;
 
     /**
      * @var bool sort by value (default is by key)
@@ -72,20 +57,9 @@ class JsonKeyValueStoreField extends BaseListField
     protected static $internalStaticContent = [];
 
     /**
-     * @param string $value source field, pattern for source file
+     * @var Backend|null initialize with null, set Backend later in getBackend()
      */
-    public function setSourceField($value)
-    {
-        $this->internalSourceField = $value;
-    }
-
-    /**
-     * @param string $value optionlist content to use
-     */
-    public function setSourceFile($value)
-    {
-        $this->internalSourceFile = $value;
-    }
+    private $backend = null;
 
     /**
      * @param string $value automatically select all when none is selected
@@ -108,77 +82,26 @@ class JsonKeyValueStoreField extends BaseListField
     }
 
     /**
-     * @param string $value set TTL for config action
-     */
-    public function setConfigdPopulateTTL($value)
-    {
-        if (is_numeric($value)) {
-            $this->internalConfigdPopulateTTL = $value;
-        }
-    }
-
-    /**
      * populate selection data
      */
     protected function actionPostLoadingEvent()
     {
         $data = null;
-        $sourcefield = null;
-        if (isset($this->internalParentNode->{$this->internalSourceField})) {
-            $sourcefield = basename($this->internalParentNode->{$this->internalSourceField});
-        }
+        $cachename = $this->internalConfigdPopulateAct;
 
-        if ($this->internalSourceFile != null && $sourcefield != null) {
-            $sourcefile = sprintf($this->internalSourceFile, $sourcefield);
-        } else {
-            $sourcefile = $this->internalSourceFile;
-        }
-        $cachename = $sourcefile != null ? $sourcefile : $this->internalConfigdPopulateAct;
         if (!empty($this->internalConfigdPopulateAct)) {
             if (isset(static::$internalStaticContent[$cachename])) {
                 /* cached for the lifetime of this session */
                 $data = static::$internalStaticContent[$cachename];
-            } elseif ($sourcefile != null) {
-                /* use a file cache for the configd call*/
-                if (is_file($sourcefile)) {
-                    $sourcehandle = fopen($sourcefile, "r+");
-                } else {
-                    $sourcehandle = fopen($sourcefile, "w");
-                }
-                if (flock($sourcehandle, LOCK_EX)) {
-                    $stat = fstat($sourcehandle);
-                    $muttime = $stat['size'] == 0 ? 0 : $stat['mtime'];
-                    if (time() - $muttime > $this->internalConfigdPopulateTTL) {
-                        $act = $this->internalConfigdPopulateAct;
-                        $response = (new Backend())->configdRun($act, false, 20);
-                        if (!empty($response) && json_decode($response) !== null) {
-                            // only store parsable results
-                            fseek($sourcehandle, 0);
-                            ftruncate($sourcehandle, 0);
-                            fwrite($sourcehandle, $response);
-                            fflush($sourcehandle);
-                        }
-                    }
-                }
-                flock($sourcehandle, LOCK_UN);
-                fclose($sourcehandle);
-                if (is_file($sourcefile)) {
-                    $data = json_decode(file_get_contents($sourcefile), true);
-                }
             } else {
                 /* initial configd call  */
                 $data = json_decode(
-                    (new Backend())->configdRun($this->internalConfigdPopulateAct, false, 20),
+                    ($this->getBackend())->configdRun($this->internalConfigdPopulateAct, false, 20),
                     true
                 );
             }
-        } elseif ($sourcefile != null && is_file($sourcefile)) {
-            if (isset(static::$internalStaticContent[$cachename])) {
-                $data = static::$internalStaticContent[$cachename];
-            } else {
-                $data = json_decode(file_get_contents($sourcefile), true) ?? [];
-            }
         }
+
         if ($data != null) {
             static::$internalStaticContent[$cachename] = $data;
 
@@ -233,4 +156,23 @@ class JsonKeyValueStoreField extends BaseListField
         return parent::getNodeData();
     }
 
+    /**
+     * Set the backend used to populate this field, only used for unit-testing!
+     */
+    public function hookBackend(Backend $value)
+    {
+        $this->backend = $value;
+    }
+
+    /**
+     * Get the backend so it doesn't stay as null
+     */
+    private function getBackend()
+    {
+        if ($this->backend === null) {
+            $this->backend = new Backend();
+        }
+
+        return $this->backend;
+    }
 }
