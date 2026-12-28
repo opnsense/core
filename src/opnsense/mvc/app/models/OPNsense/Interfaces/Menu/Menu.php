@@ -75,43 +75,46 @@ class Menu extends MenuContainer
             natcasesort($iftargets[$tab]);
         }
 
-        // add groups and interfaces to "Interfaces" menu tab...
-        $ordid = count($ifgroups_seq) > 0 ? max($ifgroups_seq) : 0;
-        foreach ($iftargets['if'] as $key => $descr) {
-            if (array_key_exists($key, $iftargets['gr'])) {
-                $this->appendItem('Interfaces', $key, [
-                    'fixedname' => '[' . $descr . ']',
-                    'cssclass' => 'fa fa-sitemap',
-                    'order' => isset($ifgroups_seq[$key]) ? $ifgroups_seq[$key] : $ordid++,
-                ]);
-            } elseif (!array_key_exists($key, $ifgroups)) {
-                $this->appendItem('Interfaces', $key, [
-                    'url' => '/interfaces.php?if=' . $key,
-                    'fixedname' => '[' . $descr . ']',
-                    'cssclass' => 'fa fa-sitemap',
-                    'order' => $ordid++,
-                ]);
-            }
-        }
-
-        foreach ($ifgroups as $key => $groupings) {
-            $first = true;
-            foreach ($groupings as $grouping) {
-                if (empty($iftargets['if'][$key])) {
-                    // referential integrity between ifgroups and interfaces isn't assured, skip when interface doesn't exist
-                    continue;
-                }
-                $this->appendItem('Interfaces.' . $grouping, $key, [
-                    'url' => '/interfaces.php?if=' . $key . '&group=' . $grouping,
-                    'fixedname' => '[' . $iftargets['if'][$key] . ']',
-                    'order' => array_search($key, array_keys($iftargets['if']))
-                ]);
-                if ($first) {
-                    $this->appendItem('Interfaces.' . $grouping . '.' . $key, 'Origin', [
-                        'url' => '/interfaces.php?if=' . $key,
-                        'visibility' => 'hidden',
+        /* XXX: Only show legacy interface settings when interfaces.php is actually installed */
+        if (file_exists('/usr/local/www/interfaces.php')) {
+            // add groups and interfaces to "Interfaces" menu tab...
+            $ordid = count($ifgroups_seq) > 0 ? max($ifgroups_seq) : 0;
+            foreach ($iftargets['if'] as $key => $descr) {
+                if (array_key_exists($key, $iftargets['gr'])) {
+                    $this->appendItem('Interfaces', $key, [
+                        'fixedname' => '[' . $descr . ']',
+                        'cssclass' => 'fa fa-sitemap',
+                        'order' => isset($ifgroups_seq[$key]) ? $ifgroups_seq[$key] : $ordid++,
                     ]);
-                    $first = false;
+                } elseif (!array_key_exists($key, $ifgroups)) {
+                    $this->appendItem('Interfaces', $key, [
+                        'url' => '/interfaces.php?if=' . $key,
+                        'fixedname' => '[' . $descr . ']',
+                        'cssclass' => 'fa fa-sitemap',
+                        'order' => $ordid++,
+                    ]);
+                }
+            }
+
+            foreach ($ifgroups as $key => $groupings) {
+                $first = true;
+                foreach ($groupings as $grouping) {
+                    if (empty($iftargets['if'][$key])) {
+                        // referential integrity between ifgroups and interfaces isn't assured, skip when interface doesn't exist
+                        continue;
+                    }
+                    $this->appendItem('Interfaces.' . $grouping, $key, [
+                        'url' => '/interfaces.php?if=' . $key . '&group=' . $grouping,
+                        'fixedname' => '[' . $iftargets['if'][$key] . ']',
+                        'order' => array_search($key, array_keys($iftargets['if']))
+                    ]);
+                    if ($first) {
+                        $this->appendItem('Interfaces.' . $grouping . '.' . $key, 'Origin', [
+                            'url' => '/interfaces.php?if=' . $key,
+                            'visibility' => 'hidden',
+                        ]);
+                        $first = false;
+                    }
                 }
             }
         }
