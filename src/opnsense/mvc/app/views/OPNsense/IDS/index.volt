@@ -736,7 +736,7 @@
             'button_id': 'updateRulesAct',
             'data_endpoint': '/api/ids/service/update_rules',
             'data_apply_scope': 'ids-download',
-            'data_label': lang._('Save, Download & Update Rules'),
+            'data_change_message_content': 'After changing settings, please remember to apply in order to update the rulesets.',
             'data_error_title': lang._('Error reconfiguring IDS'),
             'data_service_widget': 'ids',
             'data_grid_reload': '#grid-rule-files'
