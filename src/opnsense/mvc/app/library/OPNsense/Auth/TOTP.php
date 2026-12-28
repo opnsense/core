@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Copyright (C) 2016 Deciso B.V.
+ * Copyright (C) 2016-2026 Deciso B.V.
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -27,6 +27,8 @@
  */
 
 namespace OPNsense\Auth;
+
+use OPNsense\Core\AppConfig;
 
 require_once 'base32/Base32.php';
 
@@ -119,19 +121,61 @@ trait TOTP
     }
 
     /**
-     * authenticate TOTP RFC 6238
-     * @param string $secret secret seed to use
-     * @param string $code provided code
-     * @return bool is valid
+     * Return the counter that matched, including any clock skew within the grace period.
      */
-    private function authTOTP($secret, $code)
+    private function matchingStep($secret, $code): ?int
     {
         foreach ($this->timesToCheck() as $moment) {
             if ($code === $this->calculateToken($moment, $secret)) {
-                return true;
+                return intdiv($moment, (int)$this->timeWindow);
             }
         }
-        return false;
+        return null;
+    }
+
+    /**
+     * Atomically record a TOTP step only if newer than the last used step.
+     *
+     * @param string $account Username for logging.
+     * @param string $secret Decoded TOTP seed.
+     * @param int $step Matched time step.
+     * @return bool True if recorded.
+     */
+    private function consumeStep(string $account, string $secret, int $step): bool
+    {
+        // Counters from different time windows are not comparable.
+        $identity = hash('sha256', (int)$this->timeWindow . ':' . $secret);
+        try {
+            $app = new AppConfig();
+            $path = $app->application->configDir . '/totp.db';
+            $db = new \SQLite3($path);
+            [$user, $group] = explode(':', $app->globals->owner);
+            chmod($path, 0660);
+            @chown($path, $user); /* XXX frontend owns file */
+            @chgrp($path, $group); /* XXX backend can work with it */
+            $db->enableExceptions(true);
+            $db->busyTimeout(5000);
+            $db->exec('CREATE TABLE IF NOT EXISTS totp_state (
+                identity TEXT PRIMARY KEY,
+                last_step INTEGER NOT NULL
+            )');
+            $stmt = $db->prepare('
+                INSERT INTO totp_state (identity, last_step) VALUES (:identity, :step)
+                ON CONFLICT(identity) DO UPDATE SET last_step = excluded.last_step
+                WHERE excluded.last_step > totp_state.last_step
+            ');
+            $stmt->bindValue(':identity', $identity, SQLITE3_TEXT);
+            $stmt->bindValue(':step', $step, SQLITE3_INTEGER);
+            $stmt->execute();
+            if ($db->changes() !== 1) {
+                syslog(LOG_NOTICE, "TOTP token ignored for {$account}: this or a later step was already used");
+                return false;
+            }
+            return true;
+        } catch (\Exception $e) {
+            syslog(LOG_ERR, "TOTP token ignored for {$account}: state update failed: " . $e->getMessage());
+            return false;
+        }
     }
 
     /**
@@ -163,11 +207,16 @@ trait TOTP
                 }
                 $userPassword = substr($password, $pwStart, $pwLength);
                 $code = substr($password, $otpStart, $this->otpLength);
+                /* seed should be unique per user */
                 $otp_seed = \Base32\Base32::decode($userObject->otp_seed);
-                if ($this->authTOTP($otp_seed, $code)) {
-                    // token valid, do parents auth
-                    return parent::_authenticate($username, $userPassword);
+                $account = (string)$userObject->name;
+                $step = $this->matchingStep($otp_seed, $code);
+                if ($step === null) {
+                    syslog(LOG_NOTICE, "TOTP token ignored for {$account}: no matching time step");
+                    return false;
                 }
+                return parent::_authenticate($username, $userPassword)
+                    && $this->consumeStep($account, $otp_seed, $step);
             }
         }
         return false;
