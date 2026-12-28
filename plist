@@ -1255,7 +1255,6 @@
 /usr/local/opnsense/scripts/dnsmasq/dnsmasq_watcher.py
 /usr/local/opnsense/scripts/dnsmasq/get_dnsmasq_leases.py
 /usr/local/opnsense/scripts/filter/delete_table.py
-/usr/local/opnsense/scripts/filter/download_geoip.py
 /usr/local/opnsense/scripts/filter/find_table_references.py
 /usr/local/opnsense/scripts/filter/kill_states.py
 /usr/local/opnsense/scripts/filter/kill_table.py

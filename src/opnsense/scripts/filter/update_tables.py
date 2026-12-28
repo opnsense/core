@@ -32,6 +32,7 @@
 import os
 import sys
 import argparse
+import fcntl
 import json
 import xml.etree.cElementTree as ET
 import syslog
@@ -49,8 +50,18 @@ if __name__ == '__main__':
     parser.add_argument('--aliases', help='aliases to update (targetted), comma separated', type=lambda x: x.split(','))
     parser.add_argument('--types', help='alias types to update (comma seperated)', type=lambda x: x.split(','))
     parser.add_argument('--quick', help='quick mode, skip size comparison', default=False, action="store_true")
+    parser.add_argument('--wait', help='wait when locked', default=False, action="store_true")
+    parser.add_argument('--geoip', help='force geoip update', default=False, action="store_true")
 
     inputargs = parser.parse_args()
+
+    try:
+        lck = open('/var/run/filter_update_tables.lock', 'a')
+        fcntl.flock(lck, fcntl.LOCK_EX | fcntl.LOCK_NB if not inputargs.wait else fcntl.LOCK_EX)
+    except IOError:
+        # already running, non blocking, other task should finish
+        sys.exit(0)
+
     syslog.openlog('firewall', facility=syslog.LOG_LOCAL4)
 
     # make sure our target directory exists
@@ -58,8 +69,11 @@ if __name__ == '__main__':
         os.makedirs('/var/db/aliastables')
 
     # make sure we download geoip data if not found. Since aliases only will trigger a download when change requires it
-    if not os.path.isfile('/usr/local/share/GeoIP/alias.stats'):
-        GEOIP().download()
+    if not os.path.isfile('/usr/local/share/GeoIP/alias.stats') or inputargs.geoip:
+        data = GEOIP().download()
+        syslog.syslog(
+            syslog.LOG_NOTICE,"%(file_count)d files written, with a total number of %(address_count)d lines" % data
+        )
 
     try:
         source_tree = ET.ElementTree(file=inputargs.source_conf)
