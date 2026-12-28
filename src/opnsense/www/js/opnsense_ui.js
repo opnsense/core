@@ -816,7 +816,8 @@ stdDialogRemoveItem.defaults = {
  *      data-service-widget="service" (optional service widget to signal)
  *      data-exclude-scope="tab id" (optional comma-separated tab ids to hide action button in)
  *      data-error-title="My error message"
- *  A containing element can set data-apply-scope to match the optional settings-changed event argument.
+ *      data-grid-reload="grid id" (optional grid to reload after ajax call completes)
+ *      data-apply-scope="scope id" (optional scope for settings-changed events)
  */
 $.fn.SimpleActionButton = function (params) {
     let this_button = this;
@@ -840,8 +841,8 @@ $.fn.SimpleActionButton = function (params) {
         this_button.html(label_contents.join(' '));
 
         let hideCheckTimeout;
-        const applyScope = this_button.closest('[data-apply-scope]').data('apply-scope');
-        const $changeMessage = this_button.siblings('.change-message-base-form');
+        const applyScope = this_button.attr('data-apply-scope');
+        const $changeMessage = this_button.siblings('.change_message_base_form');
 
         if ($changeMessage.length) {
             $(document).off("settings-changed.simpleActionButton").on("settings-changed.simpleActionButton", function (event, scope) {
@@ -893,9 +894,9 @@ $.fn.SimpleActionButton = function (params) {
                 pre_action = params.onPreAction;
             }
 
-            const $messages = applyScope === undefined ? $changeMessage : $('.change-message-base-form').filter(function () {
-                return $(this).closest('[data-apply-scope]').data('apply-scope') === applyScope;
-            });
+            const $messages = applyScope === undefined
+                ? $changeMessage
+                : $(`button[data-apply-scope="${$.escapeSelector(applyScope)}"]`).siblings('.change_message_base_form');
             // Capture before the form save so changes made during either request stay visible.
             const changeVersions = $messages.toArray().map(message => $(message).data('change-version'));
             pre_action().done(function () {

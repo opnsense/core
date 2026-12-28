@@ -13,9 +13,12 @@
 {% if data_exclude_scope is defined %}
             data-exclude-scope="{{ data_exclude_scope }}"
 {% endif %}
+{% if data_apply_scope is defined %}
+            data-apply-scope="{{ data_apply_scope }}"
+{% endif %}
             type="button">
         </button>
-        <div class="change-message-base-form" style="display: none" role="status">
+        <div class="change_message_base_form" style="display: none">
             {{ lang._(data_change_message_content | default('After changing settings, please remember to apply them.')) }}
         </div>
     </div>

@@ -184,6 +184,7 @@
                         toggle:'/api/ids/settings/toggle_ruleset/',
                         datakey:'filename',
                         options:{
+                            applyScope: 'ids-download',
                             virtualDOM: true,
                             navigation:0,
                             static: true,
@@ -219,6 +220,8 @@
                         // update with data
                         $(".rulesetprop").each(function(){
                             $(this).val(data['properties'][$(this).data('id')]);
+                        }).on('input', function () {
+                            $(document).trigger("settings-changed", ['ids-download']);
                         });
                         if (rows.length > 0) {
                             $("#grid-rule-files-settings").parent().parent().show();
@@ -240,6 +243,7 @@
                             toggle:'/api/ids/settings/toggle_rule/',
                             datakey: 'sid',
                             options:{
+                                applyScope: 'ids-rules',
                                 virtualDOM: true,
                                 batchToggleSize: 100,
                                 requestHandler:addRuleFilters,
@@ -486,6 +490,7 @@
                         del:'/api/ids/settings/del_user_rule/',
                         toggle:'/api/ids/settings/toggle_user_rule/',
                         options: {
+                            applyScope: 'ids-rules',
                             virtualDOM: true,
                         }
                     });
@@ -630,15 +635,16 @@
     <li><a href="" id="scheduled_updates" style="display:none">{{ lang._('Schedule') }}</a></li>
 </ul>
 <div class="tab-content content-box">
-    <div id="settings" class="tab-pane fade in" data-apply-scope="ids-settings">
+    <div id="settings" class="tab-pane fade in">
         {{ partial("layout_partials/base_form",['fields':formGeneralSettings,'id':'frm_GeneralSettings'])}}
         {{ partial('layout_partials/base_apply_button', {
             'data_endpoint': '/api/ids/service/reconfigure',
+            'data_apply_scope': 'ids-settings',
             'data_error_title': lang._('Error reconfiguring IDS'),
             'data_service_widget': 'ids'
         }) }}
     </div>
-    <div id="download_settings" class="tab-pane fade in" data-apply-scope="ids-download">
+    <div id="download_settings" class="tab-pane fade in">
       <!-- add installable rule files -->
       <table class="table table-striped table-condensed table-responsive">
           <tbody>
@@ -695,13 +701,14 @@
       {{ partial('layout_partials/base_apply_button', {
           'button_id': 'updateRulesAct',
           'data_endpoint': '/api/ids/service/update_rules',
-          'data_label': lang._('Download & Update Rules'),
+          'data_apply_scope': 'ids-download',
+          'data_label': lang._('Save, Download & Update Rules'),
           'data_error_title': lang._('Error reconfiguring IDS'),
           'data_service_widget': 'ids',
           'data_grid_reload': '#grid-rule-files'
       }) }}
     </div>
-    <div id="rules" class="tab-pane fade in" data-apply-scope="ids-rules">
+    <div id="rules" class="tab-pane fade in">
         <div class="bootgrid-header container-fluid">
             <div class="row">
                 <div class="col-sm-12 actionBar">
@@ -738,10 +745,11 @@
         {{ partial('layout_partials/base_apply_button', {
             'button_id': 'reloadRulesAct',
             'data_endpoint': '/api/ids/service/reload_rules',
+            'data_apply_scope': 'ids-rules',
             'data_error_title': lang._('Error reconfiguring IDS')
         }) }}
     </div>
-    <div id="userrules" class="tab-pane fade in" data-apply-scope="ids-rules">
+    <div id="userrules" class="tab-pane fade in">
         <!-- tab page "userrules" -->
         <table id="grid-userrules" class="table table-condensed table-hover table-striped table-responsive" data-editDialog="DialogUserDefined">
             <thead>
@@ -768,6 +776,7 @@
         {{ partial('layout_partials/base_apply_button', {
             'button_id': 'reloadUserRulesAct',
             'data_endpoint': '/api/ids/service/reload_rules',
+            'data_apply_scope': 'ids-rules',
             'data_error_title': lang._('Error reconfiguring IDS')
         }) }}
     </div>
