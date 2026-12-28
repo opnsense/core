@@ -250,6 +250,7 @@ class UIBootgrid {
         this.compatColumns = columns;
         this.$compatElement = $table;
         let bootGridOptions = compatOptions.options;
+        this.options.applyScope = bootGridOptions?.applyScope;
 
         if (!(bootGridOptions?.ajax ?? true)) {
             this.options.ajax = false;
@@ -2472,7 +2473,7 @@ class UIBootgrid {
     * animate alert when saved
     */
     showSaveAlert() {
-        $(document).trigger("settings-changed");
+        $(document).trigger("settings-changed", [this.options.applyScope]);
 
         // XXX backwards compatibility
         let editAlert = this.$compatElement.attr('data-editAlert');

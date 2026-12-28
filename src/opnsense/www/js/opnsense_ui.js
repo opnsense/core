@@ -816,6 +816,8 @@ stdDialogRemoveItem.defaults = {
  *      data-service-widget="service" (optional service widget to signal)
  *      data-exclude-scope="tab id" (optional comma-separated tab ids to hide action button in)
  *      data-error-title="My error message"
+ *      data-grid-reload="grid id" (optional grid to reload after ajax call completes)
+ *      data-apply-scope="scope id" (optional scope for settings-changed events)
  */
 $.fn.SimpleActionButton = function (params) {
     let this_button = this;
@@ -839,14 +841,21 @@ $.fn.SimpleActionButton = function (params) {
         this_button.html(label_contents.join(' '));
 
         let hideCheckTimeout;
+        const applyScope = this_button.attr('data-apply-scope');
+        const $changeMessage = this_button.siblings('.change_message_base_form');
 
-        $(document).on("settings-changed", function () {
-            $(document).trigger("settings-changed-internal");
-        });
+        if ($changeMessage.length) {
+            $(document).off("settings-changed.simpleActionButton").on("settings-changed.simpleActionButton", function (event, scope) {
+                $(document).trigger("settings-changed-internal", [scope]);
+            });
 
-        $(document).on("settings-changed-internal", function () {
-            $('#change_message_base_form').show().parent('.alert').addClass('alert-info').removeClass('content-box');
-        });
+            $(document).on("settings-changed-internal", function (event, scope) {
+                if (scope === undefined || scope === applyScope) {
+                    $changeMessage.data('change-version', ($changeMessage.data('change-version') ?? 0) + 1);
+                    $changeMessage.show().parent('.alert').addClass('alert-info').removeClass('content-box');
+                }
+            });
+        }
 
         const excludeScope = this_button?.data('exclude-scope');
 
@@ -884,12 +893,19 @@ $.fn.SimpleActionButton = function (params) {
             if (params && params.onPreAction) {
                 pre_action = params.onPreAction;
             }
+
+            const $messages = applyScope === undefined
+                ? $changeMessage
+                : $(`button[data-apply-scope="${$.escapeSelector(applyScope)}"]`).siblings('.change_message_base_form');
+            // Capture before the form save so changes made during either request stay visible.
+            const changeVersions = $messages.toArray().map(message => $(message).data('change-version'));
             pre_action().done(function () {
                 ajaxCall(this_button.data('endpoint'), {}, function (data, status) {
-                    const hasStatusField = (typeof data === 'object') && ('status' in data);
+                    const hasStatusField = data != null && typeof data === 'object' && 'status' in data;
                     const dataStatus = hasStatusField ? String(data.status).toLowerCase().trim() : '';
                     const requestSucceeded = (
                         status === "success" &&
+                        data?.errorMessage === undefined &&
                         (dataStatus === "" || dataStatus === "ok")
                     );
 
@@ -897,18 +913,24 @@ $.fn.SimpleActionButton = function (params) {
                         params.onAction(data, status);
                     }
 
-                    if (!requestSucceeded && data.errorMessage === undefined) {
+                    if (!requestSucceeded && data?.errorMessage === undefined) {
                         BootstrapDialog.show({
                             type: BootstrapDialog.TYPE_WARNING,
                             title: this_button.data('error-title'),
-                            message: data['status_msg'] ? data['status_msg'] : data['status'],
+                            message: data?.status_msg || data?.status,
                             draggable: true
                         });
                         setIcon(icon, 'fa fa-check fa-spinner fa-pulse');
                     } else {
                         setIcon(icon, 'fa fa-spinner fa-pulse', 'fa fa-check');
-                        $("#change_message_base_form").hide();
-                        this_button.parent('.alert').addClass('content-box').removeClass('alert-info');
+                        if (requestSucceeded) {
+                            $messages.each(function (index) {
+                                const $message = $(this);
+                                if ($message.data('change-version') === changeVersions[index]) {
+                                    $message.hide().parent('.alert').addClass('content-box').removeClass('alert-info');
+                                }
+                            });
+                        }
 
                         hideCheckTimeout = setTimeout(function () {
                             setIcon(icon, 'fa fa-check');

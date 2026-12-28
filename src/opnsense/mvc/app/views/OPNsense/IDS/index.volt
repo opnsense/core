@@ -184,6 +184,7 @@
                         toggle:'/api/ids/settings/toggle_ruleset/',
                         datakey:'filename',
                         options:{
+                            applyScope: 'ids-download',
                             virtualDOM: true,
                             navigation:0,
                             static: true,
@@ -219,6 +220,8 @@
                         // update with data
                         $(".rulesetprop").each(function(){
                             $(this).val(data['properties'][$(this).data('id')]);
+                        }).on('input', function () {
+                            $(document).trigger("settings-changed", ['ids-download']);
                         });
                         if (rows.length > 0) {
                             $("#grid-rule-files-settings").parent().parent().show();
@@ -240,6 +243,7 @@
                             toggle:'/api/ids/settings/toggle_rule/',
                             datakey: 'sid',
                             options:{
+                                applyScope: 'ids-rules',
                                 virtualDOM: true,
                                 batchToggleSize: 100,
                                 requestHandler:addRuleFilters,
@@ -290,16 +294,22 @@
                         $("#dropSelectedRules").unbind('click').click(function(){
                             $("#dropSelectedRules > span").removeClass("fa-check-square-o").addClass("fa-spinner fa-pulse");
                             let ids = grid_installedrules.bootgrid('getSelectedRows').join(',');
-                            ajaxCall('/api/ids/settings/toggle_rule/'+ids+"/drop", {}, function(){
+                            ajaxCall('/api/ids/settings/toggle_rule/'+ids+"/drop", {}, function(data, status){
                                 $("#dropSelectedRules > span").removeClass("fa-spinner fa-pulse").addClass("fa-check-square-o");
+                                if (status === 'success' && data?.result === 'saved') {
+                                    $(document).trigger("settings-changed", ['ids-rules']);
+                                }
                                 grid_installedrules.bootgrid("reload");
                             });
                         });
                         $("#alertSelectedRules").unbind('click').click(function(){
                             $("#alertSelectedRules > span").addClass("fa-spinner fa-pulse");
                             let ids = grid_installedrules.bootgrid('getSelectedRows').join(',');
-                            ajaxCall('/api/ids/settings/toggle_rule/'+ids+"/alert", {}, function(){
+                            ajaxCall('/api/ids/settings/toggle_rule/'+ids+"/alert", {}, function(data, status){
                                 $("#alertSelectedRules > span").removeClass("fa-spinner fa-pulse").addClass("fa-check-square-o");
+                                if (status === 'success' && data?.result === 'saved') {
+                                    $(document).trigger("settings-changed", ['ids-rules']);
+                                }
                                 grid_installedrules.bootgrid("reload");
                             });
                         });
@@ -480,6 +490,7 @@
                         del:'/api/ids/settings/del_user_rule/',
                         toggle:'/api/ids/settings/toggle_user_rule/',
                         options: {
+                            applyScope: 'ids-rules',
                             virtualDOM: true,
                         }
                     });
@@ -499,7 +510,7 @@
          * save settings and reconfigure ids
          */
         $("#reconfigureAct").SimpleActionButton({
-            onPreAction: function() {
+            onPreAction: function () {
                 const dfObj = new $.Deferred();
                 saveFormToEndpoint("/api/ids/settings/set", 'frm_GeneralSettings', function () { dfObj.resolve(); }, true, function () { dfObj.reject(); });
                 return dfObj;
@@ -509,13 +520,15 @@
         /**
          * update (userdefined) rules
          */
-        $(".act_update").SimpleActionButton();
+        $("#reloadRulesAct, #reloadUserRulesAct").each(function () {
+            $(this).SimpleActionButton();
+        });
 
         /**
          * update rule definitions
          */
         $("#updateRulesAct").SimpleActionButton({
-            onPreAction: function() {
+            onPreAction: function () {
                 const dfObj = new $.Deferred();
                 const settings = {};
                 $(".rulesetprop").each(function(){
@@ -532,9 +545,6 @@
                     }
                 });
                 return dfObj;
-            },
-            onAction: function(){
-                $('#grid-rule-files').bootgrid('reload');
             }
         });
 
@@ -627,17 +637,12 @@
 <div class="tab-content content-box">
     <div id="settings" class="tab-pane fade in">
         {{ partial("layout_partials/base_form",['fields':formGeneralSettings,'id':'frm_GeneralSettings'])}}
-        <div class="col-md-12 __mt">
-            <button class="btn btn-primary" id="reconfigureAct"
-                    data-endpoint='/api/ids/service/reconfigure'
-                    data-label="{{ lang._('Apply') }}"
-                    data-error-title="{{ lang._('Error reconfiguring IDS') }}"
-                    data-service-widget="ids"
-                    type="button"
-            ></button>
-            <br/>
-            <br/>
-        </div>
+        {{ partial('layout_partials/base_apply_button', {
+            'data_endpoint': '/api/ids/service/reconfigure',
+            'data_apply_scope': 'ids-settings',
+            'data_error_title': lang._('Error reconfiguring IDS'),
+            'data_service_widget': 'ids'
+        }) }}
     </div>
     <div id="download_settings" class="tab-pane fade in">
       <!-- add installable rule files -->
@@ -662,7 +667,7 @@
                     </tr>
                   </table>
                   <div style="width: 100%; margin: 0; overflow-y: auto;" id="grid-rule-files-container">
-                    <table id="grid-rule-files" class="table table-condensed table-hover table-striped table-responsive" data-editAlert="rulesetChangeMessage" data-editDialog="DialogRuleset">
+                    <table id="grid-rule-files" class="table table-condensed table-hover table-striped table-responsive" data-editDialog="DialogRuleset">
                         <thead>
                         <tr>
                             <th data-column-id="filename" data-type="string" data-visible="false" data-identifier="true">{{ lang._('Filename') }}</th>
@@ -693,20 +698,15 @@
             </tr>
           </tbody>
       </table>
-      <div class="col-md-12">
-          <div id="rulesetChangeMessage" class="alert alert-info" style="display: none" role="alert">
-              {{ lang._('Please use "Download & Update Rules" to fetch your initial ruleset, automatic updating can be scheduled after the first download.') }}
-          </div>
-          <hr/>
-          <button class="btn btn-primary" id="updateRulesAct"
-                  data-endpoint='/api/ids/service/update_rules'
-                  data-label="{{ lang._('Download & Update Rules') }}"
-                  data-error-title="{{ lang._('Error reconfiguring IDS') }}"
-                  data-service-widget="ids"
-                  type="button"
-          ></button>
-          <br/><br/>
-      </div>
+      {{ partial('layout_partials/base_apply_button', {
+          'button_id': 'updateRulesAct',
+          'data_endpoint': '/api/ids/service/update_rules',
+          'data_apply_scope': 'ids-download',
+          'data_label': lang._('Save, Download & Update Rules'),
+          'data_error_title': lang._('Error reconfiguring IDS'),
+          'data_service_widget': 'ids',
+          'data_grid_reload': '#grid-rule-files'
+      }) }}
     </div>
     <div id="rules" class="tab-pane fade in">
         <div class="bootgrid-header container-fluid">
@@ -719,7 +719,7 @@
         </div>
 
         <!-- tab page "installed rules" -->
-        <table id="grid-installedrules" class="table table-condensed table-hover table-striped table-responsive" data-editAlert="ruleChangeMessage" data-editDialog="DialogRule">
+        <table id="grid-installedrules" class="table table-condensed table-hover table-striped table-responsive" data-editDialog="DialogRule">
             <thead>
             <tr>
                 <th data-column-id="sid" data-type="numeric" data-visible="true" data-identifier="true" data-width="6em">{{ lang._('sid') }}</th>
@@ -742,24 +742,16 @@
             </tr>
             </tfoot>
         </table>
-        <div class="col-md-12">
-            <div id="ruleChangeMessage" class="alert alert-info" style="display: none" role="alert">
-                {{ lang._('After changing settings, please remember to apply them with the button below') }}
-            </div>
-            <hr/>
-            <button class="btn btn-primary act_update"
-                    data-endpoint='/api/ids/service/reload_rules'
-                    data-label="{{ lang._('Apply') }}"
-                    data-error-title="{{ lang._('Error reconfiguring IDS') }}"
-                    type="button"
-            ></button>
-            <br/>
-            <br/>
-        </div>
+        {{ partial('layout_partials/base_apply_button', {
+            'button_id': 'reloadRulesAct',
+            'data_endpoint': '/api/ids/service/reload_rules',
+            'data_apply_scope': 'ids-rules',
+            'data_error_title': lang._('Error reconfiguring IDS')
+        }) }}
     </div>
     <div id="userrules" class="tab-pane fade in">
         <!-- tab page "userrules" -->
-        <table id="grid-userrules" class="table table-condensed table-hover table-striped table-responsive" data-editAlert="userdefineChangeMessage" data-editDialog="DialogUserDefined">
+        <table id="grid-userrules" class="table table-condensed table-hover table-striped table-responsive" data-editDialog="DialogUserDefined">
             <thead>
                 <tr>
                     <th data-column-id="enabled" data-formatter="rowtoggle" data-sortable="false" data-width="10em">{{ lang._('Enabled') }}</th>
@@ -781,20 +773,12 @@
                 </tr>
             </tfoot>
         </table>
-        <div class="col-md-12">
-            <div id="userdefineChangeMessage" class="alert alert-info" style="display: none" role="alert">
-                {{ lang._('After changing settings, please remember to apply them with the button below') }}
-            </div>
-            <hr/>
-            <button class="btn btn-primary act_update"
-                    data-endpoint='/api/ids/service/reload_rules'
-                    data-label="{{ lang._('Apply') }}"
-                    data-error-title="{{ lang._('Error reconfiguring IDS') }}"
-                    type="button"
-            ></button>
-            <br/>
-            <br/>
-        </div>
+        {{ partial('layout_partials/base_apply_button', {
+            'button_id': 'reloadUserRulesAct',
+            'data_endpoint': '/api/ids/service/reload_rules',
+            'data_apply_scope': 'ids-rules',
+            'data_error_title': lang._('Error reconfiguring IDS')
+        }) }}
     </div>
     <div id="alerts" class="tab-pane fade in">
         <!-- tab page "alerts" -->
