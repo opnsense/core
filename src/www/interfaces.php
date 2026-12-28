@@ -564,7 +564,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
             }
         }
         foreach ($pconfig as $key => $value) {
-            if (str_starts_with($key, 'adv_dhcp_pt_') && !empty($value) && !preg_match('/^[a-zA-Z0-9 ]+$/D', $value)) {
+            if (str_starts_with($key, 'adv_dhcp_pt_') && !empty($value) && (
+                !is_string($value) || !preg_match('/^[a-zA-Z0-9 ]+$/D', $value)
+            )) {
                 $input_errors[] = sprintf(gettext("Invalid input for advanced dhcp field %s"), $key);
             }
         }
@@ -983,7 +985,7 @@ include("head.inc");
           var custom_map = {'DHCP' : {}, 'OPNsense' : {}, 'SavedCfg' : {} , 'Clear': {} };
           custom_map['DHCP'] = ["60", "300", "0", "10", "120", "10"];
           custom_map['OPNsense'] = ["60", "15", "0", "", "", "1"];
-          custom_map['SavedCfg'] = ["<?=$pconfig['adv_dhcp_pt_timeout'];?>", "<?=$pconfig['adv_dhcp_pt_retry'];?>", "<?=$pconfig['adv_dhcp_pt_select_timeout'];?>", "<?=$pconfig['adv_dhcp_pt_reboot'];?>", "<?=$pconfig['adv_dhcp_pt_backoff_cutoff'];?>", "<?=$pconfig['adv_dhcp_pt_initial_interval'];?>"];
+          custom_map['SavedCfg'] = <?= json_encode(array_map(fn($field) => is_string($pconfig[$field] ?? null) ? html_entity_decode($pconfig[$field], ENT_QUOTES | ENT_HTML401) : '', ['adv_dhcp_pt_timeout', 'adv_dhcp_pt_retry', 'adv_dhcp_pt_select_timeout', 'adv_dhcp_pt_reboot', 'adv_dhcp_pt_backoff_cutoff', 'adv_dhcp_pt_initial_interval']), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
           custom_map['Clear'] = ["", "", "", "", "", ""];
           $("#adv_dhcp_pt_timeout").val(custom_map[$(this).val()][0]);
           $("#adv_dhcp_pt_retry").val(custom_map[$(this).val()][1]);
