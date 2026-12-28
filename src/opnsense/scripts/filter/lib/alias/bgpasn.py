@@ -26,7 +26,6 @@
 """
 import csv
 import fcntl
-import io
 import time
 import os
 import syslog
@@ -60,6 +59,7 @@ class BGPASN(BaseContentParser):
                 # other process is already creating the cache, wait, let the other process do it's work and return.
                 fcntl.flock(cls._asn_fhandle, fcntl.LOCK_EX)
                 fcntl.flock(cls._asn_fhandle, fcntl.LOCK_UN)
+                cls._asn_fhandle = open(cls._asn_filename, 'rt')
                 return
 
             try:
@@ -69,17 +69,19 @@ class BGPASN(BaseContentParser):
                 raise IOError('error fetching BGP ASN url %s' % cls._asn_source)
 
             if req.status_code == 200:
-                # unpack everything first, an interrupted download should not damage our local copy
-                gf = io.BytesIO(gzip.GzipFile(mode='r', fileobj=req.raw).read())
-                cls._asn_fhandle.seek(0)
-                cls._asn_fhandle.truncate()
+                gf = gzip.GzipFile(mode='r', fileobj=req.raw)
+                tmp_filename = '%s.tmp' % cls._asn_filename
                 count = 0
-                for line in gf:
-                    parts = line.decode().strip().split()
-                    if len(parts) == 2:
-                        cls._asn_fhandle.write("%s,%s\n" % tuple(parts))
-                        count += 1
+                with open(tmp_filename, 'w') as f_out:
+                    for line in gf:
+                        parts = line.decode().strip().split()
+                        if len(parts) == 2:
+                            f_out.write("%s,%s\n" % tuple(parts))
+                            count += 1
+                # only replace our local copy when complete, an interrupted download should not damage it
+                os.rename(tmp_filename, cls._asn_filename)
                 fcntl.flock(cls._asn_fhandle, fcntl.LOCK_UN)
+                cls._asn_fhandle = open(cls._asn_filename, 'rt')
                 syslog.syslog(syslog.LOG_NOTICE, 'dowloaded ASN list (%d entries)' % count)
             else:
                 syslog.syslog(
