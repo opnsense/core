@@ -26,6 +26,7 @@
 """
 import csv
 import fcntl
+import io
 import time
 import os
 import syslog
@@ -68,7 +69,8 @@ class BGPASN(BaseContentParser):
                 raise IOError('error fetching BGP ASN url %s' % cls._asn_source)
 
             if req.status_code == 200:
-                gf = gzip.GzipFile(mode='r', fileobj=req.raw)
+                # unpack everything first, an interrupted download should not damage our local copy
+                gf = io.BytesIO(gzip.GzipFile(mode='r', fileobj=req.raw).read())
                 cls._asn_fhandle.seek(0)
                 cls._asn_fhandle.truncate()
                 count = 0
