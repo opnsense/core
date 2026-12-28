@@ -30,8 +30,9 @@
 require_once("guiconfig.inc");
 require_once("interfaces.inc");
 
+$a_interfaces = &config_read_array('interfaces');
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
-    if(!empty($_GET['if'])) {
+    if (!empty($_GET['if']) && !empty($a_interfaces[$_GET['if']])) {
         $if = $_GET['if'];
     } else {
         /* if no interface is provided this invoke is invalid */
