@@ -134,7 +134,7 @@ class GEOIP(BaseContentParser):
     def _source_url(cls):
         url = None
         if os.path.exists(cls._updater_conf):
-            cnf = ConfigParser()
+            cnf = ConfigParser(interpolation=None)
             cnf.read(cls._updater_conf)
             if cnf.has_section('settings') and cnf.has_option('settings', 'url'):
                 url = cnf.get('settings', 'url').strip()

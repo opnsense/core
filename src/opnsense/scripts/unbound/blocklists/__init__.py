@@ -93,7 +93,7 @@ class BaseBlocklistHandler:
         Load a configuration file.
         """
         if os.path.exists(self.config):
-            self.cnf = ConfigParser()
+            self.cnf = ConfigParser(interpolation=None)
             self.cnf.read(self.config)
 
     def _uri_reader(self, uri):
