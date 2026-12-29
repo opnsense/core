@@ -136,7 +136,11 @@ class UIModelGrid
                     // XXX: Structured field data (e.g. JsonAuditField) would need flattening here
                     $fieldname = substr($key, $reflen);
                     $descr = $val->getDescription();
-                    $row[$fieldname] = $val->getValue();
+                    /**
+                     *  Align with ApiMutableModelControllerBase.getBase, which may have a different representation than
+                     *  getValue() would offer.
+                     */
+                    $row[$fieldname] = (string)$val;
                     if ($row[$fieldname] != $descr) {
                         $row['%' . $fieldname] = $descr;
                     }
