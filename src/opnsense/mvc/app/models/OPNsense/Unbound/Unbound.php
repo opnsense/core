@@ -46,7 +46,10 @@ class Unbound extends BaseModel
             $validateFullModel ||
             $this->general->enable_doh->isFieldChanged() ||
             $this->general->enable_dot->isFieldChanged() ||
+            $this->general->enabled->isFieldChanged() ||
+            $this->general->port->isFieldChanged() ||
             $this->general->port_doh->isFieldChanged() ||
+            $this->general->port_dot->isFieldChanged() ||
             $this->general->dohdot_cert->isFieldChanged()
         ) {
             if (
@@ -60,15 +63,55 @@ class Unbound extends BaseModel
             }
 
             if (!empty((string)$this->general->enable_doh)) {
-                $webguiPort = (string)(Config::getInstance()->object()->system->webgui->port ?? '');
+                $webgui = Config::getInstance()->object()->system->webgui;
+                $webguiProtocol = (string)($webgui->protocol ?? '');
+                $webguiPort = (string)($webgui->port ?? '');
                 if ($webguiPort === '') {
-                    $webguiPort = '443';
+                    $webguiPort = $webguiProtocol === 'https' ? '443' : '80';
                 }
-                if ((string)$this->general->port_doh === $webguiPort) {
+
+                $webguiPorts = [$webguiPort];
+                if ($webguiProtocol === 'https' && !isset($webgui->disablehttpredirect)) {
+                    $webguiPorts[] = '80';
+                }
+
+                if (in_array((string)$this->general->port_doh, $webguiPorts, true)) {
                     $messages->appendMessage(new Message(
                         gettext('The web GUI is currently using this port.'),
                         'general.port_doh'
                     ));
+                }
+            }
+
+            if (!empty((string)$this->general->enabled)) {
+                $listenerPorts = [
+                    [
+                        'port' => (string)$this->general->port,
+                        'reference' => 'general.port',
+                    ],
+                ];
+                if (!empty((string)$this->general->enable_dot)) {
+                    $listenerPorts[] = [
+                        'port' => (string)$this->general->port_dot,
+                        'reference' => 'general.port_dot',
+                    ];
+                }
+                if (!empty((string)$this->general->enable_doh)) {
+                    $listenerPorts[] = [
+                        'port' => (string)$this->general->port_doh,
+                        'reference' => 'general.port_doh',
+                    ];
+                }
+
+                $seenPorts = [];
+                foreach ($listenerPorts as $listener) {
+                    if (isset($seenPorts[$listener['port']])) {
+                        $messages->appendMessage(new Message(
+                            gettext('This port is already used by another enabled Unbound listener.'),
+                            $listener['reference']
+                        ));
+                    }
+                    $seenPorts[$listener['port']] = true;
                 }
             }
         }
