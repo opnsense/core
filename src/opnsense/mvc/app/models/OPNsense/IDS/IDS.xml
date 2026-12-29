@@ -152,6 +152,10 @@
                 <MaximumValue>16</MaximumValue>
                 <ValidationMessage>Specify a number of listeners between 1 and 16.</ValidationMessage>
             </divert_listeners>
+            <ipfw_buffer_size type="IntegerField">
+                <MinimumValue>64</MinimumValue>
+                <MaximumValue>8196</MaximumValue>
+            </ipfw_buffer_size>
             <promisc type="BooleanField">
                 <Default>0</Default>
                 <Required>Y</Required>

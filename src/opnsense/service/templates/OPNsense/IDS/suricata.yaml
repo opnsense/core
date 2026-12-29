@@ -422,6 +422,13 @@ netmap:
     {% endfor %}
   {% endif %}
 
+
+{% if OPNsense.IDS.general.mode|default("") in ["divert"] %}
+ipfw:
+   buffer-size: {{OPNsense.IDS.general.ipfw_buffer_size|default('512')}}kb
+{% endif +%}
+
+
 default-rule-path: /usr/local/etc/suricata/opnsense.rules
 
 rule-files:
