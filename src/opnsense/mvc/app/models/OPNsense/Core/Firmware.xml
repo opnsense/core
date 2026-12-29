@@ -5,11 +5,11 @@
     <items>
         <mirror type="StrictTextField">
             <ValidationMessage>The mirror URL contains invalid or unencoded characters.</ValidationMessage>
-            <Mask>/[^|"']+/</Mask>
+            <Mask>/[^|"'\\]+/</Mask>
         </mirror>
         <flavour type="StrictTextField">
             <ValidationMessage>The flavour contains invalid or unencoded characters.</ValidationMessage>
-            <Mask>/[^|"']+/</Mask>
+            <Mask>/[^|"'\\]+/</Mask>
         </flavour>
         <plugins type="StrictTextField"/>
         <type type="StrictTextField"/>
