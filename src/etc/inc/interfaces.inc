@@ -1751,7 +1751,7 @@ function interfaces_wlan_configure($device, $linkup = false)
     * do not change this routine from a shell script to individual exec commands.  -sullrich
     */
 
-    $fd_set = fopen("/tmp/{$device}_setup.sh", "w");
+    $fd_set = fopen("/tmp/{$device}_setup.sh", "we");
     fwrite($fd_set, "#!/bin/sh\n");
     fwrite($fd_set, "# wireless configuration script.\n\n");
 

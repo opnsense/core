@@ -97,7 +97,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
             if ($picture_info === false || !in_array($picture_info[2], $allowed_picture_types, true)) {
                 $input_errors[] = gettext("Only GIF, JPEG, and PNG images are supported.");
             } else {
-                $fd_pic = fopen($_FILES['pictfile']['tmp_name'], "rb");
+                $fd_pic = fopen($_FILES['pictfile']['tmp_name'], "rbe");
                 $data = '';
                 while (($buf=fread($fd_pic, 8192)) != '') {
                     $data .= $buf;

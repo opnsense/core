@@ -175,7 +175,7 @@ class Config extends Singleton
      */
     public function toArrayFromFile($filename, $forceList = null)
     {
-        $fp = fopen($filename, "r");
+        $fp = fopen($filename, "re");
         $xml = $this->loadFromStream($fp);
         fclose($fp);
         return $this->toArray($forceList, $xml);
@@ -427,10 +427,10 @@ class Config extends Singleton
 
         if (!is_resource($this->config_file_handle)) {
             if (is_writable($this->config_file)) {
-                $this->config_file_handle = fopen($this->config_file, "r+");
+                $this->config_file_handle = fopen($this->config_file, "r+e");
             } else {
                 // open in read-only mode
-                $this->config_file_handle = fopen($this->config_file, "r");
+                $this->config_file_handle = fopen($this->config_file, "re");
             }
         }
 

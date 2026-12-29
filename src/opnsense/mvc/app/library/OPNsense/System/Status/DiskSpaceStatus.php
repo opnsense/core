@@ -54,7 +54,7 @@ class DiskSpaceStatus extends AbstractStatus
             return;
         }
 
-        $fd = @fopen($file, 'w');
+        $fd = @fopen($file, 'we');
         if (!$fd) {
             return;
         }

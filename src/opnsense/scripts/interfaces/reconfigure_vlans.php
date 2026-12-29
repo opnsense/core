@@ -37,7 +37,7 @@ $all_vlans = [];
 $all_parents = [];
 $vfilename = '/tmp/.vlans.removed';
 if (file_exists($vfilename) && filesize($vfilename) > 0) {
-    $handle = fopen($vfilename, 'r+');
+    $handle = fopen($vfilename, 'r+e');
     if (flock($handle, LOCK_EX)) {
         fseek($handle, 0);
         foreach (explode("\n", fread($handle, filesize($vfilename))) as $line) {

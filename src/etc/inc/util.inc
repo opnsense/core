@@ -1220,7 +1220,7 @@ function is_install_media()
         return false;
     }
 
-    $fd = @fopen($file, 'w');
+    $fd = @fopen($file, 'we');
     if ($fd) {
         fclose($fd);
         return false;
@@ -1244,7 +1244,7 @@ function dhcp6c_duid_read()
 
     if (file_exists('/var/db/dhcp6c_duid')) {
         $size = filesize('/var/db/dhcp6c_duid');
-        if ($size > $skip && ($fd = fopen('/var/db/dhcp6c_duid', 'r'))) {
+        if ($size > $skip && ($fd = fopen('/var/db/dhcp6c_duid', 're'))) {
             $ret = unpack('Slen/H*buf', fread($fd, $size));
             fclose($fd);
 
@@ -1263,7 +1263,7 @@ function dhcp6c_duid_read()
 
 function dhcp6c_duid_write($duid)
 {
-    $fd = fopen('/var/db/dhcp6c_duid', 'wb');
+    $fd = fopen('/var/db/dhcp6c_duid', 'wbe');
     if ($fd) {
         $parts = explode(':', $duid);
         /* length is unsigned 16 bit integer, machine-dependent:*/

@@ -65,7 +65,7 @@ function rrd_import()
             unlink($xml_file);
         } elseif (!empty($rrd['data'])) {
             /* rrd backup format */
-            $rrd_fd = fopen($rrd_file, "w");
+            $rrd_fd = fopen($rrd_file, "we");
             if (!$rrd_fd) {
                 log_msg("Cannot write $rrd_file", LOG_ERR);
                 continue;

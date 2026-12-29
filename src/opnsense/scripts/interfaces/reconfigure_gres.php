@@ -36,7 +36,7 @@ require_once 'system.inc';
 $gres_todo = [];
 $vfilename = '/tmp/.gre.todo';
 if (file_exists($vfilename) && filesize($vfilename) > 0) {
-    $handle = fopen($vfilename, 'r+');
+    $handle = fopen($vfilename, 'r+e');
     if (flock($handle, LOCK_EX)) {
         fseek($handle, 0);
         foreach (explode("\n", fread($handle, filesize($vfilename))) as $line) {

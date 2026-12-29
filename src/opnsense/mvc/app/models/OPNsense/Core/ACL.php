@@ -518,7 +518,7 @@ class ACL
     public function persist($nowait = true)
     {
         $this->mergePluggableACLs();
-        $fp = fopen($this->aclCacheFilename, file_exists($this->aclCacheFilename) ? "r+" : "w+");
+        $fp = fopen($this->aclCacheFilename, file_exists($this->aclCacheFilename) ? "r+e" : "w+e");
         $lockMode = $nowait ? LOCK_EX | LOCK_NB : LOCK_EX;
         if (flock($fp, $lockMode)) {
             ftruncate($fp, 0);

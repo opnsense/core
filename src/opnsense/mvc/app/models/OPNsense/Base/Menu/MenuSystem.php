@@ -149,7 +149,7 @@ class MenuSystem
             }
         }
         // flush to disk
-        $fp = fopen($this->menuCacheFilename, file_exists($this->menuCacheFilename) ? "r+" : "w+");
+        $fp = fopen($this->menuCacheFilename, file_exists($this->menuCacheFilename) ? "r+e" : "w+e");
         $lockMode = $nowait ? LOCK_EX | LOCK_NB : LOCK_EX;
         if (flock($fp, $lockMode)) {
             ftruncate($fp, 0);

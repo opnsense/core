@@ -236,7 +236,7 @@ function recover_ports()
     }
 
     $tempname = tempnam('/tmp', 'recover.');
-    $tempfile = fopen($tempname, 'w');
+    $tempfile = fopen($tempname, 'we');
     $luacount = 0;
 
     foreach ($pkgs as $pkg) {

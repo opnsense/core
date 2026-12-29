@@ -141,9 +141,9 @@ class JsonKeyValueStoreField extends BaseListField
             } elseif ($sourcefile != null) {
                 /* use a file cache for the configd call*/
                 if (is_file($sourcefile)) {
-                    $sourcehandle = fopen($sourcefile, "r+");
+                    $sourcehandle = fopen($sourcefile, "r+e");
                 } else {
-                    $sourcehandle = fopen($sourcefile, "w");
+                    $sourcehandle = fopen($sourcefile, "we");
                 }
                 if (flock($sourcehandle, LOCK_EX)) {
                     $stat = fstat($sourcehandle);

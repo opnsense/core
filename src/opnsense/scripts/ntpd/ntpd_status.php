@@ -162,7 +162,7 @@ $cfg = Config::getInstance()->object();
 
 if (!empty($cfg->ntpd->gps->type) && (string)$cfg->ntpd->gps->type == 'SureGPS' && isset($result['gps']['ok'])) {
     // GSV message is only enabled by init commands in services_ntpd_gps.php for SureGPS board
-    $gpsport = fopen("/dev/gps0", "r+");
+    $gpsport = fopen("/dev/gps0", "r+e");
     while ($gpsport) {
         $buffer = fgets($gpsport);
         if (substr($buffer, 0, 6) == '$GPGSV') {
