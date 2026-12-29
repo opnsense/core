@@ -37,6 +37,14 @@
         <help>Specify the number of listeners to initiate, usually this equals the number of CPUs in your system, up to a maximum of 16.</help>
     </field>
     <field>
+        <id>ids.general.ipfw_buffer_size</id>
+        <label>Divert buffer size (KB)</label>
+        <style>ids_mode ids_mode_divert</style>
+        <type>text</type>
+        <hint>512</hint>
+        <help>Specify the buffer size to allocate for our divert socket, when over allocating suricata won't start (kern.ipc.maxsockbuf) .</help>
+    </field>
+    <field>
         <type>header</type>
         <label>Detection</label>
     </field>
