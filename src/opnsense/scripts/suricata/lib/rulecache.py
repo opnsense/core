@@ -466,7 +466,8 @@ class RuleCache(object):
             for record in result['rows']:
                 if record['sid'] in rule_props:
                     for fieldname in rule_props[record['sid']]:
-                        record[fieldname] = rule_props[record['sid']][fieldname]
+                        if fieldname not in record:
+                            record[fieldname] = rule_props[record['sid']][fieldname]
         return result
 
     def list_metadata(self):
