@@ -239,6 +239,14 @@
                         <no-check-without-dhcid/>
                     </OptionValues>
                 </ddns_conflict_resolution_mode>
+                <ddns_replace_client_name type="OptionField">
+                    <BlankDesc>never (default)</BlankDesc>
+                    <OptionValues>
+                        <when-not-present/>
+                        <when-present/>
+                        <always/>
+                    </OptionValues>
+                </ddns_replace_client_name>
                 <description type="DescriptionField"/>
             </subnet6>
         </subnets>

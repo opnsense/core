@@ -428,4 +428,14 @@
         </grid_view>
         <advanced>true</advanced>
     </field>
+    <field>
+        <id>subnet4.ddns_replace_client_name</id>
+        <label>Replace Client Name</label>
+        <type>dropdown</type>
+        <help>Controls whether Kea replaces the client supplied hostname with a generated one. By default it is never replaced.</help>
+        <grid_view>
+            <visible>false</visible>
+        </grid_view>
+        <advanced>true</advanced>
+    </field>
 </form>

@@ -324,6 +324,9 @@ class KeaDhcpv4 extends BaseModel
                 if (!$subnet->ddns_conflict_resolution_mode->isEmpty()) {
                     $record['ddns-conflict-resolution-mode'] = $subnet->ddns_conflict_resolution_mode->getValue();
                 }
+                if (!$subnet->ddns_replace_client_name->isEmpty()) {
+                    $record['ddns-replace-client-name'] = $subnet->ddns_replace_client_name->getValue();
+                }
             }
             if (!empty($record['evaluate-additional-classes'])) {
                 $record['evaluate-additional-classes'] = array_values(array_unique($record['evaluate-additional-classes']));
