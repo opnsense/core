@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Copyright (C) 2023 Deciso B.V.
+ * Copyright (C) 2023-2026 Deciso B.V.
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -57,41 +57,45 @@ class RemoteHostField extends BaseField
     public function getValidators()
     {
         $validators = parent::getValidators();
-        if ($this->internalValue != null) {
-            $validators[] = new CallbackValidator(
-                [
-                    "callback" => function ($value) {
-                        $errors = [];
-                        foreach (explode(',', $value) as $this_remote) {
-                            $parts = [];
-                            if (substr_count($this_remote, ':') > 1) {
-                                foreach (explode(']', $this_remote) as $part) {
-                                    $parts[] = ltrim($part, '[:');
-                                }
-                            } else {
-                                $parts = explode(':', $this_remote);
-                            }
-                            if (
-                                filter_var($parts[0], FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME) === false &&
-                                filter_var($parts[0], FILTER_VALIDATE_IP, FILTER_FLAG_IPV4 | FILTER_FLAG_IPV6) === false
-                            ) {
-                                $errors[] = sprintf(gettext("hostname %s is not a valid hostname."), $parts[0]);
-                            } elseif (
-                                isset($parts[1]) &&
-                                filter_var(
-                                    $parts[1],
-                                    FILTER_VALIDATE_INT,
-                                    ['options' => ['min_range' => 1, 'max_range' => 65535]]
-                                ) === false
-                            ) {
-                                $errors[] = sprintf(gettext("port %s not valid."), $parts[1]);
-                            }
-                        }
-                        return $errors;
-                    }
-                ]
-            );
+        if ($this->internalValue === null) {
+            return $validators;
         }
+        $validators[] = new CallbackValidator(
+            [
+                "callback" => function ($value) {
+                    $errors = [];
+                    $portOptions = ['options' => ['min_range' => 1, 'max_range' => 65535]];
+                    if (strpbrk($value, "\n\r") !== false) {
+                        $errors [] = gettext("Text may not contain newlines.");
+                    }
+
+                    if (strpbrk($value, "\0\v\f") !== false) {
+                        $errors [] = gettext("Text may not contain special control characters.");
+                    }
+                    foreach (explode(',', $value) as $remote) {
+                        $host = trim($remote);
+                        $port = null;
+
+                        if (preg_match('/^\[([^\]]+)\](?::(.*))?$/D', $host, $matches)) {
+                            $host = $matches[1];
+                            $port = $matches[2] ?? null;
+                        } elseif (substr_count($host, ':') === 1) {
+                            [$host, $port] = explode(':', $host, 2);
+                        }
+
+                        if (
+                            filter_var($host, FILTER_VALIDATE_IP) === false &&
+                            filter_var($host, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME) === false
+                        ) {
+                            $errors[] = sprintf(gettext("hostname %s is not a valid hostname."), $host);
+                        } elseif ($port !== null && filter_var($port, FILTER_VALIDATE_INT, $portOptions) === false) {
+                            $errors[] = sprintf(gettext("port %s not valid."), $port);
+                        }
+                    }
+                    return $errors;
+                }
+            ]
+        );
         return $validators;
     }
 }
