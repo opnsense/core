@@ -28,9 +28,31 @@
 
 namespace OPNsense\Firewall\Api;
 
+use OPNsense\Core\Config;
+
 class NptController extends FilterBaseController
 {
     protected static $categorysource = "npt.rule";
+
+    public function getAction()
+    {
+        return ['npt' =>  parent::getAction()[self::$internalModelName]['npt'] ?? []];
+    }
+
+    public function setAction()
+    {
+        $value = $this->request->getPost(self::$internalModelName, null, []);
+        if (!$this->request->isPost() || empty($value['npt']) || !is_array($value['npt'])) {
+            return ['result' => 'failed'];
+        }
+        Config::getInstance()->lock();
+        $this->getModel()->npt->setNodes($value['npt']);
+        $result = $this->validate();
+        if (empty($result['result'])) {
+            return $this->save(false, true);
+        }
+        return $result;
+    }
 
     public function searchRuleAction()
     {
