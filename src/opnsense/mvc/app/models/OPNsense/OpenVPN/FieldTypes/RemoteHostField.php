@@ -57,7 +57,7 @@ class RemoteHostField extends BaseField
     public function getValidators()
     {
         $validators = parent::getValidators();
-        if (empty($this->internalValue)) {
+        if ($this->internalValue === null || $this->internalValue === '') {
             return $validators;
         }
         $validators[] = new CallbackValidator(
@@ -75,8 +75,9 @@ class RemoteHostField extends BaseField
                     foreach (explode(',', $value) as $remote) {
                         $host = trim($remote);
                         $port = null;
-
+                        $has_brackets = false;
                         if (preg_match('/^\[([^\]]+)\](?::(.*))?$/D', $host, $matches)) {
+                            $has_brackets = true;
                             $host = $matches[1];
                             $port = $matches[2] ?? null;
                         } elseif (substr_count($host, ':') === 1) {
@@ -90,6 +91,8 @@ class RemoteHostField extends BaseField
                             $errors[] = sprintf(gettext("hostname %s is not a valid hostname."), $host);
                         } elseif ($port !== null && filter_var($port, FILTER_VALIDATE_INT, $portOptions) === false) {
                             $errors[] = sprintf(gettext("port %s not valid."), $port);
+                        } elseif ($has_brackets && !str_contains($host, ':')) {
+                            $errors[] = sprintf(gettext("remote %s is not a valid combination."), $remote);
                         }
                     }
                     return $errors;
