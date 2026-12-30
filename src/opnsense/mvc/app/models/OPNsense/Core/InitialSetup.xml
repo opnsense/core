@@ -73,9 +73,15 @@
                     <IsDNSName>Y</IsDNSName>
                     <IpAllowed>N</IpAllowed>
                 </dhcphostname>
-                <pppoe_username type="TextField"/>
-                <pppoe_password type="TextField"/>
-                <pppoe_provider type="TextField"/>
+                <pppoe_username type="TextField">
+                    <AllowNewlines>N</AllowNewlines>
+                </pppoe_username>
+                <pppoe_password type="TextField">
+                    <AllowNewlines>N</AllowNewlines>
+                </pppoe_password>
+                <pppoe_provider type="TextField">
+                    <AllowNewlines>N</AllowNewlines>
+                </pppoe_provider>
                 <blockpriv type="BooleanField"/>
                 <blockbogons type="BooleanField"/>
             </wan>
@@ -97,7 +103,11 @@
             <maxthreads type="BooleanField"/>
             <multipath type="BooleanField"/>
         </deployment_type>
-        <password type="TextField"/>
-        <password_confirm type="TextField"/>
+        <password type="TextField">
+            <AllowNewlines>N</AllowNewlines>
+        </password>
+        <password_confirm type="TextField">
+            <AllowNewlines>N</AllowNewlines>
+        </password_confirm>
     </items>
 </model>
