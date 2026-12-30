@@ -63,8 +63,17 @@ class GEOIP(BaseContentParser):
                             result['address_sources']['IPv4'] = filename
                         elif filename.lower().find('ipv6.csv') > -1:
                             result['address_sources']['IPv6'] = filename
+                # IP2Location LITE DB1 CSV archives hold one file per protocol instead of location definitions
+                ip2location_sources = dict()
+                for filename in file_handles:
+                    if filename.upper() == 'IP2LOCATION-LITE-DB1.CSV':
+                        ip2location_sources['IPv4'] = filename
+                    elif filename.upper() == 'IP2LOCATION-LITE-DB1.IPV6.CSV':
+                        ip2location_sources['IPv6'] = filename
+                if result['locations_filename'] is None and len(ip2location_sources) > 0:
+                    cls.process_ip2location(zf, file_handles, ip2location_sources, result)
                 # only process geo ip data when archive contains country definitions
-                if result['locations_filename'] is not None:
+                elif result['locations_filename'] is not None:
                     dt = datetime.datetime(*file_handles[result['locations_filename']].date_time).isoformat()
                     result['timestamp'] = dt
                     country_codes = dict()
@@ -97,6 +106,98 @@ class GEOIP(BaseContentParser):
                                 output_handles[country_code].close()
         except zipfile.BadZipFile as e:
             syslog.syslog(syslog.LOG_ERR, 'geoip update failed : %s' % e)
+
+
+    @classmethod
+    def process_ip2location(cls, zf, file_handles, sources, result):
+        # IP2Location LITE DB1 CSV: "ip_from","ip_to","country_code","country_name", ranges as integers
+        timestamps = list()
+        for proto in sources:
+            timestamps.append(datetime.datetime(*file_handles[sources[proto]].date_time))
+        result['timestamp'] = max(timestamps).isoformat()
+        for proto in sources:
+            cls.process_ip2location_csv(zf.open(file_handles[sources[proto]]), proto, result)
+        # IPv4 and IPv6 are published as separate archives, fetch the other one from the same source
+        missing = [proto for proto in ['IPv4', 'IPv6'] if proto not in sources]
+        if len(missing) == 1:
+            sibling_url = cls._ip2location_sibling_url(cls._source_url(), missing[0])
+            if sibling_url is not None:
+                with tempfile.NamedTemporaryFile() as tmp_stream:
+                    try:
+                        r = requests.get(sibling_url)
+                        if r.status_code == 200:
+                            tmp_stream.write(r.content)
+                            tmp_stream.seek(0)
+                            with zipfile.ZipFile(tmp_stream, mode='r') as sibling_zf:
+                                for item in sibling_zf.infolist():
+                                    filename = os.path.basename(item.filename)
+                                    if item.file_size > 0 and filename.upper() == (
+                                        'IP2LOCATION-LITE-DB1.CSV' if missing[0] == 'IPv4'
+                                        else 'IP2LOCATION-LITE-DB1.IPV6.CSV'
+                                    ):
+                                        cls.process_ip2location_csv(sibling_zf.open(item), missing[0], result)
+                        else:
+                            syslog.syslog(syslog.LOG_ERR,
+                                          'geoip update failed : %s [http_code: %s]' % (
+                                              r.text.replace('\n', ''), r.status_code
+                                          ))
+                    except Exception as e:
+                        syslog.syslog(syslog.LOG_ERR, 'geoip update failed : %s' % e)
+
+    @classmethod
+    def process_ip2location_csv(cls, csv_handle, proto, result):
+        output_handles = dict()
+        version = 4 if proto == 'IPv4' else 6
+        for record in csv.reader(csv_handle.read().decode().splitlines()):
+            if len(record) < 3 or not record[0].isdigit() or not record[1].isdigit():
+                continue
+            country_code = record[2].strip()
+            if len(country_code) != 2 or not country_code.isalnum():
+                # unassigned ranges use "-"
+                continue
+            if version == 4:
+                start = ipaddress.IPv4Address(int(record[0]))
+                end = ipaddress.IPv4Address(int(record[1]))
+            else:
+                start = ipaddress.IPv6Address(int(record[0]))
+                end = ipaddress.IPv6Address(int(record[1]))
+            if start.version != version or end.version != version or start > end:
+                continue
+            if country_code not in output_handles:
+                output_handles[country_code] = open(
+                    '%s/%s-%s' % (cls._target_dir, country_code, proto), 'w'
+                )
+                result['file_count'] += 1
+            for network in ipaddress.summarize_address_range(start, end):
+                output_handles[country_code].write("%s\n" % network)
+                result['address_count'] += 1
+        for country_code in output_handles:
+            output_handles[country_code].close()
+
+    @classmethod
+    def _ip2location_sibling_url(cls, url, proto):
+        """return the download URL of the other protocol for known IP2Location LITE DB1 CSV sources"""
+        if not url:
+            return None
+        if proto == 'IPv6':
+            pairs = [
+                ('IP2LOCATION-LITE-DB1.CSV.ZIP', 'IP2LOCATION-LITE-DB1.IPV6.CSV.ZIP'),
+                ('file=DB1LITECSV', 'file=DB1LITECSVIPV6'),
+            ]
+        else:
+            pairs = [
+                ('IP2LOCATION-LITE-DB1.IPV6.CSV.ZIP', 'IP2LOCATION-LITE-DB1.CSV.ZIP'),
+                ('file=DB1LITECSVIPV6', 'file=DB1LITECSV'),
+            ]
+        for src, dst in pairs:
+            idx = url.upper().find(src.upper())
+            if idx > -1:
+                # the token download uses file=DB1LITECSV as a prefix of file=DB1LITECSVIPV6
+                tail = url[idx + len(src):idx + len(src) + 4].upper()
+                if src == 'file=DB1LITECSV' and tail == 'IPV6':
+                    continue
+                return url[:idx] + dst + url[idx + len(src):]
+        return None
 
 
     @classmethod
