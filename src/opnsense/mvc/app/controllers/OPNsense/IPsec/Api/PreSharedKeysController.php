@@ -39,6 +39,24 @@ class PreSharedKeysController extends ApiMutableModelControllerBase
     protected static $internalModelName = 'ipsec';
     protected static $internalModelClass = 'OPNsense\IPsec\IPsec';
 
+    public function getAction()
+    {
+        return [self::$internalModelName => [
+            'preSharedKeys' =>  parent::getAction()[self::$internalModelName]['preSharedKeys'] ?? []
+        ]];
+    }
+
+    public function setAction()
+    {
+        $value = $this->request->getPost(self::$internalModelName, null, []);
+        if (!$this->request->isPost() || empty($value['preSharedKeys']) || !is_array($value['preSharedKeys'])) {
+            return ['result' => 'failed'];
+        }
+        Config::getInstance()->lock();
+        $this->getModel()->preSharedKeys->setNodes($value['preSharedKeys']);
+        return $this->validateAndSave();
+    }
+
     /**
      * Search preSharedKeys
      * @return array

@@ -76,6 +76,24 @@ class ConnectionsController extends ApiMutableModelControllerBase
         return $payload;
     }
 
+    public function getAction()
+    {
+        return [self::$internalModelName => [
+            'Connections' =>  parent::getAction()[self::$internalModelName]['Connections'] ?? []
+        ]];
+    }
+
+    public function setAction()
+    {
+        $value = $this->request->getPost(self::$internalModelName, null, []);
+        if (!$this->request->isPost() || empty($value['Connections']) || !is_array($value['Connections'])) {
+            return ['result' => 'failed'];
+        }
+        Config::getInstance()->lock();
+        $this->getModel()->Connections->setNodes($value['Connections']);
+        return $this->validateAndSave();
+    }
+
     public function searchConnectionAction()
     {
         return $this->searchBase(

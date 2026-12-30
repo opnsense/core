@@ -39,6 +39,25 @@ class KeyPairsController extends ApiMutableModelControllerBase
     protected static $internalModelName = 'ipsec';
     protected static $internalModelClass = 'OPNsense\IPsec\IPsec';
 
+    public function getAction()
+    {
+        return [self::$internalModelName => [
+            'keyPairs' =>  parent::getAction()[self::$internalModelName]['keyPairs'] ?? []
+        ]];
+    }
+
+    public function setAction()
+    {
+        $value = $this->request->getPost(self::$internalModelName, null, []);
+        if (!$this->request->isPost() || empty($value['keyPairs']) || !is_array($value['keyPairs'])) {
+            return ['result' => 'failed'];
+        }
+        Config::getInstance()->lock();
+        $this->getModel()->keyPairs->setNodes($value['keyPairs']);
+        return $this->validateAndSave();
+    }
+
+
     /**
      * Search key pairs
      * @return array

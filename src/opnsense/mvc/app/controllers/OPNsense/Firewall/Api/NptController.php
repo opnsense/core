@@ -36,7 +36,9 @@ class NptController extends FilterBaseController
 
     public function getAction()
     {
-        return ['npt' =>  parent::getAction()[self::$internalModelName]['npt'] ?? []];
+        return [self::$internalModelName => [
+            'npt' =>  parent::getAction()[self::$internalModelName]['npt'] ?? []
+        ]];
     }
 
     public function setAction()
@@ -47,11 +49,7 @@ class NptController extends FilterBaseController
         }
         Config::getInstance()->lock();
         $this->getModel()->npt->setNodes($value['npt']);
-        $result = $this->validate();
-        if (empty($result['result'])) {
-            return $this->save(false, true);
-        }
-        return $result;
+        return $this->validateAndSave();
     }
 
     public function searchRuleAction()

@@ -41,6 +41,24 @@ class FilterController extends FilterBaseController
     /* cache properties */
     private array $legacy_fieldmap = [];
 
+    public function getAction()
+    {
+        return [self::$internalModelName => [
+            'rules' =>  parent::getAction()[self::$internalModelName]['rules'] ?? []
+        ]];
+    }
+
+    public function setAction()
+    {
+        $value = $this->request->getPost(self::$internalModelName, null, []);
+        if (!$this->request->isPost() || empty($value['rules']) || !is_array($value['rules'])) {
+            return ['result' => 'failed'];
+        }
+        Config::getInstance()->lock();
+        $this->getModel()->rules->setNodes($value['rules']);
+        return $this->validateAndSave();
+    }
+
     /**
      * @return array cached fieldmapping for legacy data
      */

@@ -32,6 +32,25 @@ class OneToOneController extends FilterBaseController
 {
     protected static $categorysource = "onetoone.rule";
 
+    public function getAction()
+    {
+        return [self::$internalModelName => [
+            'onetoone' =>  parent::getAction()[self::$internalModelName]['onetoone'] ?? []
+        ]];
+    }
+
+    public function setAction()
+    {
+        $value = $this->request->getPost(self::$internalModelName, null, []);
+        if (!$this->request->isPost() || empty($value['onetoone']) || !is_array($value['onetoone'])) {
+            return ['result' => 'failed'];
+        }
+        Config::getInstance()->lock();
+        $this->getModel()->onetoone->setNodes($value['onetoone']);
+        return $this->validateAndSave();
+    }
+
+
     public function searchRuleAction()
     {
         $category = (array)$this->request->get('category');
