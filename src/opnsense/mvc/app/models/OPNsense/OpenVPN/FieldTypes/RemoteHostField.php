@@ -57,7 +57,7 @@ class RemoteHostField extends BaseField
     public function getValidators()
     {
         $validators = parent::getValidators();
-        if ($this->internalValue === null) {
+        if (empty($this->internalValue)) {
             return $validators;
         }
         $validators[] = new CallbackValidator(
