@@ -53,6 +53,7 @@ class ServiceController extends ApiMutableServiceControllerBase
     public function resetAction()
     {
         if ($this->request->isPost()) {
+            $this->throwReadOnly();
             $backend = new Backend();
             if ('OK' == trim($backend->configdRun('syslog reset'))) {
                 return ['status' => 'ok'];
