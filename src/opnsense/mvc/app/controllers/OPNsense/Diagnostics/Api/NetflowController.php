@@ -187,6 +187,7 @@ class NetflowController extends ApiControllerBase
         $result = ["status" => "failed"];
 
         if ($this->request->isPost()) {
+            $this->throwReadOnly();
             $result["status"] = (new Backend())->configdRun("netflow flush");
         }
 

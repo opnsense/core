@@ -139,6 +139,7 @@ class OverviewController extends ApiControllerBase
         $result = ["status" => "failed"];
 
         if ($this->request->isPost()) {
+            $this->throwReadOnly();
             $result["status"] = (new Backend())->configdRun("unbound qstats reset");
         }
 
