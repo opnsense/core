@@ -73,6 +73,7 @@ class SystemhealthController extends ApiMutableModelControllerBase
         $result = ["status" => "failed"];
 
         if ($this->request->isPost()) {
+            $this->throwReadOnly();
             if (!empty($report)) {
                 $result["status"] = trim((new Backend())->configdpRun('health flush', [$report]));
             } else {
