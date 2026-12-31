@@ -30,16 +30,31 @@ namespace OPNsense\Firewall\Api;
 
 use OPNsense\Base\ApiMutableModelControllerBase;
 use OPNsense\Core\Backend;
+use OPNsense\Core\Config;
 
 class SettingsController extends ApiMutableModelControllerBase
 {
     protected static $internalModelName = 'filter';
     protected static $internalModelClass = 'OPNsense\Firewall\Filter';
 
-    protected function getModelNodes()
+    public function getAction()
     {
-        return ['settings' => $this->getModel()->settings->getNodes()];
+        return [self::$internalModelName => [
+            'settings' =>  parent::getAction()[self::$internalModelName]['settings'] ?? []
+        ]];
     }
+
+    public function setAction()
+    {
+        $value = $this->request->getPost(self::$internalModelName, null, []);
+        if (!$this->request->isPost() || empty($value['settings']) || !is_array($value['settings'])) {
+            return ['result' => 'failed'];
+        }
+        Config::getInstance()->lock();
+        $this->getModel()->settings->setNodes($value['settings']);
+        return $this->validateAndSave();
+    }
+
 
     public function reconfigureAction()
     {
