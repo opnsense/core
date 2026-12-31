@@ -62,7 +62,7 @@ class Unbound extends BaseModel
                 ));
             }
 
-            if (!empty((string)$this->general->enable_doh)) {
+            if (!empty((string)$this->general->enable_doh) || !empty((string)$this->general->enable_dot)) {
                 $webgui = Config::getInstance()->object()->system->webgui;
                 $webguiProtocol = (string)($webgui->protocol ?? '');
                 $webguiPort = (string)($webgui->port ?? '');
@@ -75,10 +75,22 @@ class Unbound extends BaseModel
                     $webguiPorts[] = '80';
                 }
 
-                if (in_array((string)$this->general->port_doh, $webguiPorts, true)) {
+                if (
+                    !empty((string)$this->general->enable_doh) &&
+                    in_array((string)$this->general->port_doh, $webguiPorts, true)
+                ) {
                     $messages->appendMessage(new Message(
                         gettext('The web GUI is currently using this port.'),
                         'general.port_doh'
+                    ));
+                }
+                if (
+                    !empty((string)$this->general->enable_dot) &&
+                    in_array((string)$this->general->port_dot, $webguiPorts, true)
+                ) {
+                    $messages->appendMessage(new Message(
+                        gettext('The web GUI is currently using this port.'),
+                        'general.port_dot'
                     ));
                 }
             }
