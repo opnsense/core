@@ -41,15 +41,22 @@ export default class Services extends BaseTableWidget {
         return $(`<div id="services-container" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));"></div>`);
     }
 
-    serviceControl(actions, status) {
-        return actions.map(({ action, id, title, icon }) => `
-            <span data-service_action="${action}" data-service="${id}"
+    serviceControl(slots, status) {
+        // every tile always renders both slots; an unavailable action is shown
+        // as a disabled ghost icon so start/stop and restart keep their places
+        return slots.map((slot) => slot.disabled
+            ? `<span class="srv_status_ghost text-muted"
+                      style="cursor: not-allowed"
+                      title="${slot.title}" data-toggle="tooltip">
+                <i class="fa fa-fw fa-${slot.icon}"></i>
+            </span>`
+            : `<span data-service_action="${slot.action}" data-service="${slot.id}"
                   class="srv_status_act2 text-${status}"
                   style="cursor: pointer"
-                  title="${title}" data-toggle="tooltip">
-                <i class="fa fa-fw fa-${icon}"></i>
-            </span>
-        `).join('');
+                  title="${slot.title}" data-toggle="tooltip">
+                <i class="fa fa-fw fa-${slot.icon}"></i>
+            </span>`
+        ).join('');
     }
 
     async updateServices() {
@@ -68,29 +75,26 @@ export default class Services extends BaseTableWidget {
         data.rows.sort((a, b) => a.description.localeCompare(b.description));
 
         for (const service of data.rows) {
-            let actions = [];
-            let pad = false
+            // always render both slots so every tile keeps the same layout:
+            // slot 1 = start/stop (ghost when locked), slot 2 = restart (ghost when stopped)
+            let slots = [];
             if (service.locked) {
-                pad = true
-                actions.push({ action: 'restart', id: service.id, title: this.translations.restart, icon: 'refresh' });
+                slots.push({ disabled: true, icon: 'stop', title: this.translations.stop });
+                slots.push({ action: 'restart', id: service.id, title: this.translations.restart, icon: 'refresh' });
             } else if (service.running) {
-                actions.push({ action: 'stop', id: service.id, title: this.translations.stop, icon: 'stop' });
-                actions.push({ action: 'restart', id: service.id, title: this.translations.restart, icon: 'refresh' });
+                slots.push({ action: 'stop', id: service.id, title: this.translations.stop_hint ?? this.translations.stop, icon: 'stop' });
+                slots.push({ action: 'restart', id: service.id, title: this.translations.restart, icon: 'refresh' });
             } else {
-                pad = true
-                actions.push({ action: 'start', id: service.id, title: this.translations.start, icon: 'play' });
+                slots.push({ action: 'start', id: service.id, title: this.translations.start_hint ?? this.translations.start, icon: 'play' });
+                slots.push({ disabled: true, icon: 'refresh', title: this.translations.restart });
             }
 
             let statusColor = service.running ? 'success' : 'danger';
             let statusTitle = service.running ? this.translations.running : this.translations.stopped;
-            let padSpan = '';
-            if (pad) {
-                padSpan = '<span><i class="fa fa-fw"></i></span>'
-            }
 
             let $tile = $(`
                 <div class="flextable-row" style="padding: 0 10px 0 10px;"><div class="service-tile" style="display: flex; align-items: center; min-width: 0; grid-column: -2 / -1;">
-                    ${padSpan}${this.serviceControl(actions, statusColor)}
+                    ${this.serviceControl(slots, statusColor)}
                     <div style="
                         padding: 4px;
                         white-space: nowrap;
