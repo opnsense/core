@@ -208,7 +208,7 @@ class IPsec extends BaseModel
                             if ($authserver->name == $item) {
                                 $servers[$idx] = [
                                     'address' => (string)$authserver->host,
-                                    'secret' => '"' . (string)$authserver->radius_secret . '"',
+                                    'secret' => '"' . addcslashes((string)$authserver->radius_secret, "\\\"") . '"',
                                     'auth_port' => (string)$authserver->radius_auth_port,
                                 ];
                                 if (!empty((string)$authserver->radius_acct_port)) {
@@ -222,7 +222,7 @@ class IPsec extends BaseModel
             } elseif ((string)$item != '') {
                 if ($target_key == '28672') {
                     /* Unity login banner, needs to be wrapped? */
-                    $result[$target_key] = '"' . str_replace(['\\', '"'], '', (string)$item) . '"';
+                    $result[$target_key] = '"' . str_replace(['\\', '"'], '', addcslashes((string)$item, "\\\"")) . '"';
                 } elseif ($target_key == '28675') {
                     /* 28675 (splitdns name) is equal/similar to 25 (INTERNAL_DNS_DOMAIN) */
                     $result['25'] = str_replace(' ', ',', (string)$item);

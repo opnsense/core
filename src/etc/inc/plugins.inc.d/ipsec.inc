@@ -1499,7 +1499,7 @@ function generate_strongswan_conf(array $tree, $level = 0): string
             $output .= generate_strongswan_conf($value, $level + 1);
             $output .= str_repeat('    ', $level) . "}\n";
         } else {
-            $output .= " = " . $value . "\n";
+            $output .= " = " . str_replace(["\n", "\r"], '', $value) . "\n";
         }
     }
     return $output;
