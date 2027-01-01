@@ -167,67 +167,123 @@
          * UI load grids (on tab change)
          *************************************************************************************************************/
 
+        let requiredTokens = [];
+
+        function updateMissingTokenWarning() {
+            if (!$("#grid-rule-files-settings").data('loaded')) {
+                return;
+            }
+            const tokenValues = {};
+            $(".rulesetprop").each(function() {
+                tokenValues[$(this).data('id')] = ($(this).val() || '').trim();
+            });
+            const missing = requiredTokens.filter(function(prop) {
+                return !tokenValues[prop];
+            });
+            const $msg = $("#rulesetTokenMessage");
+            if (missing.length > 0) {
+                $msg.html("{{ lang._('The following tokens are required by enabled rulesets:') }} ").append(
+                    $('<b/>').text(missing.join(', '))
+                ).show();
+            } else {
+                $msg.hide().empty();
+            }
+        }
+
+        function initRulesetsGrid() {
+            if (!$("#grid-rule-files").hasClass('tabulator')) {
+                $("#grid-rule-files").UIBootgrid({
+                    search:'/api/ids/settings/list_rulesets',
+                    toggle:'/api/ids/settings/toggle_ruleset/',
+                    datakey:'filename',
+                    options:{
+                        applyScope: 'ids-download',
+                        bottomReserveElement: '#download_settings .grid-bottom-reserve',
+                        rowCount: [-1],
+                        responseHandler: function (response) {
+                            requiredTokens = Array.isArray(response.required_properties) ? response.required_properties : [];
+                            updateMissingTokenWarning();
+                            return response;
+                        },
+                        formatters:{
+                            rulesetlink: function (column, row) {
+                                const raw = row[column.id];
+                                if (!raw) {
+                                    return '';
+                                }
+                                const url = htmlDecode(raw).trim();
+                                if (!/^https?:\/\//i.test(url)) {
+                                    return '';
+                                }
+                                return $('<a/>', {
+                                    href: url,
+                                    title: url,
+                                    'aria-label': url,
+                                    target: '_blank',
+                                    rel: 'noopener noreferrer',
+                                    'class': 'btn btn-xs btn-default'
+                                }).append($('<span/>', {'class': 'fa fa-external-link fa-fw'}))[0];
+                            },
+                            rulets: function (column, row) {
+                                return row[column.id] == null ? "{{ lang._('not installed') }}" : row[column.id];
+                            }
+                        }
+                    }
+                });
+            } else {
+                $('#grid-rule-files').bootgrid('reload');
+            }
+        }
         /**
          * load content on tab changes
          */
         $('a[data-toggle="tab"]').on('shown.bs.tab', function (e) {
             loadGeneralSettings();
             if (e.target.id == 'download_settings_tab') {
-                /**
-                 * grid for installable rule files
-                 */
-                if (!$("#grid-rule-files").hasClass('tabulator')) {
-                    $("#grid-rule-files").UIBootgrid({
-                        search:'/api/ids/settings/list_rulesets',
-                        get:'/api/ids/settings/get_ruleset/',
-                        set:'/api/ids/settings/set_ruleset/',
-                        toggle:'/api/ids/settings/toggle_ruleset/',
-                        datakey:'filename',
-                        options:{
-                            applyScope: 'ids-download',
-                            virtualDOM: true,
-                            navigation:0,
-                            static: true,
-                            formatters:{
-                                editor: function (column, row) {
-                                    return "<button type=\"button\" class=\"btn btn-xs btn-default command-edit bootgrid-tooltip\" data-row-id=\"" + row.filename + "\"><span class=\"fa fa-pencil fa-fw\"></span></button>";
-                                },
-                                boolean: function (column, row) {
-                                    if (parseInt(row[column.id], 2) == 1) {
-                                        return "<span class=\"fa fa-check fa-fw command-boolean\" data-value=\"1\" data-row-id=\"" + row.filename + "\"></span>";
-                                    } else {
-                                        return "<span class=\"fa fa-times fa-fw command-boolean\" data-value=\"0\" data-row-id=\"" + row.filename + "\"></span>";
-                                    }
-                                },
-                                rulets: function (column, row) {
-                                    return row[column.id] == null ? "{{ lang._('not installed') }}" : row[column.id];
-                                }
+                // load file settings once before initializing the grid so height measurement accounts for them
+                if (!$("#grid-rule-files-settings").data('loaded')) {
+                    ajaxGet("/api/ids/settings/get_rulesetproperties", {}, function(data, status) {
+                        if (status == "success") {
+                            const $tbody = $("#grid-rule-files-settings > tbody").empty();
+                            $.each(data['properties'], function(key, value) {
+                                const $input = $('<input/>', {
+                                    'type': 'text',
+                                    'class': 'form-control rulesetprop',
+                                    'size': 50,
+                                    'aria-label': key
+                                }).attr('data-id', key).val(htmlDecode(value)).on('input', function() {
+                                    $(document).trigger("settings-changed", ['ids-download']);
+                                    updateMissingTokenWarning();
+                                });
+                                $tbody.append(
+                                    $('<tr/>').append(
+                                        $('<td/>').append(
+                                            $('<div class="control-label"/>').append(
+                                                $('<i class="fa fa-info-circle fa-fw text-muted"/>'),
+                                                ' ',
+                                                $('<b/>').text(key)
+                                            )
+                                        ),
+                                        $('<td/>').append($input)
+                                    )
+                                );
+                            });
+                            $("#grid-rule-files-settings").data('loaded', true);
+                            if ($tbody.children().length > 0) {
+                                $("#grid-rule-files-settings-container").show();
+                            } else {
+                                $("#grid-rule-files-settings-container").hide();
                             }
+                            updateMissingTokenWarning();
+                        }
+                    }).always(function() {
+                        if ($('#download_settings').hasClass('active')) {
+                            initRulesetsGrid();
                         }
                     });
                 } else {
-                    $('#grid-rule-files').bootgrid('reload');
+                    initRulesetsGrid();
                 }
-                // display file settings (if available)
-                ajaxGet("/api/ids/settings/get_rulesetproperties", {}, function(data, status) {
-                    if (status == "success") {
-                        var rows = [];
-                        // generate rows with field references
-                        $.each(data['properties'], function(key, value) {
-                            rows.push('<tr><td>'+key+'</td><td><input class="rulesetprop" data-id="'+key+'" type="text"></td></tr>');
-                        });
-                        $("#grid-rule-files-settings > tbody").html(rows.join(''));
-                        // update with data
-                        $(".rulesetprop").each(function(){
-                            $(this).val(data['properties'][$(this).data('id')]);
-                        }).on('input', function () {
-                            $(document).trigger("settings-changed", ['ids-download']);
-                        });
-                        if (rows.length > 0) {
-                            $("#grid-rule-files-settings").parent().parent().show();
-                        }
-                    }
-                });
             } else if (e.target.id == 'rule_tab'){
                 // delay refresh for a bit
                 setTimeout(updateRuleMetadata, 500);
@@ -561,10 +617,6 @@
             }
         });
 
-        $("#grid-rule-files-search").on("keyup", function (e) {
-            $("#grid-rule-files").bootgrid("search", $(this).val(), e);
-        });
-
         /**
          * Initialize
          */
@@ -646,68 +698,50 @@
         }) }}
     </div>
     <div id="download_settings" class="tab-pane fade in">
-      <!-- add installable rule files -->
-      <table class="table table-striped table-condensed table-responsive">
-          <tbody>
-            <tr>
-                <td><div class="control-label">
-                    <i class="fa fa-info-circle text-muted"></i>
-                    <b>{{ lang._('Rulesets') }}</b>
-                    </div>
-                </td>
-                <td>
-                  <table class="table table-condensed table-responsive">
+        <div id="rulesetTokenMessage" class="alert alert-warning" style="display: none; margin: 10px;" role="alert"></div>
+        <div id="grid-rule-files-settings-container" class="table-responsive" style="display: none;">
+            <table id="grid-rule-files-settings" class="table table-striped table-condensed" style="table-layout: fixed; width: 100%; margin-bottom: 0;">
+                <colgroup>
+                    <col style="width: 25%;" />
+                    <col style="width: 75%;" />
+                </colgroup>
+                <thead style="cursor: pointer;">
                     <tr>
-                      <td>
-                        <div class="row">
-                          <div class="col-xs-3" style="padding-top:0px;">
-                            <input type="text" placeholder="{{ lang._('Search') }}" id="grid-rule-files-search" value=""/>
-                          </div>
-                        </div>
-                      </td>
+                        <th colspan="2">
+                            <div style="padding-bottom: 5px; padding-top: 5px; font-size: 16px;">
+                                <i class="fa fa-angle-right" aria-hidden="true"></i>
+                                &nbsp;
+                                <b>{{ lang._('Tokens') }}</b>
+                            </div>
+                        </th>
                     </tr>
-                  </table>
-                  <div style="width: 100%; margin: 0; overflow-y: auto;" id="grid-rule-files-container">
-                    <table id="grid-rule-files" class="table table-condensed table-hover table-striped table-responsive" data-editDialog="DialogRuleset">
-                        <thead>
-                        <tr>
-                            <th data-column-id="filename" data-type="string" data-visible="false" data-identifier="true">{{ lang._('Filename') }}</th>
-                            <th data-column-id="description" data-type="string" data-sortable="false" data-visible="true">{{ lang._('Description') }}</th>
-                            <th data-column-id="modified_local" data-formatter="rulets" data-sortable="false" data-visible="true">{{ lang._('Last updated') }}</th>
-                            <th data-column-id="enabled" data-formatter="boolean" data-sortable="false" data-width="10em">{{ lang._('Enabled') }}</th>
-                            <th data-column-id="edit" data-formatter="editor" data-sortable="false" data-width="10em">{{ lang._('Edit') }}</th>
-                        </tr>
-                        </thead>
-                        <tbody>
-                        </tbody>
-                    </table>
-                  </div>
-                </td>
-            </tr>
-            <tr style="display:none">
-                <td><div class="control-label">
-                    <i class="fa fa-info-circle text-muted"></i>
-                    <b>{{ lang._('Settings') }}</b>
-                    </div>
-                </td>
-                <td>
-                  <table id="grid-rule-files-settings" class="table-condensed table-hover">
-                    <tbody>
-                    </tbody>
-                  </table>
-                </td>
-            </tr>
-          </tbody>
-      </table>
-      {{ partial('layout_partials/base_apply_button', {
-          'button_id': 'updateRulesAct',
-          'data_endpoint': '/api/ids/service/update_rules',
-          'data_apply_scope': 'ids-download',
-          'data_label': lang._('Save, Download & Update Rules'),
-          'data_error_title': lang._('Error reconfiguring IDS'),
-          'data_service_widget': 'ids',
-          'data_grid_reload': '#grid-rule-files'
-      }) }}
+                </thead>
+                <tbody class="collapsible" style="display: none;">
+                </tbody>
+            </table>
+        </div>
+        <table id="grid-rule-files" class="table table-condensed table-hover table-striped table-responsive">
+            <thead>
+                <tr>
+                    <th data-column-id="enabled" data-width="100" data-type="boolean" data-formatter="rowtoggle">{{ lang._('Enabled') }}</th>
+                    <th data-column-id="description" data-type="string">{{ lang._('Ruleset') }}</th>
+                    <th data-column-id="filename" data-type="string" data-visible="false" data-identifier="true">{{ lang._('Filename') }}</th>
+                    <th data-column-id="modified_local" data-formatter="rulets">{{ lang._('Last updated') }}</th>
+                    <th data-column-id="documentation_url" data-width="80" data-type="string" data-formatter="rulesetlink" data-sortable="false">{{ lang._('Source') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+            </tbody>
+        </table>
+        {{ partial('layout_partials/base_apply_button', {
+            'button_id': 'updateRulesAct',
+            'data_endpoint': '/api/ids/service/update_rules',
+            'data_apply_scope': 'ids-download',
+            'data_change_message_content': 'After changing settings, please remember to apply in order to update the rulesets.',
+            'data_error_title': lang._('Error reconfiguring IDS'),
+            'data_service_widget': 'ids',
+            'data_grid_reload': '#grid-rule-files'
+        }) }}
     </div>
     <div id="rules" class="tab-pane fade in">
         <div class="bootgrid-header container-fluid">
@@ -817,5 +851,4 @@
 {{ partial("layout_partials/base_dialog_processing") }}
 
 {{ partial("layout_partials/base_dialog",['fields':formDialogRule,'id':'DialogRule','label':lang._('Rule details'),'hasSaveBtn':'true','msgzone_width':1])}}
-{{ partial("layout_partials/base_dialog",['fields':formDialogRuleset,'id':'DialogRuleset','label':lang._('Ruleset details'),'hasSaveBtn':'true','msgzone_width':1])}}
 {{ partial("layout_partials/base_dialog",['fields':formDialogUserDefined,'id':'DialogUserDefined','label':lang._('Rule details'),'hasSaveBtn':'true'])}}

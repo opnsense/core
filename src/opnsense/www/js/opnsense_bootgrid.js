@@ -1291,15 +1291,20 @@ class UIBootgrid {
         }
 
         // Rowcount
-        this.curRowCount = localStorage.getItem(`${this.persistenceID}-rowCount`) || this.options.rowCount[0];
+        const singleRowCount = this.options.rowCount.length === 1;
+        this.curRowCount = (!singleRowCount && localStorage.getItem(`${this.persistenceID}-rowCount`)) || this.options.rowCount[0];
         if (/^\+?(0|[1-9]\d*)$/.test(this.curRowCount)) {
             this.curRowCount = parseInt(this.curRowCount);
         } else {
             this.curRowCount = true;
         }
-        $(`#${this.id}-rowcount-text`).text(this.curRowCount === true ? this._translate('all') : this.curRowCount);
+        if (singleRowCount) {
+            $(`#${this.id}-rowcount-container`).remove();
+        } else {
+            $(`#${this.id}-rowcount-text`).text(this.curRowCount === true ? this._translate('all') : this.curRowCount);
+        }
 
-        this.options.rowCount.forEach((count) => {
+        (singleRowCount ? [] : this.options.rowCount).forEach((count) => {
             let item = $(`
                 <li data-action="${count}"
                     class="${count.toString() === this.curRowCount.toString() ? 'active' : ''}"
@@ -1416,6 +1421,9 @@ class UIBootgrid {
         }
 
         $footerPrimary.after($commandContainer);
+        if (this.options.rowCount.length === 1 && this.curRowCount === true) {
+            $footerPrimary.hide();
+        }
 
         // if there are custom commands defined, inject them here
         if (this.customCommands !== null) {

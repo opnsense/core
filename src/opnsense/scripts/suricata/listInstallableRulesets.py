@@ -32,6 +32,7 @@
 
 import os
 import os.path
+import re
 import ujson
 from lib import metadata
 from lib import rule_source_directory
@@ -40,9 +41,26 @@ md = metadata.Metadata()
 if __name__ == '__main__':
     # collect all installable rules indexed by (target) filename
     # (filenames should be unique)
+    properties = md.list_rule_properties()
     items = dict()
     for rule in md.list_rules():
         if not rule['required'] and not rule['deprecated']:
+            required_properties = set()
+            source = rule.get('source', {})
+            fields = [
+                rule.get('url'),
+                rule.get('version_url'),
+                rule.get('url_filename'),
+                source.get('username'),
+                source.get('password'),
+            ]
+            fields.extend(rule.get('http_headers', {}).values())
+            for val in fields:
+                if isinstance(val, str):
+                    for prop in re.findall(r'%%([^%]+)%%', val):
+                        if prop in properties:
+                            required_properties.add(prop)
+            rule['required_properties'] = sorted(required_properties)
             items[rule['filename']] = rule
             rule_filename = ('%s/%s' % (rule_source_directory, rule['filename'])).replace('//', '/')
             if os.path.exists(rule_filename):
@@ -50,5 +68,5 @@ if __name__ == '__main__':
             else:
                 items[rule['filename']]['modified_local'] = None
     result = {'items': items, 'count': len(items)}
-    result['properties'] = md.list_rule_properties()
+    result['properties'] = properties
     print(ujson.dumps(result))

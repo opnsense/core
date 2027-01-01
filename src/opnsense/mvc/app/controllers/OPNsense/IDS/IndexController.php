@@ -46,8 +46,6 @@ class IndexController extends \OPNsense\Base\IndexController
         $this->view->formDialogRule = $this->getForm("dialogRule");
         // link IDS general settings
         $this->view->formGeneralSettings = $this->getForm("generalSettings");
-        // link alert list dialog
-        $this->view->formDialogRuleset = $this->getForm("dialogRuleset");
         // link fingerprint dialog
         $this->view->formDialogUserDefined = $this->getForm("dialogUserDefined");
         // choose template

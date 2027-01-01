@@ -218,13 +218,15 @@ class SettingsController extends ApiMutableModelControllerBase
 
     /**
      * List all installable rules including configuration additions
+     * @param array|null $required_properties output list of properties required by enabled rulesets
      * @return array
      * @throws \Exception when configd action fails
      * @throws \ReflectionException when not bound to model
      */
-    private function listInstallableRules()
+    private function listInstallableRules(&$required_properties = null)
     {
         $result = [];
+        $required = [];
         $response = (new Backend())->configdRun("ids list installablerulesets");
         $data = json_decode($response, true);
         if ($data != null && array_key_exists("items", $data)) {
@@ -243,8 +245,21 @@ class SettingsController extends ApiMutableModelControllerBase
                 // retrieve status from model
                 $fileNode = $this->getModel()->getFileNode($fileinfo['filename']);
                 $item['enabled'] = (string)$fileNode->enabled;
+                if (
+                    $required_properties !== null &&
+                    $fileNode->enabled->isEqual('1') &&
+                    !empty($fileinfo['required_properties'])
+                ) {
+                    foreach ($fileinfo['required_properties'] as $prop) {
+                        $required[$prop] = true;
+                    }
+                }
                 $result[] = $item;
             }
+        }
+        if ($required_properties !== null) {
+            $required_properties = array_keys($required);
+            sort($required_properties);
         }
         return $result;
     }
@@ -342,7 +357,10 @@ class SettingsController extends ApiMutableModelControllerBase
      */
     public function listRulesetsAction()
     {
-        return $this->searchRecordsetBase($this->listInstallableRules(), null, 'description');
+        $required_properties = [];
+        $result = $this->searchRecordsetBase($this->listInstallableRules($required_properties), null, 'description');
+        $result['required_properties'] = $required_properties;
+        return $result;
     }
 
     /**
