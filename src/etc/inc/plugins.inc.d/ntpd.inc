@@ -438,7 +438,7 @@ function ntpd_configure_do($verbose = false)
         }
 
         $ntpcfg .= "interface ignore all\n";
-        $ntpcfg .= "interface ignore wildcard\n";
+        $ntpcfg .= "interface drop wildcard\n";
 
         foreach ($ntpaddrs as $addr) {
             $ntpcfg .= "interface listen {$addr}\n";
