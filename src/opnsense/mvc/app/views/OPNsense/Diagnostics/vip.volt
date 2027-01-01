@@ -28,6 +28,7 @@
                           $("#carp_status_maintenance > b").text("{{ lang._('Enter Persistent CARP Maintenance Mode') }}");
                       }
                       $("#carp_status_maintenance").show();
+                      $("#carp_status_reset").show();
                       if (data.carp.status_msg !== '') {
                           $("#carp_status_msg").html($("<div>").html(data.carp.status_msg).text()).show();
                       } else {
@@ -135,6 +136,14 @@
           <tr>
               <td>{{ lang._('Current CARP demotion level')}}</td>
               <td id='carp_demotion_level'>-</td>
+              <td>
+                <button class="btn btn-primary carp_action" id="carp_status_reset" style="display: none;"
+                        data-endpoint='/api/diagnostics/interface/carp_status/reset'
+                        data-label="{{ lang._('Reset CARP Demotion') }}"
+                        data-error-title="{{ lang._('Error changing status') }}"
+                        type="button"
+                ></button>
+              </td>
           </tr>
         </tbody>
       </table>
