@@ -174,16 +174,7 @@ function ntpd_configure_do($verbose = false)
 {
     global $config;
 
-    /**
-    * XXX: ntpd_configure_do() may be called concurrently due to a race in newwanip.
-    *      As a short-term workaround, make sure all existing ntpd processes are
-    *      terminated before starting a new instance.
-    *      Eventually this workaround should go away, preferably along with the
-    *      interface binding options that contribute to this problem.
-    */
-    while (is_process_running('ntpd')) {
-        killbyname('ntpd');
-    }
+    killbyname('ntpd');
 
     if (!ntpd_enabled()) {
         return;
