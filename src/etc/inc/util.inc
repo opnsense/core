@@ -35,8 +35,9 @@ require_once 'IPv6.inc';
 
 function killbyname($procname, $sig = 'TERM', $waitforit = true)
 {
-    /* pgrep -n only kills the newest matching process */
-    _killbypid(shell_safe('/bin/pgrep -anx %s', $procname), $sig, $waitforit, "name:$procname");
+    foreach (shell_safe('/bin/pgrep -ax %s', $procname, true) as $pid) {
+        _killbypid($pid, $sig, $waitforit, "name:{$procname}");
+    }
 }
 
 function killbypid($pid_or_file, $sig = 'TERM', $waitforit = true)
