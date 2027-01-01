@@ -351,6 +351,8 @@
             <restart>Restart</restart>
             <stop>Stop</stop>
             <start>Start</start>
+            <stop_hint>Daemon is running, click to stop</stop_hint>
+            <start_hint>Daemon is stopped, click to start</start_hint>
         </translations>
     </services>
     <openvpnclients>
