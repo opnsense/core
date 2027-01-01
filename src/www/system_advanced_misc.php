@@ -100,8 +100,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     $pconfig = $_POST;
 
     if (!empty($pconfig['crypto_hardware'])) {
-        if (count(array_intersect($pconfig['crypto_hardware'], crypto_modules())) == count($pconfig['crypto_hardware'])) {
-            $input_errors[] = gettext('Please select a valid Cryptographic Accelerator.');
+        foreach ($pconfig['crypto_hardware'] as $cm) {
+            if (!array_key_exists($cm, crypto_modules())) {
+                $input_errors[] = gettext('Please select a valid Cryptographic Accelerator.');
+                break;
+            }
         }
     } else {
         $pconfig['crypto_hardware'] = [];
