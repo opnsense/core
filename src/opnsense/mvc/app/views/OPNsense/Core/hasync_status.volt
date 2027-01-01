@@ -114,9 +114,9 @@
 
             $("#grid_services-header > .row > .actionBar").prepend($(`
                 <div id="sync_container">
-                    <span>{{ lang._('Synchronize and reconfigure all') }}</span>
+                    <span>{{ lang._('Synchronize and restart HA-synchronized services') }}</span>
                     <span id="act_restart_all" class="btn btn-xs btn-default" data-toggle="tooltip"
-                        title="{{ lang._('Synchronize and restart all services') }}">
+                        title="{{ lang._('Synchronize configuration, reload templates, and restart HA-synchronized services') }}">
                         <i class="fa fa-repeat fa-fw"></i>
                     </span>
                 </div>
