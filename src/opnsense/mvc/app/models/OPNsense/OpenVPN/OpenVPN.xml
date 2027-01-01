@@ -411,6 +411,10 @@
                     <NetMaskAllowed>N</NetMaskAllowed>
                     <AsList>Y</AsList>
                 </dns_servers>
+                <push_dns_option type="BooleanField">
+                    <Default>0</Default>
+                    <Required>Y</Required>
+                </push_dns_option>
                 <ntp_servers type="NetworkField">
                     <NetMaskAllowed>N</NetMaskAllowed>
                     <AsList>Y</AsList>

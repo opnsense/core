@@ -392,6 +392,24 @@ function openvpn_add_dhcpopts(&$settings, &$conf)
     if (!empty($settings['dns_server4'])) {
         $conf .= "push \"dhcp-option DNS {$settings['dns_server4']}\"\n";
     }
+    if (!empty($settings['push_dns_option'])) {
+        /* also push the dns option (OpenVPN 2.6+), clients supporting it ignore the dhcp-option values */
+        $dns_servers = [];
+        foreach (['dns_server1', 'dns_server2', 'dns_server3', 'dns_server4'] as $fieldname) {
+            if (!empty($settings[$fieldname])) {
+                $dns_servers[] = $settings[$fieldname];
+            }
+        }
+        if (!empty($dns_servers)) {
+            $conf .= "push \"dns server 0 address " . implode(' ', $dns_servers) . "\"\n";
+            if (!empty($settings['dns_domain'])) {
+                $conf .= "push \"dns server 0 resolve-domains " . str_replace(',', ' ', $settings['dns_domain']) . "\"\n";
+            }
+        }
+        if (!empty($settings['dns_domain_search'])) {
+            $conf .= "push \"dns search-domains " . str_replace(',', ' ', $settings['dns_domain_search']) . "\"\n";
+        }
+    }
 
     if (!empty($settings['push_register_dns'])) {
         $conf .= "push \"register-dns\"\n";
@@ -1044,6 +1062,8 @@ function openvpn_csc_conf_write($settings, $server, $target_filename = null)
         $conf .= openvpn_gen_routes($settings['remote_networkv6'], 'ipv6', false, true);
     }
 
+    /* client specific overrides follow the instance in pushing the dns option */
+    $settings['push_dns_option'] = !empty($server['push_dns_option']);
     openvpn_add_dhcpopts($settings, $conf);
 
     if (empty($target_filename)) {
