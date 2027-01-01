@@ -32,6 +32,7 @@ namespace OPNsense\Unbound;
 use OPNsense\Base\BaseModel;
 use OPNsense\Base\Messages\Message;
 use OPNsense\Core\Backend;
+use OPNsense\Core\Config;
 
 class Unbound extends BaseModel
 {
@@ -40,6 +41,92 @@ class Unbound extends BaseModel
     public function performValidation($validateFullModel = false)
     {
         $messages = parent::performValidation($validateFullModel);
+
+        if (
+            $validateFullModel ||
+            $this->general->enable_doh->isFieldChanged() ||
+            $this->general->enable_dot->isFieldChanged() ||
+            $this->general->enabled->isFieldChanged() ||
+            $this->general->port->isFieldChanged() ||
+            $this->general->port_doh->isFieldChanged() ||
+            $this->general->port_dot->isFieldChanged() ||
+            $this->general->dohdot_cert->isFieldChanged()
+        ) {
+            if (
+                (!empty((string)$this->general->enable_doh) || !empty((string)$this->general->enable_dot)) &&
+                $this->general->dohdot_cert->isEmpty()
+            ) {
+                $messages->appendMessage(new Message(
+                    gettext('A certificate is required when DoH or DoT is enabled.'),
+                    'general.dohdot_cert'
+                ));
+            }
+
+            if (!empty((string)$this->general->enable_doh) || !empty((string)$this->general->enable_dot)) {
+                $webgui = Config::getInstance()->object()->system->webgui;
+                $webguiProtocol = (string)($webgui->protocol ?? '');
+                $webguiPort = (string)($webgui->port ?? '');
+                if ($webguiPort === '') {
+                    $webguiPort = $webguiProtocol === 'https' ? '443' : '80';
+                }
+
+                $webguiPorts = [$webguiPort];
+                if ($webguiProtocol === 'https' && !isset($webgui->disablehttpredirect)) {
+                    $webguiPorts[] = '80';
+                }
+
+                if (
+                    !empty((string)$this->general->enable_doh) &&
+                    in_array((string)$this->general->port_doh, $webguiPorts, true)
+                ) {
+                    $messages->appendMessage(new Message(
+                        gettext('The web GUI is currently using this port.'),
+                        'general.port_doh'
+                    ));
+                }
+                if (
+                    !empty((string)$this->general->enable_dot) &&
+                    in_array((string)$this->general->port_dot, $webguiPorts, true)
+                ) {
+                    $messages->appendMessage(new Message(
+                        gettext('The web GUI is currently using this port.'),
+                        'general.port_dot'
+                    ));
+                }
+            }
+
+            if (!empty((string)$this->general->enabled)) {
+                $listenerPorts = [
+                    [
+                        'port' => (string)$this->general->port,
+                        'reference' => 'general.port',
+                    ],
+                ];
+                if (!empty((string)$this->general->enable_dot)) {
+                    $listenerPorts[] = [
+                        'port' => (string)$this->general->port_dot,
+                        'reference' => 'general.port_dot',
+                    ];
+                }
+                if (!empty((string)$this->general->enable_doh)) {
+                    $listenerPorts[] = [
+                        'port' => (string)$this->general->port_doh,
+                        'reference' => 'general.port_doh',
+                    ];
+                }
+
+                $seenPorts = [];
+                foreach ($listenerPorts as $listener) {
+                    if (isset($seenPorts[$listener['port']])) {
+                        $messages->appendMessage(new Message(
+                            gettext('This port is already used by another enabled Unbound listener.'),
+                            $listener['reference']
+                        ));
+                    }
+                    $seenPorts[$listener['port']] = true;
+                }
+            }
+        }
 
         if (
             ($validateFullModel || $this->general->enabled->isFieldChanged() || $this->general->port->isFieldChanged()) &&
