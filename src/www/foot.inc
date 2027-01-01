@@ -86,14 +86,32 @@ $product = product::getInstance();
       $( document ).ready(function() {
         $('.srv_status_act').click(function(event){
           event.preventDefault();
-          let url = '/api/core/service/' + $(this).data('service_action') + '/' + $(this).data('service');
-          if ($(this).data('service_id') != '') {
-              url += '/' + $(this).data('service_id');
+          const btn = $(this);
+          let url = '/api/core/service/' + btn.data('service_action') + '/' + btn.data('service');
+          if (btn.data('service_id') != '') {
+              url += '/' + btn.data('service_id');
           }
-          $("#OPNsenseStdWaitDialog").modal('show');
-          $.post(url, {}, function (data) {
+          const waitTimer = setTimeout(function () {
+            $("#OPNsenseStdWaitDialog").modal('show');
+          }, 500);
+          $.post(url, {}).done(function () {
             // refresh page after service action via server
             location.reload(true);
+          }).fail(function () {
+            clearTimeout(waitTimer);
+            $("#OPNsenseStdWaitDialog").modal('hide');
+            const icon = btn.find('i');
+            if (btn.data('icon_class') === undefined) {
+              btn.data('icon_class', icon.attr('class'));
+              btn.data('tooltip_title', btn.attr('data-original-title'));
+            }
+            clearTimeout(btn.data('reset_timer'));
+            icon.attr('class', 'fa fa-exclamation-triangle fa-fw text-warning');
+            btn.attr('data-original-title', '<?= html_safe(gettext('Failed, please reload the page')) ?>').tooltip('show');
+            btn.data('reset_timer', setTimeout(function () {
+              icon.attr('class', btn.data('icon_class'));
+              btn.attr('data-original-title', btn.data('tooltip_title')).tooltip('hide');
+            }, 4000));
           });
         });
       });
