@@ -26,9 +26,7 @@
 # OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
 # SUCH DAMAGE.
 
-# prepare and startup unbound, so we can easily background it
-
-DOMAIN=${1}
+# Prepare the Unbound runtime before starting its supervised profiles.
 
 for FILE in $(find /var/unbound/etc -depth 1); do
 	rm -rf ${FILE}
@@ -60,14 +58,3 @@ done
 
 chown -R unbound:unbound /var/unbound
 
-/usr/local/sbin/unbound -c /var/unbound/unbound.conf
-/usr/local/opnsense/scripts/unbound/cache.sh load
-
-if [ -n "${DOMAIN}" ]; then
-	/usr/local/opnsense/scripts/unbound/unbound_watcher.py --domain ${DOMAIN}
-fi
-
-if [ -f /var/unbound/data/stats ]; then
-    /usr/sbin/daemon -p /var/run/unbound_logger.pid -f -S -m 2 -s err -l local4 \
-        -T unbound /usr/local/opnsense/scripts/unbound/logger.py
-fi

@@ -1,0 +1,88 @@
+#!/bin/sh
+
+# Copyright (C) 2026 Deciso B.V.
+# All rights reserved.
+#
+# Redistribution and use in source and binary forms, with or without
+# modification, are permitted provided that the following conditions are met:
+#
+# 1. Redistributions of source code must retain the above copyright notice,
+#    this list of conditions and the following disclaimer.
+#
+# 2. Redistributions in binary form must reproduce the above copyright
+#    notice, this list of conditions and the following disclaimer in the
+#    documentation and/or other materials provided with the distribution.
+#
+# THIS SOFTWARE IS PROVIDED ``AS IS'' AND ANY EXPRESS OR IMPLIED WARRANTIES,
+# INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY
+# AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE
+# AUTHOR BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY,
+# OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+# SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+# INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+# CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+# ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+# POSSIBILITY OF SUCH DAMAGE.
+
+# PROVIDE: unbound_supervisor
+# REQUIRE: unbound
+# KEYWORD: shutdown
+
+. /etc/rc.subr
+
+name=unbound_supervisor
+supervisor_profiles="resolver dhcpd logger"
+supervisor_profile_configure=unbound_supervisor_configure
+supervisor_profile_enabled=unbound_supervisor_enabled
+supervisor_profiles_fallback=/usr/local/etc/rc.d/unbound
+unbound_watcher_domain=$2
+
+load_rc_config unbound
+
+unbound_supervisor_configure()
+{
+    command_interpreter=
+    command_args=
+    rc_flags=
+    start_postcmd=
+
+    case "$1" in
+        resolver)
+            name=unbound
+            command=/usr/local/sbin/unbound
+            command_args="-d -c /var/unbound/unbound.conf"
+            pidfile=/var/run/unbound.pid
+            required_files=/var/unbound/unbound.conf
+            ;;
+        dhcpd)
+            name=unbound_dhcpd
+            command=/usr/local/opnsense/scripts/unbound/unbound_watcher.py
+            command_interpreter=/usr/local/bin/python3
+            command_args="--foreground --domain ${unbound_watcher_domain}"
+            pidfile=/var/run/unbound_dhcpd.pid
+            required_files=${command}
+            ;;
+        logger)
+            name=unbound_logger
+            command=/usr/local/opnsense/scripts/unbound/logger.py
+            command_interpreter=/usr/local/bin/python3
+            pidfile=/var/run/unbound_logger.pid
+            required_files=${command}
+            ;;
+        *) return 1 ;;
+    esac
+}
+
+unbound_supervisor_enabled()
+{
+    case "$1" in
+        resolver) return 0 ;;
+        dhcpd) [ -n "${unbound_watcher_domain}" ] ;;
+        logger) [ -f /var/unbound/data/stats ] ;;
+        *) return 1 ;;
+    esac
+}
+
+start_postcmd="/usr/local/opnsense/scripts/unbound/cache.sh load"
+supervisor_profiles_enable
+run_rc_command "$1"
