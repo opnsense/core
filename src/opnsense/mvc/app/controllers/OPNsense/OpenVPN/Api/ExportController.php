@@ -251,7 +251,7 @@ class ExportController extends ApiControllerBase
                     $result['changed'] = $result['changed'] ? $result['changed'] : $serverModel->$key->isFieldChanged();
                 }
             }
-            foreach ($this->getModel()->performValidation() as $field => $msg) {
+            foreach ($this->getModel()->performValidation() as $msg) {
                 if (!array_key_exists("validations", $result)) {
                     $result["validations"] = array();
                     $result["result"] = "failed";

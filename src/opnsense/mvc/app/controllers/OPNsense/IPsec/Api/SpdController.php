@@ -73,7 +73,7 @@ class SpdController extends ApiControllerBase
         }
         // merge MVC request id's when set
         $mdl = new Swanctl();
-        foreach ($mdl->children->child->iterateItems() as $node_uuid => $node) {
+        foreach ($mdl->children->child->iterateItems() as $node) {
             if (!empty((string)$node->reqid) && empty($reqids[(string)$node->reqid])) {
                 $conn = $mdl->getNodeByReference('Connections.Connection.' . (string)$node->connection);
                 $reqids[(string)$node->reqid] = [

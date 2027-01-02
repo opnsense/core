@@ -100,7 +100,7 @@ class DHCRelay extends BaseModel
 
     public function isCarpTrackingEnabled()
     {
-        foreach ($this->relays->iterateItems() as $key => $node) {
+        foreach ($this->relays->iterateItems() as $node) {
             if (!$node->enabled->isEmpty() && !$node->carp_depend_on->isEmpty()) {
                 return true;
             }

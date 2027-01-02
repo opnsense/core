@@ -144,7 +144,7 @@ class PortField extends BaseListField
                 }
             }
             if ($this->enableAlias) {
-                foreach (self::getArrayReference(Alias::getCachedData(), 'aliases.alias') as $uuid => $alias) {
+                foreach (self::getArrayReference(Alias::getCachedData(), 'aliases.alias') as $alias) {
                     if ($alias['type'] == 'port') {
                         self::$internalCacheOptionList[$setid][$alias['name']] = $alias['name'];
                     }

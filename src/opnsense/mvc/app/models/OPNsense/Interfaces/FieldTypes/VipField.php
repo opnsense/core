@@ -39,7 +39,7 @@ class VipField extends ArrayField
     protected function actionPostLoadingEvent()
     {
         parent::actionPostLoadingEvent();
-        foreach ($this->iterateItems() as $key => $node) {
+        foreach ($this->iterateItems() as $node) {
             $node->address = sprintf("%s/%s", $node->subnet, $node->subnet_bits);
             if ($node->mode == 'carp') {
                 $node->vhid_txt = sprintf(

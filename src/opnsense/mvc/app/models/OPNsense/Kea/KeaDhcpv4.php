@@ -50,7 +50,7 @@ class KeaDhcpv4 extends BaseModel
                 $subnet->option_data->domain_name = (string)Config::getInstance()->object()->system->domain;
                 // find first possible candidate to use as a gateway.
                 $host_ip = null;
-                foreach ($ifconfig as $if => $details) {
+                foreach ($ifconfig as $details) {
                     foreach ($details['ipv4'] as $net) {
                         if (Util::isIPInCIDR($net['ipaddr'], $subnet->subnet->getValue())) {
                             $host_ip = $net['ipaddr'];

@@ -39,7 +39,7 @@ class BaseModelMigration
      */
     private function checkDefaults($node)
     {
-        foreach ($node->iterateItems() as $key => $subnode) {
+        foreach ($node->iterateItems() as $subnode) {
             if (count(iterator_to_array($subnode->iterateItems())) > 0) {
                 $this->checkDefaults($subnode);
             } elseif ($subnode->isRequired() && !$subnode->isSet()) {

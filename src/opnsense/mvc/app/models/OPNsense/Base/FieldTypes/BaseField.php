@@ -208,7 +208,7 @@ abstract class BaseField
      */
     public function eventPostLoading()
     {
-        foreach ($this->internalChildnodes as $nodeName => $node) {
+        foreach ($this->internalChildnodes as $node) {
             $node->eventPostLoading();
         }
         $this->actionPostLoadingEvent();
@@ -866,7 +866,7 @@ abstract class BaseField
             }
         }
 
-        foreach ($this->iterateItems() as $key => $FieldNode) {
+        foreach ($this->iterateItems() as $FieldNode) {
             if ($FieldNode->getInternalIsVirtual() || $FieldNode->getInternalIsVolatile()) {
                 // Virtual and volatile fields should never be persisted
                 continue;
