@@ -52,7 +52,7 @@ class MFP1_0_4 extends BaseModelMigration
                         } elseif (Util::isSubnet((string)$child->$fieldname->address)) {
                             $addr[$fieldname] = (string)$child->$fieldname->address;
                         } elseif (Util::isIpAddress((string)$child->$fieldname->address)) {
-                            $subn = strpos($child->$fieldname->address, ':') === false ? '32' : '128';
+                            $subn = !str_contains($child->$fieldname->address, ':') ? '32' : '128';
                             $addr[$fieldname] = (string)$child->$fieldname->address . '/' . $subn;
                         } elseif (!empty((string)$child->$fieldname->address)) {
                             $addr[$fieldname] = (string)$child->$fieldname->address;
@@ -81,7 +81,7 @@ class MFP1_0_4 extends BaseModelMigration
                         $node->interface = (string)$child->interface;
                         $node->type = !empty((string)$child->type) ? (string)$child->type : 'binat';
                         $node->external = (string)$child->external;
-                        if (strpos($node->external, '/') === false && strpos($addr['source'], '/') !== false) {
+                        if (!str_contains($node->external, '/') && str_contains($addr['source'], '/')) {
                             $node->external .= '/' . explode('/', $addr['source'])[1];
                         }
                         $node->source_net = $addr['source'];

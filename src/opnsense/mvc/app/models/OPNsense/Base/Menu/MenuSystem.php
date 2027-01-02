@@ -282,7 +282,7 @@ class MenuSystem
             foreach ($nodes as $node) {
                 if ($node->Selected) {
                     /* ignore client-side anchor in breadcrumb */
-                    if (!empty($node->Url) && strpos($node->Url, '#') !== false) {
+                    if (!empty($node->Url) && str_contains($node->Url, '#')) {
                         $next = null;
                         break;
                     }

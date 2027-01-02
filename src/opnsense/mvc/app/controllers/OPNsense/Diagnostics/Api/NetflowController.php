@@ -86,7 +86,7 @@ class NetflowController extends ApiControllerBase
             $mdlNetflow->setNodes($this->request->getPost("netflow"));
             if ((string)$mdlNetflow->collect->enable == 1) {
                 // add localhost (127.0.0.1:2056) as target if local capture is configured
-                if (strpos((string)$mdlNetflow->capture->targets, "127.0.0.1:2056") === false) {
+                if (!str_contains((string)$mdlNetflow->capture->targets, "127.0.0.1:2056")) {
                     if ((string)$mdlNetflow->capture->targets != "") {
                         $targets = explode(",", (string)$mdlNetflow->capture->targets);
                     } else {
@@ -156,7 +156,7 @@ class NetflowController extends ApiControllerBase
     {
         $backend = new Backend();
         $status = trim($backend->configdRun("netflow status"));
-        if (strpos($status, "netflow is active") !== false) {
+        if (str_contains($status, "netflow is active")) {
             // active, return status active + number of configured collectors
             $collectors = trim(explode(')', explode(':', $status)[1])[0]);
             return array("status" => "active", "collectors" => $collectors);

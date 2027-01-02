@@ -268,7 +268,7 @@ class AliasController extends ApiMutableModelControllerBase
         $contribDir = (new AppConfig())->application->contribDir;
         foreach (explode("\n", file_get_contents($contribDir . '/iana/tzdata-iso3166.tab')) as $line) {
             $line = trim($line);
-            if (strlen($line) > 3 && substr($line, 0, 1) != '#') {
+            if (strlen($line) > 3 && !str_starts_with($line, '#')) {
                 $result[substr($line, 0, 2)] = array(
                     "name" => trim(substr($line, 2, 9999)),
                     "region" => null
@@ -276,14 +276,14 @@ class AliasController extends ApiMutableModelControllerBase
             }
         }
         foreach (explode("\n", file_get_contents($contribDir . '/iana/tzdata-zone.tab')) as $line) {
-            if (strlen($line) > 0 && substr($line, 0, 1) == '#') {
+            if (strlen($line) > 0 && str_starts_with($line, '#')) {
                 continue;
             }
             $line = explode("\t", $line);
             if (empty($line[0]) || strlen($line[0]) != 2) {
                 continue;
             }
-            if (empty($line[2]) || strpos($line[2], '/') === false) {
+            if (empty($line[2]) || !str_contains($line[2], '/')) {
                 continue;
             }
             if (!empty($result[$line[0]]) && empty($result[$line[0]]['region'])) {
@@ -514,7 +514,7 @@ class AliasController extends ApiMutableModelControllerBase
             if (isset($cnf->system->firmware) && !empty($cnf->system->firmware->mirror)) {
                 // XXX: we might add some attribute in firmware to store subscription status, since we now only store uri
                 $result[static::$internalModelName]['geoip']['subscription'] =
-                    strpos($cnf->system->firmware->mirror, 'opnsense-update.deciso.com') !== false;
+                    str_contains($cnf->system->firmware->mirror, 'opnsense-update.deciso.com');
             }
 
             $result[static::$internalModelName]['geoip']['address_count'] = 0;

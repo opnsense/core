@@ -96,7 +96,7 @@ function nmeaGeoParts(?string $val, ?string $dir): ?array
 }
 
 foreach (Shell::shell_safe('/usr/local/sbin/ntpq -c clockvar 2> /dev/null', [], true) as $line) {
-    if (strncmp($line, "timecode=", 9) !== 0) {
+    if (!str_starts_with($line, "timecode=")) {
         continue;
     }
     if (!preg_match('/"([^"]+)"/', $line, $m)) {

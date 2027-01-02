@@ -228,7 +228,7 @@ class Config extends Singleton
                     }
                 }
                 continue;
-            } elseif (strstr($itemKey, '@attributes') !== false) {
+            } elseif (str_contains($itemKey, '@attributes')) {
                 $origname = str_replace('@attributes', '', $itemKey);
                 if (count($node->$origname)) {
                     // copy xml attributes
@@ -477,7 +477,7 @@ class Config extends Singleton
         } elseif (!isset($revision['username'])) {
             $revision['username'] = '(' . Shell::shell_safe('/usr/bin/whoami') . ')';
         }
-        if (!empty($_SERVER['REMOTE_ADDR']) && strpos($revision['username'], '@') === false) {
+        if (!empty($_SERVER['REMOTE_ADDR']) && !str_contains($revision['username'], '@')) {
             $revision['username'] .= "@" . $_SERVER['REMOTE_ADDR'];
         }
         $revision['description'] = sprintf(

@@ -54,14 +54,14 @@ if (isset($opts['h']) || empty($opts['u'])) {
         $password[$i] = random_bytes(1);
     }
     $hash = $usermdl->generatePasswordHash($password);
-    if ($hash !== false && strpos($hash, '$') === 0) {
+    if ($hash !== false && str_starts_with($hash, '$')) {
         /* model validation won't pass when no password is offered */
         $user->password = $hash;
     }
 
     $valMsgs = $usermdl->performValidation();
     foreach ($valMsgs as $field => $msg) {
-        if (strpos($msg->getField(), $user->__reference) !== false) {
+        if (str_contains($msg->getField(), $user->__reference)) {
             $input_errors[] = $msg->getMessage();
         }
     }

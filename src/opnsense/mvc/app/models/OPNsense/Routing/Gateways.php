@@ -284,13 +284,13 @@ class Gateways extends BaseModel
     {
         if (!empty($ifcfg['if'])) {
             if ($ipproto == "inet") {
-                if (substr($ifcfg['if'], 0, 5) == "ovpnc") {
+                if (str_starts_with($ifcfg['if'], "ovpnc")) {
                     return "VPNv4";
                 } elseif (in_array(substr($ifcfg['if'], 0, 3), array('gif', 'gre'))) {
                     return "TUNNELv4";
                 }
             } elseif ($ipproto == "inet6" && !empty($ifcfg['if'])) {
-                if (substr($ifcfg['if'], 0, 5) == "ovpnc") {
+                if (str_starts_with($ifcfg['if'], "ovpnc")) {
                     return 'VPNv6';
                 } elseif (in_array(substr($ifcfg['if'], 0, 3), array('gif', 'gre'))) {
                     return 'TUNNELv6';
@@ -439,7 +439,7 @@ class Gateways extends BaseModel
                         }
                         $gwkey = $this->newKey($thisconf['priority'], !empty($thisconf['defaultgw']));
                         $this->cached_gateways[$gwkey] = $thisconf;
-                    } elseif (!empty($ifcfg['gateway_interface']) || substr($device, 0, 5) == 'ovpnc') {
+                    } elseif (!empty($ifcfg['gateway_interface']) || str_starts_with($device, 'ovpnc')) {
                         // XXX: ditch ovpnc in a major upgrade in the future, supersede with interface setting
                         //      gateway_interface
 

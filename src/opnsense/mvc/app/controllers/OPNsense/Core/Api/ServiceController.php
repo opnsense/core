@@ -51,7 +51,7 @@ class ServiceController extends ApiControllerBase
                 $record = [
                     'id' => $service['name'] . (array_key_exists('id', $service) ? '/' . $service['id'] : ''),
                     'locked' => !empty($service['locked']) || !empty($service['nocheck']) ? 1 : 0,
-                    'running' => strpos($service['status'], 'is running') !== false ? 1 : 0,
+                    'running' => str_contains($service['status'], 'is running') ? 1 : 0,
                     'description' => gettext($service['description']),
                     'name' => $service['name'],
                 ];

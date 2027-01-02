@@ -43,9 +43,9 @@ class M1_0_0 extends BaseModelMigration
             foreach ($model->clients->client->iterateItems() as $client) {
                 $allowed_ips = array_filter(explode(',', (string)$client->tunneladdress));
                 foreach ($allowed_ips as &$allowed_ip) {
-                    if (strpos($allowed_ip, '/') !== false) {
+                    if (str_contains($allowed_ip, '/')) {
                         continue;
-                    } elseif (strpos($allowed_ip, ':') === false) {
+                    } elseif (!str_contains($allowed_ip, ':')) {
                         $allowed_ip .= '/32';
                     } else {
                         $allowed_ip .= '/128';

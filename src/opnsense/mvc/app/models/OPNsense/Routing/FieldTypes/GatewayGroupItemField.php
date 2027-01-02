@@ -36,7 +36,7 @@ class GatewayGroupItemField extends JsonKeyValueStoreField
 
     public function setValue($value)
     {
-        if (is_a($value, 'SimpleXMLElement') && array_filter((array)$value, fn($v) => strpos((string)$v, '|') !== false)) {
+        if (is_a($value, 'SimpleXMLElement') && array_filter((array)$value, fn($v) => str_contains((string)$v, '|'))) {
             $tiers = [];
             foreach ($value as $item) {
                 list($name, $tier) = explode('|', $item);

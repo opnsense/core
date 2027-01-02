@@ -142,7 +142,7 @@ class ExportController extends ApiControllerBase
         } elseif (!empty($server['interface'])) {
             $allInterfaces = $this->getInterfaces();
             if (!empty($allInterfaces[$server['interface']])) {
-                if (strstr($server['protocol'], "6") !== false) {
+                if (str_contains($server['protocol'], "6")) {
                     if (!empty($allInterfaces[$server['interface']]['ipv6'])) {
                         $result["hostname"] = $allInterfaces[$server['interface']]['ipv6'][0]['ipaddr'];
                     }

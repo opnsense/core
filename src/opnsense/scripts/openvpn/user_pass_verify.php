@@ -109,7 +109,7 @@ function do_auth($common_name, $serverid, $method, $auth_file)
     foreach (explode(',', $a_server['authmode']) as $authName) {
         $authenticator = $authFactory->get($authName);
         if ($authenticator) {
-            if (strpos($password, 'SCRV1:') === 0) {
+            if (str_starts_with($password, 'SCRV1:')) {
                 // static-challenge https://github.com/OpenVPN/openvpn/blob/v2.4.7/doc/management-notes.txt#L1146
                 // validate and concat password into our default pin+password
                 $tmp = explode(':', $password);

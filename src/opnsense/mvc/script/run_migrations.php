@@ -35,7 +35,7 @@ use OPNsense\Core\Config;
 $classprefix = '';
 foreach ($argv as $idx => $arg) {
     if ($idx > 0) {
-        if (strpos($arg, '-') === 0) {
+        if (str_starts_with($arg, '-')) {
             if ($arg == '-v') {
                 /* verbose mode, force logging to stdout as well */
                 OPNsense\Core\Syslog::enableLocalEcho();
@@ -56,7 +56,7 @@ foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($model_dir
     if (strtolower(substr($x->getPathname(), -4)) == '.php') {
         $classname = str_replace('/', '\\', explode('.', str_replace($model_dir, '', $x->getPathname()))[0]);
         /* XXX we match the prefix here, but should eventually switch to component exploded by "\" */
-        if (!empty($classprefix) && strpos($classname, $classprefix) !== 0) {
+        if (!empty($classprefix) && !str_starts_with($classname, $classprefix)) {
             /* not our requested class */
             continue;
         }

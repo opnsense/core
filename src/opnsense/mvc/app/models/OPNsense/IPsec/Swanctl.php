@@ -288,7 +288,7 @@ class Swanctl extends BaseModel
                             $tmp[] = $item . '.pem';
                         }
                         $thisnode[$attr_name] = implode(',', $tmp);
-                    } elseif ($attr_name == 'eap_id' && strpos((string)$node->auth, 'eap') === false) {
+                    } elseif ($attr_name == 'eap_id' && !str_contains((string)$node->auth, 'eap')) {
                         // explicit skip, eap_id is only valid for eap auth types.
                         continue;
                     } else {
